@@ -41,7 +41,11 @@ On conflict, higher rank wins. Plan deviations from the source docs (e.g. local-
 4. **Nothing sample-derived** (names, NH/section identifiers, chainages, values, consultant names, page text) may appear in git, commits, PR text, channel, progress, logs, tests, fixtures, screenshots or docs. Hooks (`tools/guard_sample.py`) enforce this. **Never use `--no-verify`.** If a hook blocks you wrongly, post `BLOCKED`.
 5. **No training or tuning on the sample.** It is a frozen test input. ML code must refuse paths under `$ROADSTER_PRIVATE`.
 6. Hosted services (any LLM/OCR/search API) only for **public or synthetic** material, and never in the shipped pipeline. No API keys are expected (see §9.4).
-7. Repo is **private**. Never push to a public remote or publish artefacts/screens/videos.
+7. Repo visibility may be **public only with explicit Human approval**. A public repository
+   may contain source and public/synthetic documentation only after a confidentiality scan.
+   Never publish sample content, sample-derived outputs, private run artefacts, screenshots,
+   or videos. Keep any sample and sample-derived deliverables outside Git in the designated
+   private locations. Human approval of public source hosting does not waive Strict Mode S.
 8. Sample-derived deliverables (sample outputs, real-run screenshots) are produced by the **human** running `make sample-*` into `submission/private-outputs/` (gitignored).
 
 ### 2.2 Verification principles (from the Idea; violating any is a bug)
