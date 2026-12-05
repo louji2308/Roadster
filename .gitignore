@@ -1,0 +1,24 @@
+# Local data and generated run outputs
+.private/
+submission/private-outputs/
+data/public/
+artifacts/generated/
+
+# Local Python and JavaScript environments/build output
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+node_modules/
+dist/
+coverage/
+
+# Local secrets and editor state
+.env
+.env.*
+!.env.example
+.vscode/
+.idea/
+*.log

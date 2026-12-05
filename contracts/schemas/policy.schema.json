@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://roadster.local/contracts/v1/policy.schema.json",
+  "title": "Roadster severity and guard policy",
+  "type": "object", "additionalProperties": false,
+  "required": ["version", "severity_order", "default_max_without_provenance", "critical_requires", "calibrator_may_change", "not_useful_budgets", "minimum_reviews_before_demotion"],
+  "properties": {
+    "version": { "type": "integer", "minimum": 1 },
+    "severity_order": { "type": "array", "minItems": 4, "maxItems": 4, "items": { "enum": ["CRITICAL", "MAJOR", "MINOR", "ADVISORY"] } },
+    "default_max_without_provenance": { "enum": ["CRITICAL", "MAJOR", "MINOR", "ADVISORY"] },
+    "critical_requires": {
+      "type": "object", "additionalProperties": false,
+      "required": ["provenance", "independent_agreeing_reads", "all_applicable_refutations_cleared"],
+      "properties": {
+        "provenance": { "type": "array", "items": { "enum": ["A", "B"] } },
+        "independent_agreeing_reads": { "type": "integer", "minimum": 2 },
+        "all_applicable_refutations_cleared": { "const": true }
+      }
+    },
+    "calibrator_may_change": { "const": "confidence_only" },
+    "not_useful_budgets": {
+      "type": "object", "additionalProperties": false,
+      "required": ["CRITICAL", "MAJOR", "MINOR", "ADVISORY"],
+      "properties": {
+        "CRITICAL": { "type": "number", "minimum": 0, "maximum": 1 },
+        "MAJOR": { "type": "number", "minimum": 0, "maximum": 1 },
+        "MINOR": { "type": "number", "minimum": 0, "maximum": 1 },
+        "ADVISORY": { "type": ["number", "null"], "minimum": 0, "maximum": 1 }
+      }
+    },
+    "minimum_reviews_before_demotion": { "type": "integer", "minimum": 1 },
+    "notes": { "type": "array", "items": { "type": "string" } }
+  }
+}

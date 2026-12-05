@@ -1,0 +1,19 @@
+version: 1
+severity_order: [CRITICAL, MAJOR, MINOR, ADVISORY]
+default_max_without_provenance: MAJOR
+critical_requires:
+  provenance: [A, B]
+  independent_agreeing_reads: 2
+  all_applicable_refutations_cleared: true
+calibrator_may_change: confidence_only
+not_useful_budgets:
+  CRITICAL: 0.05
+  MAJOR: 0.10
+  MINOR: 0.20
+  ADVISORY: null
+minimum_reviews_before_demotion: 5
+notes:
+  - Thresholds are initial inference defaults from IMPLEMENTATION_PLAN.md §6.
+  - Only primary-sourced rules may raise CRITICAL or MAJOR.
+  - Provenance C is ADVISORY only.
+  - No measured accuracy is implied by this policy.
