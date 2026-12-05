@@ -1,0 +1,110 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://roadster.local/contracts/v1/core.schema.json",
+  "title": "Roadster C1 core data contract",
+  "oneOf": [
+    { "$ref": "#/$defs/Project" }, { "$ref": "#/$defs/Document" },
+    { "$ref": "#/$defs/Anchor" }, { "$ref": "#/$defs/Claim" },
+    { "$ref": "#/$defs/Finding" }, { "$ref": "#/$defs/Review" },
+    { "$ref": "#/$defs/CoverageRecord" }
+  ],
+  "$defs": {
+    "decimal": { "type": "string", "pattern": "^-?(0|[1-9][0-9]*)(\\.[0-9]+)?$" },
+    "Verdict": { "enum": ["CONFLICT", "NON_COMPLIANT", "LEGITIMATE_DIFFERENCE", "INCONCLUSIVE", "AUTHORITY_CONFLICT", "VERIFIED"] },
+    "Severity": { "enum": ["CRITICAL", "MAJOR", "MINOR", "ADVISORY"] },
+    "Anchor": {
+      "type": "object", "additionalProperties": false,
+      "required": ["doc_id", "revision", "location", "extractor", "confidence"],
+      "properties": {
+        "doc_id": { "type": "string", "minLength": 1 },
+        "revision": { "type": "string", "minLength": 1 },
+        "location": {
+          "oneOf": [
+            { "type": "object", "required": ["page", "bbox"], "properties": { "page": { "type": "integer", "minimum": 1 }, "bbox": { "type": "array", "minItems": 4, "maxItems": 4, "items": { "type": "number" } } }, "additionalProperties": false },
+            { "type": "object", "required": ["sheet", "cell"], "properties": { "sheet": { "type": "string" }, "cell": { "type": "string" } }, "additionalProperties": false }
+          ]
+        },
+        "extractor": { "type": "string", "minLength": 1 },
+        "confidence": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
+    "Project": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "code", "mode"],
+      "properties": {
+        "id": { "type": "string" }, "code": { "type": "string", "minLength": 1 },
+        "mode": { "enum": ["REAL", "SYNTHETIC"] },
+        "bid_date": { "type": ["string", "null"], "format": "date" },
+        "chainage_limits_m": { "type": ["array", "null"], "minItems": 2, "maxItems": 2, "items": { "$ref": "#/$defs/decimal" } }
+      }
+    },
+    "Document": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "type", "revision", "sha256"],
+      "properties": {
+        "id": { "type": "string" },
+        "type": { "enum": ["REPORT", "SCHEDULE_A", "SCHEDULE_B", "SCHEDULE_C", "SCHEDULE_D", "TCS_SCHEDULE", "DRAWING", "CURVE_WORKBOOK", "COST_WORKBOOK", "KMZ", "SLIDES", "OTHER"] },
+        "revision": { "type": "string" }, "sha256": { "type": "string", "pattern": "^[a-fA-F0-9]{64}$" }
+      }
+    },
+    "Claim": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "entity_type", "entity_key", "attribute", "literal", "unit", "basis", "anchor", "empty_state"],
+      "properties": {
+        "id": { "type": "string" }, "entity_type": { "type": "string" }, "entity_key": { "type": "string" },
+        "attribute": { "type": "string" }, "literal": { "type": "string" },
+        "value_decimal": { "oneOf": [{ "$ref": "#/$defs/decimal" }, { "type": "null" }] },
+        "value_text": { "type": ["string", "null"] }, "unit": { "type": ["string", "null"] },
+        "chainage_m": { "oneOf": [{ "$ref": "#/$defs/decimal" }, { "type": "null" }] },
+        "basis": { "enum": ["EXISTING", "DESIGN", "UNKNOWN"] },
+        "anchor": { "$ref": "#/$defs/Anchor" },
+        "derived_from": { "type": "array", "items": { "type": "string" } },
+        "empty_state": { "enum": ["NIL", "MISSING", "UNREADABLE", "NOT_SUPPLIED", null] }
+      },
+      "oneOf": [{ "required": ["value_decimal"] }, { "required": ["value_text"] }]
+    },
+    "Refutation": {
+      "type": "object", "additionalProperties": false,
+      "required": ["test", "outcome", "note"],
+      "properties": {
+        "test": { "enum": ["BASIS", "REVISION", "DEFINITION", "READ", "PROVISION", "SUBTOTAL", "ROUNDING"] },
+        "outcome": { "enum": ["CLEARED", "DOWNGRADED", "RECLASSIFIED", "NOT_APPLICABLE"] },
+        "note": { "type": "string" }
+      }
+    },
+    "Finding": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "rule_id", "family", "verdict", "severity", "confidence", "evidence_pair", "values", "governing_source", "suggested_action", "refutations", "model_stamp", "observation_text", "mode"],
+      "properties": {
+        "id": { "type": "string" }, "rule_id": { "type": "string" }, "family": { "type": "string" },
+        "verdict": { "$ref": "#/$defs/Verdict" }, "severity": { "$ref": "#/$defs/Severity" },
+        "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+        "evidence_pair": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "$ref": "#/$defs/Anchor" } },
+        "values": { "type": "array", "minItems": 2, "items": { "type": "object", "required": ["claim_id", "literal"], "properties": { "claim_id": { "type": "string" }, "literal": { "type": "string" }, "normalized_decimal": { "$ref": "#/$defs/decimal" }, "unit": { "type": ["string", "null"] } }, "additionalProperties": false } },
+        "governing_source": { "type": ["string", "null"] }, "provision_ref": { "type": ["string", "null"] },
+        "suggested_action": { "type": "string" }, "refutations": { "type": "array", "items": { "$ref": "#/$defs/Refutation" } },
+        "model_stamp": { "type": "object", "required": ["rule_version", "engine_version"], "properties": { "rule_version": { "type": "string" }, "engine_version": { "type": "string" }, "model_version": { "type": ["string", "null"] } }, "additionalProperties": false },
+        "observation_text": { "type": "string" }, "mode": { "enum": ["REAL", "SYNTHETIC"] }
+      }
+    },
+    "Review": {
+      "type": "object", "additionalProperties": false,
+      "required": ["finding_id", "officer", "status", "ts"],
+      "properties": {
+        "finding_id": { "type": "string" }, "officer": { "type": "string" },
+        "status": { "enum": ["OPEN", "CONFIRMED", "NOT_USEFUL", "RESOLVED", "FOLLOW_UP"] },
+        "reason_code": { "enum": ["WRONG_VALUE_READ", "LEGIT_DIFFERENCE", "WRONG_GOVERNING_SOURCE", "SUPERSEDED_PROVISION", "DUPLICATE", "OUT_OF_SCOPE", "OTHER", null] },
+        "remarks": { "type": ["string", "null"] }, "ts": { "type": "string", "format": "date-time" }
+      }
+    },
+    "CoverageRecord": {
+      "type": "object", "additionalProperties": false,
+      "required": ["rule_id", "eligible", "checked", "unassessed", "reviewed", "unreadable_pages"],
+      "properties": {
+        "rule_id": { "type": "string" }, "eligible": { "type": "integer", "minimum": 0 },
+        "checked": { "type": "integer", "minimum": 0 }, "unassessed": { "type": "integer", "minimum": 0 },
+        "reviewed": { "type": "integer", "minimum": 0 }, "unreadable_pages": { "type": "array", "items": { "type": "integer", "minimum": 1 } }
+      }
+    }
+  }
+}

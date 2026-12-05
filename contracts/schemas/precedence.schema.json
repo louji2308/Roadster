@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://roadster.local/contracts/v1/precedence.schema.json",
+  "title": "Roadster contract precedence configuration",
+  "type": "object", "additionalProperties": false,
+  "required": ["version", "status", "prediction_at_dpr_stage", "agreement_order", "issue_schedule_map", "ambiguity", "arithmetic"],
+  "properties": {
+    "version": { "type": "integer", "minimum": 1 },
+    "status": { "enum": ["initial_contract", "verified_source"] },
+    "prediction_at_dpr_stage": { "const": true },
+    "agreement_order": { "type": "array", "minItems": 7, "items": { "enum": ["agreement_over_referred_documents", "clauses_over_schedules", "schedules_over_annexes", "issue_relevant_schedule_over_other_schedule", "specifications_and_standards_over_written_drawing_description", "written_dimension_over_scaled_dimension", "words_over_numerals"] } },
+    "issue_schedule_map": { "type": "object", "additionalProperties": { "type": "array", "minItems": 1, "items": { "enum": ["SCHEDULE_A", "SCHEDULE_B", "SCHEDULE_C", "SCHEDULE_D"] } } },
+    "ambiguity": { "enum": ["abstain", "human_review"] },
+    "arithmetic": {
+      "type": "object", "additionalProperties": false,
+      "required": ["decimal_places", "rounding", "quantity_representation", "rounding_stage_must_be_declared"],
+      "properties": {
+        "decimal_places": { "const": 2 },
+        "rounding": { "const": "ROUND_HALF_UP" },
+        "quantity_representation": { "const": "decimal" },
+        "rounding_stage_must_be_declared": { "const": true }
+      }
+    }
+  }
+}

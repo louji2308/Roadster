@@ -1,0 +1,6 @@
+* text=auto eol=lf
+orchestration/progress.md merge=union
+orchestration/decisions.md merge=union
+orchestration/channel/*.md merge=union
+orchestration/todo/*.md merge=union
+orchestration/verify/*.md merge=union
