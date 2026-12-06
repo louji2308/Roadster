@@ -62,6 +62,15 @@ e2e:
 e2e-extract:
 	$(UV) run python tools/e2e_extract.py
 
+sample-recon:
+	$(UV) run roadster sample-recon
+
+sample-run:
+	$(UV) run roadster sample-run
+
+sample-summary:
+	$(UV) run roadster sample-summary
+
 docker-config:
 	docker compose -f docker/compose.yaml config >/dev/null && echo "compose ok"
 
