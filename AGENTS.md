@@ -1,6 +1,7 @@
 # AGENTS.md — Roadster build constitution
 
-> Applies to every agent session on this repo (Codex, opencode, Copilot, freebuff, any other). v1.0 · 5 Dec 2026 · only the Orchestrator (O) edits this file.
+> Applies to every agent session on this repo (Codex, opencode, Copilot, freebuff, any other). v1.1 · 6 Dec 2026 · only the Orchestrator (O) edits this file; H-directed changes reach it as an O-merged PR, never as a direct worker commit.
+> v1.1 adds §7.9: lane reports are H-approved before they are written.
 > **Read §0–§5 always, then only your role's section (§6 O · §7 W · §8 V), then §9–§11 as needed.** Do not re-read the whole file mid-session; `grep -n "^## " AGENTS.md` and jump.
 > Companion: `IMPLEMENTATION_PLAN.md` (what to build, phases, lanes, contracts). This file is *how we work*.
 
@@ -102,6 +103,8 @@ Extra worker with no lane available → **STOP** (§7.1). A worker never starts 
 
 All state is in git + these files. **Any session can start or resume at any time** with: `git fetch --all -q && tools/orch.sh status`. That prints: current phase + dashboard, your lane + todo, last 15 log lines, unread channel messages. That is the whole handover.
 
+A **lane report** (`docs/reports/P<N>/<lane>.md`) is not a handover note: it is a phase deliverable that goes on `main`, and it is written only after the human approves the draft (§7.9).
+
 | File | Branch | Writer | Purpose |
 |---|---|---|---|
 | `orchestration/progress.md` | comms | everyone appends; O owns `## DASHBOARD` | Append-only log + dashboard |
@@ -112,6 +115,7 @@ All state is in git + these files. **Any session can start or resume at any time
 | `orchestration/needs-human.md` | comms | O | Batched human asks |
 | `orchestration/plans/P<N>.plan.md` | main | O | Phase plan (+ `## Re-plans`) |
 | `orchestration/verify/P<N>-<lane>-<k>.md` | comms | V | Verification reports |
+| `docs/reports/P<N>/<lane>.md` | main | the lane's worker, **only after H approves the draft** | Lane report — phase deliverable (§7.9) |
 
 **Status vocabulary (exact):** `[ ] NOT COMPLETED` · `[~] IN PROGRESS` · `[x] COMPLETED` · `[!] BLOCKED`.
 **Log line:** `<IST time> | P<N>/<lane> | <STATE> | <≤140 chars>` — `orch.sh` stamps time.
@@ -127,7 +131,7 @@ tools/orch.sh decide "<decision ≤140 chars>"
 tools/orch.sh chan post <TO> <TYPE> "<msg>"   # TO: O | V | L<id> | ALL
 tools/orch.sh chan read [--all]
 ```
-**Channel TYPE:** `ASK` `ANSWER` `BLOCKED` `CONTRACT-REQ` `CONFLICT` `FYI` `READY` `BOUNCE` `VERIFIED` `MAIN-ADVANCED` `PHASE-START` `CLAIMS-CLOSED` `PHASE-CLOSED` `HUMAN-ASK` `LANE-DONE` `DECISION`.
+**Channel TYPE:** `ASK` `ANSWER` `BLOCKED` `CONTRACT-REQ` `CONFLICT` `FYI` `READY` `BOUNCE` `VERIFIED` `MAIN-ADVANCED` `PHASE-START` `CLAIMS-CLOSED` `PHASE-CLOSED` `HUMAN-ASK` `LANE-DONE` `DECISION` `REPORT-DRAFT` `REPORT-APPROVED`.
 Poll the channel at **every todo-item boundary** (cheap), not continuously. If `tools/orch.sh` is missing/broken, work directly on the `comms` branch worktree (`../comms`) following the same file formats, and tell O.
 
 ## 6. Orchestrator protocol
@@ -179,7 +183,7 @@ T1 does MUST + SHOULD + COULD; T2 MUST + SHOULD; T3 MUST, then tests/docs/polish
 20 min without measurable progress → try one alternative approach → still stuck → `BLOCKED` + move on. Reversible choices: decide in ≤ 5 min and log with `orch.sh decide`.
 
 ### 7.6 Definition of Done (item and PR)
-Done-criterion met · tests for new logic · `make verify-lane LANE=<id>` green · types/lint clean · no new warnings from `tools/design_lint.py` (UI) · no private paths staged · contract schemas still validate · `docs/modules/<module>.md` updated · todo + log updated · no TODO/FIXME left without an item.
+Done-criterion met · tests for new logic · `make verify-lane LANE=<id>` green · types/lint clean · no new warnings from `tools/design_lint.py` (UI) · no private paths staged · contract schemas still validate · `docs/modules/<module>.md` updated · todo + log updated · no TODO/FIXME left without an item. **Lane done additionally requires the approved report from §7.9 to be committed** — the report is DoD, not paperwork.
 
 ### 7.7 PR / READY
 PR title `[P<N>-<lane>] <slice>`. Description ≤ 25 lines: *What · Files · Tests run · Contract touchpoints · How V verifies (commands) · Known gaps*. Then `orch.sh chan post V READY "<branch> <sha>"`. This replaces any handover note.
@@ -187,10 +191,25 @@ PR title `[P<N>-<lane>] <slice>`. Description ≤ 25 lines: *What · Files · Te
 ### 7.8 After verification
 `BOUNCE` → fix within 30 min, push, re-post `READY`. `VERIFIED` → continue. Two bounces on the same PR → O decides.
 
-### 7.9 Finish
-All lane items `COMPLETED` (or cut by O): final `orch.sh log … --state COMPLETED`, `chan post O LANE-DONE`, **end the session** to save tokens. **Sweeper** continues with the Residual Backlog until O posts `PHASE-CLOSED`.
+### 7.9 Lane report — tell H the draft, wait for approval, then write it
 
-### 7.10 Boundaries
+Every worker writes **exactly one** lane report per phase: `docs/reports/P<N>/<lane>.md`. It is the durable record of what the lane delivered and how it was verified, and it is a submission deliverable — not a handover file, not a chat message, not a substitute for `docs/modules/`.
+
+The order is fixed. Skipping a step voids the lane.
+
+1. **Draft.** When the lane's items are `COMPLETED` (or cut by O), write the **full report text** using the §14.5 template. Send the report itself — H approves a report, never a pointer to one.
+2. **Tell H.** `tools/orch.sh chan post ALL REPORT-DRAFT "P<N>/<lane> report ready for approval"`, then put the complete draft in that message (or in your session reply, if H is driving you directly).
+3. **Wait.** **No report file, no report commit, no `LANE-DONE` before H approves.** `VERIFIED` from V is not approval; silence is not approval; O's plan changes are not approval. Only H's explicit approval counts.
+4. **On approval.** Post `orch.sh chan post ALL REPORT-APPROVED "P<N>/<lane> report approved by H"`, write `docs/reports/P<N>/<lane>.md` unchanged from the approved text except for corrections H asked for, then commit and push it. It may ride in the lane's final PR or its own PR; it must reach `main` before the phase closes.
+5. **On change request.** Revise the draft and go back to step 2. Never write a partial file and patch it later, and never write the file first and ask afterwards.
+6. **Never report another lane.** A neighbour's report is that lane's job — quoting its artifacts into a file is not. If a lane is unreachable or abandoned, **O** owns the substitute and labels it `compiled-by-O` in the first line.
+
+Rules for the report content: measured results only, with the command that produced them; write `not run` where a check was not run; no sample-derived content of any kind (§2.1); no promises about unbuilt work.
+
+### 7.10 Finish
+All lane items `COMPLETED` (or cut by O) `and` the §7.9 report approved and committed: final `orch.sh log … --state COMPLETED`, `chan post O LANE-DONE`, **end the session** to save tokens. **Sweeper** continues with the Residual Backlog until O posts `PHASE-CLOSED`.
+
+### 7.11 Boundaries
 Don't fix other lanes — post `FYI`/`ASK` to the owner or O. Don't edit protected paths. Don't change a contract — post `CONTRACT-REQ` (what, why, minimal diff) and keep coding against the current version until `ANSWER`.
 
 ## 8. Verifier protocol
@@ -204,7 +223,7 @@ Triggered by `READY`. Budget ≤ 15 min per PR. Do, in order, recording results 
 5. **Confidentiality** — verify private-path exclusions using path-only Git commands; the Human reviews the source diff locally before any public push. Do not print or transmit candidate snippets or identifiers.
 6. **Design** (UI PRs) — `python tools/design_lint.py`; eyeball screenshots against `DESIGN.md` checklist (§11).
 7. **Licences** — new deps recorded; no AGPL/GPL-linking.
-8. **Hygiene** — todo/progress updated; no committed binaries > 5 MB; no secrets.
+8. **Hygiene** — todo/progress updated; no committed binaries > 5 MB; no secrets; the lane report exists at `docs/reports/P<N>/<lane>.md`, matches H's approved draft (§7.9) and contains no sample-derived detail.
 
 Outcomes: `VERIFIED` · `VERIFIED-WITH-NOTES` (non-blocking) · `BOUNCE` (≤ 5 bullets, each with a repro command). V never edits the worker's code. **Gate run** at phase end: `make verify-phase PHASE=<N>` + the plan's exit criteria; at P5 a **fresh-clone test** (clone to a temp dir, follow README only, run the demo path).
 
@@ -227,7 +246,7 @@ Outcomes: `VERIFIED` · `VERIFIED-WITH-NOTES` (non-blocking) · `BOUNCE` (≤ 5 
 - **Browse-first ladder before asking anyone:** (1) repo docs → (2) your judgement + log → (3) browser MCP on public sources (URL + date in the log) → (4) `HUMAN-ASK` only if §9.3 applies.
 
 ### 9.3 Human-Gate list (exhaustive — otherwise do not ask)
-Credentials/auth (GitHub, tokens) · sample location/access and anything touching sample content · NHAI authorisation/communication · licensed IRC text or expert sign-off · submission portal upload/format and demo recording · dropping a Tier A item · spending money · changing DP-02 (local-only) or DP-06 (Strict Mode S) · legally ambiguous reading of the Notice · any new image asset (worker must provide a complete description and wait for H's direction).
+Credentials/auth (GitHub, tokens) · sample location/access and anything touching sample content · NHAI authorisation/communication · licensed IRC text or expert sign-off · submission portal upload/format and demo recording · dropping a Tier A item · spending money · changing DP-02 (local-only) or DP-06 (Strict Mode S) · legally ambiguous reading of the Notice · any new image asset (worker must provide a complete description and wait for H's direction) · **approving a lane report (§7.9)** — no default and no 30-minute expiry: the lane stays open until H approves or closes it.
 **`HUMAN-ASK` format (≤ 6 lines):** Question · Why blocking · Options · **Default** · Deadline. If no answer in **30 min** O applies the default and logs it (except credentials/sample access, which wait).
 
 ### 9.4 API keys
@@ -307,3 +326,18 @@ PR: <branch>@<sha>  Verdict: VERIFIED|VERIFIED-WITH-NOTES|BOUNCE
 Scope ✓/✗ · Run ✓/✗ · Contracts ✓/✗ · Independent tests (n) ✓/✗ · Confidentiality ✓/✗ · Design ✓/✗/n.a. · Licences ✓/✗ · Hygiene ✓/✗
 Bounce reasons (≤5, each with repro command): …
 ```
+
+### 14.5 `docs/reports/P<N>/<lane>.md` — lane report (H-approved before writing, §7.9)
+```
+# P<N> / <lane> — <title> · worker report
+Worker: <platform>, tier <T> · branch <branch> · PR #<n> · final commit <sha>
+Status: lane complete | cut by O | blocked — awaiting V / merged
+
+## 1. What the lane had to deliver        (MUST/SHOULD/COULD from the plan, one paragraph)
+## 2. Delivered                            (files + what each guarantees; test files)
+## 3. Verification evidence                (command | measured result; "not run" where true)
+## 4. Decisions taken inside the lane      (numbered, with the reason)
+## 5. Gaps, deviations and follow-ups      (incl. anything O or a later phase must close)
+## 6. Compliance notes                     (Strict Mode S, licences, protected paths)
+```
+Cap: 120 lines. Structural facts only — counts, flags, exit codes; never sample content.
