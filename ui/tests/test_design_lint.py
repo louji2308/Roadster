@@ -25,9 +25,7 @@ def test_selftest_passes() -> None:
 
 def test_seeded_violation_is_rejected(tmp_path: Path) -> None:
     bad = tmp_path / "bad.css"
-    bad.write_text(
-        ".cta { background: #4da2ff; border-radius: 8px; }\n", encoding="utf-8"
-    )
+    bad.write_text(".cta { background: #4da2ff; border-radius: 8px; }\n", encoding="utf-8")
 
     result = run_linter(str(tmp_path))
 
