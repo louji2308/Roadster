@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { DataMode } from '../../../design/tokens';
 import { Watermark } from '../../../components/kit';
+import { bindSampleCopy, useTemplateData } from '../../../design/templateData';
 import type { TemplateSpec, TextOverrides } from './types';
 import './template.css';
 
@@ -14,6 +15,7 @@ export interface TemplateScreenProps {
 }
 
 export function TemplateScreen({ id, label, spec, text = {}, mode, children }: TemplateScreenProps) {
+  const data = useTemplateData();
   return (
     <section id={id} className="tpl-screen" aria-label={label} style={{ height: spec.height }}>
       <svg
@@ -47,7 +49,7 @@ export function TemplateScreen({ id, label, spec, text = {}, mode, children }: T
                 color: item.color,
               }}
             >
-              {override === undefined ? item.text : override}
+              {override === undefined ? bindSampleCopy(item.text, data) : override}
             </span>
           );
         })}
