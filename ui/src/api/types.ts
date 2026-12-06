@@ -158,6 +158,18 @@ export interface ScoreboardResponse {
   coverage: CoverageRecord[];
 }
 
+export interface AssuranceDetail {
+  mode: "REAL" | "SYNTHETIC";
+  run_id: string | null;
+  accuracy_state: "SCORED" | "UNSCORED" | "STALE" | "UNDEFINED" | "INVALID_ARTIFACT";
+  status?: string;
+  accuracy?: unknown | null;
+  coverage?: Record<string, unknown>[];
+  families?: Record<string, unknown>[];
+  misses?: Record<string, unknown>[];
+  hard_negatives?: unknown | null;
+}
+
 export interface AccuracyMetrics {
   sample_size: number;
   precision: number | null;
