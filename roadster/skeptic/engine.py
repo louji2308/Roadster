@@ -1,0 +1,144 @@
+"""Turn engine candidates into Findings: refute, assign verdict and severity, calibrate, narrate."""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Iterable, Mapping
+from hashlib import sha256
+
+from contracts.models import (
+    Candidate,
+    Claim,
+    Finding,
+    FindingValue,
+    ModelStamp,
+    Provision,
+    Refutation,
+    Verdict,
+)
+
+from roadster.ml.calibrate import Calibrator
+from roadster.scribe import render
+from roadster.skeptic.policy import SeverityPolicy, load_policy
+from roadster.skeptic.refutations import SkepticContext, run_checks
+from roadster.skeptic.verdict import agreeing_reads, assign_severity, assign_verdict
+
+ENGINE_VERSION = "skeptic-1"
+SUGGESTED_ACTION: dict[Verdict, str] = {
+    Verdict.CONFLICT: "Officer to confirm the governing value and correct the document that disagrees.",
+    Verdict.NON_COMPLIANT: "Officer to confirm the provision and whether the stated value meets it.",
+    Verdict.AUTHORITY_CONFLICT: "Officer to resolve which authority governs; the system does not choose.",
+    Verdict.LEGITIMATE_DIFFERENCE: "No action expected; recorded for transparency.",
+    Verdict.INCONCLUSIVE: "Officer must resolve; the evidence is not enough for a finding.",
+    Verdict.VERIFIED: "No action required.",
+}
+
+
+def finding_id(rule_id: str, claim_ids: Iterable[str]) -> str:
+    body = json.dumps([rule_id, sorted(set(claim_ids))], separators=(",", ":"))
+    return sha256(body.encode("utf-8")).hexdigest()
+
+
+def _provision_for(candidate: Candidate, ctx: SkepticContext) -> Provision | None:
+    for provision in ctx.provisions:
+        if provision.parameter == candidate.family and (
+            ctx.bid_date is None
+            or ((provision.effective_from is None or provision.effective_from <= ctx.bid_date)
+            and (provision.effective_to is None or provision.effective_to >= ctx.bid_date))
+        ):
+            return provision
+    return None
+
+
+def _show(claim: Claim) -> str:
+    return f"{claim.literal} {claim.unit}" if claim.unit else claim.literal
+
+
+def challenge(
+    candidate: Candidate,
+    index: Mapping[str, Claim],
+    ctx: SkepticContext,
+    policy: SeverityPolicy,
+    calibrator: Calibrator,
+) -> Finding | None:
+    missing = [cid for cid in candidate.claim_ids if cid not in index]
+    resolved: dict[str, Claim] = {cid: index[cid] for cid in candidate.claim_ids if cid in index}
+    if len(resolved) < 2:
+        for claim in list(resolved.values()):
+            for derived_id in claim.derived_from:
+                if derived_id in index:
+                    resolved.setdefault(derived_id, index[derived_id])
+    group = list(resolved.values())
+    if not group:
+        return None
+    pair = group[:2] if len(group) >= 2 else group * 2
+    complete = not missing and len(group) >= 2
+
+    checks = run_checks(candidate, group, ctx)
+    verdict = assign_verdict(candidate, checks, complete=complete)
+    provenance = ctx.provenance.get(candidate.rule_id)
+    reads = agreeing_reads(group)
+    severity = assign_severity(candidate, verdict, checks, provenance, reads, policy)
+    provision = _provision_for(candidate, ctx)
+
+    raw = min(c.anchor.confidence for c in pair)
+    if verdict is Verdict.INCONCLUSIVE:
+        raw *= 0.5
+    payload = {
+        "subject": f"{pair[0].entity_key} {pair[0].attribute}",
+        "doc_a": pair[0].anchor.doc_id,
+        "value_a": _show(pair[0]),
+        "doc_b": pair[1].anchor.doc_id,
+        "value_b": _show(pair[1]),
+        "provision": provision.id if provision else "not determined",
+        "threshold": f"{provision.threshold} {provision.unit}" if provision else "not determined",
+    }
+    return Finding(
+        id=finding_id(candidate.rule_id, candidate.claim_ids),
+        rule_id=candidate.rule_id,
+        family=candidate.family,
+        verdict=verdict,
+        severity=severity,
+        confidence=calibrator.predict(raw),
+        evidence_pair=(pair[0].anchor, pair[1].anchor),
+        values=[
+            FindingValue(
+                claim_id=c.id, literal=c.literal, normalized_decimal=c.value_decimal, unit=c.unit
+            )
+            for c in pair
+        ],
+        governing_source=provision.citation if provision else None,
+        provision_ref=provision.id if provision else None,
+        suggested_action=SUGGESTED_ACTION[verdict],
+        refutations=[
+            Refutation(test=c.test, outcome=c.outcome, note=c.note) for c in checks
+        ],
+        model_stamp=ModelStamp(
+            rule_version=f"policy-v{policy.version}",
+            engine_version=ENGINE_VERSION,
+            model_version=calibrator.version,
+        ),
+        observation_text=render(verdict, payload),
+        mode=candidate.mode,
+    )
+
+
+def run(
+    candidates: Iterable[Candidate],
+    claims: Iterable[Claim],
+    *,
+    ctx: SkepticContext | None = None,
+    policy: SeverityPolicy | None = None,
+    calibrator: Calibrator | None = None,
+) -> list[Finding]:
+    """Challenge each candidate; drop duplicates by stable id; never raise on a bad candidate."""
+    ctx = SkepticContext() if ctx is None else ctx
+    policy = load_policy() if policy is None else policy
+    calibrator = Calibrator.load() if calibrator is None else calibrator
+    index = {claim.id: claim for claim in claims}
+    findings: dict[str, Finding] = {}
+    for candidate in candidates:
+        finding = challenge(candidate, index, ctx, policy, calibrator)
+        if finding is not None:
+            findings.setdefault(finding.id, finding)
+    return list(findings.values())

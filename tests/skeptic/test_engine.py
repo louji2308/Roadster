@@ -1,0 +1,133 @@
+from __future__ import annotations
+
+from dataclasses import replace
+from datetime import date
+
+from contracts.models import Candidate, Claim, Finding, Provenance, Severity, Verdict
+from roadster.ml.calibrate import Calibrator
+from roadster.skeptic import SeverityPolicy, SkepticContext, finding_id, load_policy, run
+
+from tests.skeptic.factories import candidate, claim, provision
+
+
+def _policy(families: dict[str, Severity] | None = None) -> SeverityPolicy:
+    return replace(load_policy(), families=families or {})
+
+
+def _run(
+    candidates: list[Candidate],
+    claims: list[Claim],
+    *,
+    ctx: SkepticContext | None = None,
+    policy: SeverityPolicy | None = None,
+) -> list[Finding]:
+    return run(
+        candidates,
+        claims,
+        ctx=ctx,
+        policy=policy or _policy(),
+        calibrator=Calibrator(),
+    )
+
+
+def _two_claims() -> list[Claim]:
+    return [claim("a", "10.00", extractor="ext-a"), claim("b", "12.00", extractor="ext-b")]
+
+
+def test_plain_conflict_is_major_without_provenance() -> None:
+    [finding] = _run([candidate("a", "b")], _two_claims())
+    assert finding.verdict is Verdict.CONFLICT
+    assert finding.severity is Severity.MAJOR
+
+
+def test_critical_requires_provenance_reads_and_clean_refutations() -> None:
+    claims = [
+        claim("a1", "10.00", extractor="ext-a"),
+        claim("a2", "10.00", extractor="ext-b"),
+        claim("b", "12.00", extractor="ext-c"),
+    ]
+    ctx = SkepticContext(provenance={"SYN-RULE-W": Provenance.A})
+    policy = _policy({"SYN-FAMILY-W": Severity.CRITICAL})
+    [finding] = _run([candidate("a1", "a2", "b")], claims, ctx=ctx, policy=policy)
+    assert finding.severity is Severity.CRITICAL
+
+
+def test_critical_demoted_with_single_read() -> None:
+    claims = [claim("a1", "10.00", extractor="ext-a"), claim("b", "12.00", extractor="ext-c")]
+    ctx = SkepticContext(provenance={"SYN-RULE-W": Provenance.A})
+    policy = _policy({"SYN-FAMILY-W": Severity.CRITICAL})
+    [finding] = _run([candidate("a1", "b")], claims, ctx=ctx, policy=policy)
+    assert finding.severity is Severity.MAJOR
+
+
+def test_provenance_c_caps_severity_at_advisory() -> None:
+    claims = [
+        claim("a1", "10.00", extractor="ext-a"),
+        claim("a2", "10.00", extractor="ext-b"),
+        claim("b", "12.00"),
+    ]
+    policy = _policy({"SYN-FAMILY-W": Severity.CRITICAL})
+    provenance_c = SkepticContext(provenance={"SYN-RULE-W": Provenance.C})
+    [finding] = _run([candidate("a1", "a2", "b")], claims, ctx=provenance_c, policy=policy)
+    assert finding.severity is Severity.ADVISORY
+
+
+def test_refuted_candidate_is_inconclusive_and_advisory() -> None:
+    claims = [claim("a", "10.00"), claim("b", "12.00", revision="SYN-REV-2")]
+    [finding] = _run([candidate("a", "b")], claims)
+    assert finding.verdict is Verdict.INCONCLUSIVE
+    assert finding.severity is Severity.ADVISORY
+
+
+def test_basis_mismatch_is_legitimate_difference() -> None:
+    from contracts.models import Basis
+
+    claims = [claim("a", "10.00"), claim("b", "12.00", basis=Basis.DESIGN)]
+    [finding] = _run([candidate("a", "b")], claims)
+    assert finding.verdict is Verdict.LEGITIMATE_DIFFERENCE
+
+
+def test_authority_conflict_reason_maps_to_authority_verdict() -> None:
+    [finding] = _run([candidate("a", "b", reason="AUTHORITY_CONFLICT")], _two_claims())
+    assert finding.verdict is Verdict.AUTHORITY_CONFLICT
+
+
+def test_non_compliance_uses_provision_in_force() -> None:
+    ctx = SkepticContext(provisions=(provision(threshold="12.00"),), bid_date=date(2026, 6, 1))
+    [finding] = _run([candidate("a", "b", reason="BELOW_THRESHOLD")], _two_claims(), ctx=ctx)
+    assert finding.verdict is Verdict.NON_COMPLIANT
+    assert finding.governing_source == "SYN clause 1"
+    assert finding.provision_ref == "SYN-PROV-1"
+
+
+def test_non_compliance_without_provision_is_inconclusive() -> None:
+    ctx = SkepticContext(bid_date=date(2026, 6, 1))
+    [finding] = _run([candidate("a", "b", reason="BELOW_THRESHOLD")], _two_claims(), ctx=ctx)
+    assert finding.verdict is Verdict.INCONCLUSIVE
+
+
+def test_missing_claim_abstains_instead_of_guessing() -> None:
+    [finding] = _run([candidate("a", "zzz")], _two_claims()[:1])
+    assert finding.verdict is Verdict.INCONCLUSIVE
+
+
+def test_unknown_claims_produce_no_finding() -> None:
+    assert _run([candidate("x", "y")], _two_claims()) == []
+
+
+def test_duplicate_candidates_collapse_to_one_stable_finding() -> None:
+    findings = _run([candidate("a", "b"), candidate("b", "a")], _two_claims())
+    assert len(findings) == 1
+    assert findings[0].id == finding_id("SYN-RULE-W", ["a", "b"])
+
+
+def test_finding_carries_refutations_and_observation_text() -> None:
+    [finding] = _run([candidate("a", "b")], _two_claims())
+    assert len(finding.refutations) == 7
+    assert "10.00" in finding.observation_text and "12.00" in finding.observation_text
+
+
+def test_finding_id_is_order_independent_and_rule_sensitive() -> None:
+    assert finding_id("R", ["b", "a"]) == finding_id("R", ["a", "b"])
+    assert finding_id("R", ["a", "b"]) != finding_id("S", ["a", "b"])
+    assert len(finding_id("R", ["a"])) == 64
