@@ -1,150 +1,151 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { FindingFilter } from '../../api/client';
-import type { Finding } from '../../api/types';
-import { SEVERITIES, VERDICTS } from '../../design/tokens';
-import { SeverityBadge, StampBand, StatePanel, VerdictBadge, Watermark } from '../../components/kit';
-import { loadFindings } from './findingData';
-import type { FindingsResult } from './findingData';
+import { SEVERITIES, VERDICTS, VERDICT_LABEL } from '../../design/tokens';
+import { StatePanel, Watermark } from '../../components/kit';
+import { loadWorkbench } from './findingData';
+import { TemplateSheet } from './route-b/TemplateSheet';
+import { documentSheet, overviewSheet, PAGE_SIZE, registerSheet, ROW_Y } from './route-b/registerCopy';
+import { MACHINE_GENERATED_BAND, shortId } from './route-b/format';
+import { useLoad } from './route-b/useLoad';
 
 export function FindingsWorkbenchPage() {
   const [filter, setFilter] = useState<FindingFilter>({});
-  const [result, setResult] = useState<FindingsResult | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [page, setPage] = useState(0);
+  const state = useLoad(() => loadWorkbench(filter), JSON.stringify(filter));
+  const data = state.data;
 
-  useEffect(() => {
-    let active = true;
-    setLoading(true);
-    loadFindings(filter).then((next) => {
-      if (!active) return;
-      setResult(next);
-      setLoading(false);
-    });
-    return () => {
-      active = false;
-    };
-  }, [filter]);
-
-  const rules = useMemo(() => {
-    const ids = new Set<string>(result?.items.map((f: Finding) => f.rule_id) ?? []);
-    return [...ids].sort();
-  }, [result]);
-
-  if (loading && !result) {
+  if (data === undefined) {
+    if (state.error) {
+      return (
+        <section className="rb-page">
+          <section className="rb-state rb-state--alert" role="alert">
+            <h2>Findings unavailable</h2>
+            <p>{state.error}</p>
+            <div>
+              <button type="button" onClick={state.reload}>Try again</button>
+            </div>
+          </section>
+        </section>
+      );
+    }
     return (
-      <section className="page band--white">
-        <div className="page__inner">
-          <StatePanel kind="loading" title="Loading findings" text="Reading the latest run from the API." />
-        </div>
+      <section className="rb-page">
+        <StatePanel kind="loading" title="Loading findings" text="Reading the latest run from the API." />
       </section>
     );
   }
 
-  const items = result?.items ?? [];
+  if (data === null) {
+    return (
+      <section className="rb-page">
+        <StatePanel kind="empty" title="No project loaded" text="Import a project from Intake, then run the check." />
+      </section>
+    );
+  }
+
+  const pages = Math.max(1, Math.ceil(data.items.length / PAGE_SIZE));
+  const safePage = Math.min(page, pages - 1);
+  const shown = data.items.slice(safePage * PAGE_SIZE, safePage * PAGE_SIZE + PAGE_SIZE);
+  const rules = [...new Set(data.all.map((finding) => finding.rule_id))].sort();
+  const register = registerSheet(data, safePage);
+  const overview = overviewSheet(data);
+  const documents = documentSheet(data);
+
+  function changeFilter(next: FindingFilter) {
+    setPage(0);
+    setFilter(next);
+  }
 
   return (
-    <section className="page band--white" aria-labelledby="workbench-title">
-      <div className="page__inner">
-        <header className="workbench-header">
-          <h1 id="workbench-title" className="section-title">Officer Workbench</h1>
-          {result && (
-            <p className="muted">
-              Data mode: {result.mode} <Watermark mode={result.mode} />
-            </p>
-          )}
-          {result?.source === 'FIXTURE' && (
-            <p className="muted small" role="note">
-              Showing synthetic fixtures: no pipeline output is available yet
-              {result.error ? ` (${result.error})` : ''}.
-            </p>
-          )}
-        </header>
-
-        <form className="workbench-filters" onSubmit={(e) => e.preventDefault()}>
-          <div className="filter-group">
-            <label htmlFor="filter-severity">Severity</label>
-            <select
-              id="filter-severity"
-              value={filter.severity ?? ''}
-              onChange={(e) => setFilter({ ...filter, severity: e.target.value || undefined })}
-            >
-              <option value="">All</option>
-              {SEVERITIES.map((s) => (
-                <option key={s} value={s}>{s}</option>
-              ))}
-            </select>
-          </div>
-          <div className="filter-group">
-            <label htmlFor="filter-verdict">Verdict</label>
-            <select
-              id="filter-verdict"
-              value={filter.verdict ?? ''}
-              onChange={(e) => setFilter({ ...filter, verdict: e.target.value || undefined })}
-            >
-              <option value="">All</option>
-              {VERDICTS.map((v) => (
-                <option key={v} value={v}>{v}</option>
-              ))}
-            </select>
-          </div>
-          <div className="filter-group">
-            <label htmlFor="filter-rule">Rule</label>
-            <select
-              id="filter-rule"
-              value={filter.rule ?? ''}
-              onChange={(e) => setFilter({ ...filter, rule: e.target.value || undefined })}
-            >
-              <option value="">All</option>
-              {rules.map((r) => (
-                <option key={r} value={r}>{r}</option>
-              ))}
-            </select>
-          </div>
-          <div className="filter-group">
-            <label htmlFor="filter-q">Search</label>
-            <input
-              id="filter-q"
-              type="search"
-              placeholder="Search values or observations"
-              value={filter.q ?? ''}
-              onChange={(e) => setFilter({ ...filter, q: e.target.value || undefined })}
-            />
-          </div>
-          <div className="workbench-actions">
-            <button type="button" className="btn btn--ghost" onClick={() => setFilter({})}>
-              Clear filters
-            </button>
-          </div>
-        </form>
-
-        {items.length === 0 ? (
-          <StatePanel
-            kind="empty"
-            title="No findings match"
-            text="Clear the filters, or run a check from Intake to produce findings."
-            actionLabel="Clear filters"
-            onAction={() => setFilter({})}
-          />
-        ) : (
-          <ol className="workbench-grid" aria-label="Findings">
-            {items.map((finding) => (
-              <li key={finding.id} className="finding-row">
-                <Link to={`/findings/${encodeURIComponent(finding.id)}`} aria-label={`Open finding ${finding.rule_id}`}>
-                  <span className="finding-row__rule">{finding.rule_id}</span>
-                  <SeverityBadge severity={finding.severity} />
-                  <VerdictBadge verdict={finding.verdict} />
-                </Link>
-                <p className="muted">{finding.observation_text}</p>
-                <p className="muted small">
-                  {finding.family} · confidence {finding.confidence.toFixed(2)}
-                </p>
-              </li>
-            ))}
-          </ol>
-        )}
-
-        <StampBand />
+    <section className="rb-page" aria-labelledby="workbench-title">
+      <h1 id="workbench-title" className="rb-sr-only">Officer Workbench</h1>
+      <Watermark mode={data.mode} />
+      <div className="rb-banner" role="note">
+        <span>{MACHINE_GENERATED_BAND}</span>
+        <span>Data mode {data.mode}</span>
       </div>
+
+      {state.stale && (
+        <p className="rb-notice" role="status">
+          Showing the last loaded findings. The refresh failed: {state.error}{' '}
+          <button type="button" onClick={state.reload}>Try again</button>
+        </p>
+      )}
+
+      <form className="rb-toolbar" role="search" aria-label="Filter findings" onSubmit={(e) => e.preventDefault()}>
+        <label>
+          Severity
+          <select value={filter.severity ?? ''} onChange={(e) => changeFilter({ ...filter, severity: e.target.value || undefined })}>
+            <option value="">All</option>
+            {SEVERITIES.map((s) => (
+              <option key={s} value={s}>{s}</option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Verdict
+          <select value={filter.verdict ?? ''} onChange={(e) => changeFilter({ ...filter, verdict: e.target.value || undefined })}>
+            <option value="">All</option>
+            {VERDICTS.map((v) => (
+              <option key={v} value={v}>{VERDICT_LABEL[v]}</option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Rule
+          <select value={filter.rule ?? ''} onChange={(e) => changeFilter({ ...filter, rule: e.target.value || undefined })}>
+            <option value="">All</option>
+            {rules.map((rule) => (
+              <option key={rule} value={rule}>{rule}</option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Search
+          <input
+            type="search"
+            placeholder="Search values or observations"
+            value={filter.q ?? ''}
+            onChange={(e) => changeFilter({ ...filter, q: e.target.value || undefined })}
+          />
+        </label>
+        <button type="button" onClick={() => changeFilter({})}>Clear filters</button>
+        <span className="rb-toolbar__page">Page {safePage + 1} of {pages}</span>
+        <button type="button" onClick={() => setPage(safePage - 1)} disabled={safePage === 0}>Previous</button>
+        <button type="button" onClick={() => setPage(safePage + 1)} disabled={safePage >= pages - 1}>Next</button>
+      </form>
+
+      {data.all.length === 0 ? (
+        <StatePanel kind="empty" title="No findings yet" text="Run the check from Intake to produce findings." />
+      ) : data.items.length === 0 ? (
+        <StatePanel
+          kind="empty"
+          title="No findings match"
+          text="Clear the filters, or run a check from Intake to produce findings."
+          actionLabel="Clear filters"
+          onAction={() => changeFilter({})}
+        />
+      ) : null}
+
+      <TemplateSheet sheet={8} copy={overview.copy} hotspots={overview.hotspots} />
+      <TemplateSheet sheet={9} copy={documents.copy} hotspots={documents.hotspots} />
+      <TemplateSheet
+        sheet={10}
+        copy={register.copy}
+        hotspots={register.hotspots}
+      >
+        <ol className="rb-rows" aria-label="Findings">
+          {shown.map((finding, index) => (
+            <li key={finding.id} style={{ top: ROW_Y[index] - 12 }}>
+              <Link
+                to={`/findings/${encodeURIComponent(finding.id)}`}
+                aria-label={`Open finding ${shortId(finding.id)} ${finding.rule_id}`}
+              />
+            </li>
+          ))}
+        </ol>
+      </TemplateSheet>
     </section>
   );
 }

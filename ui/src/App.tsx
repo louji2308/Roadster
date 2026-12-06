@@ -1,4 +1,9 @@
 import { Navigate, Route, Routes, useParams } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { getMeta, listFindings, listProjects } from './api/client';
+import type { ReactNode } from 'react';
+import { EMPTY_TEMPLATE_DATA, TemplateDataContext, type TemplateData } from './design/templateData';
+import type { ApiMeta } from './api/types';
 import { PillNav } from './components/kit';
 import { Kit } from './pages/Kit';
 import { LandingPage } from './pages/landing/LandingPage';
@@ -10,6 +15,7 @@ import { AccuracyPage } from './pages/accuracy/AccuracyPage';
 import { RulesPage } from './pages/rules/RulesPage';
 import { SpinePage } from './pages/spine/SpinePage';
 import { UnmappedPage } from './pages/unmapped/UnmappedPage';
+import { ExportsPage, DraftLetterPage, WorkbookPreviewPage } from './pages/exports/ExportsPage';
 
 const NAV_ITEMS = [
   { to: '/', label: 'Home' },
@@ -28,17 +34,54 @@ function FindingRoute() {
   return <FindingDetailPage findingId={id} />;
 }
 
+export function TemplateDataProvider({ children }: { children: ReactNode }) {
+  const [data, setData] = useState<TemplateData>(EMPTY_TEMPLATE_DATA);
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const projects = await listProjects();
+        const project = projects.items[0];
+        if (!project) return;
+        const findings = await listFindings(project.id);
+        if (active) setData({ projectCode: project.code, firstFindingId: findings.items[0]?.id ?? null });
+      } catch {
+        if (active) setData(EMPTY_TEMPLATE_DATA);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
+  return <TemplateDataContext.Provider value={data}>{children}</TemplateDataContext.Provider>;
+}
+
 export function App() {
+  const [meta, setMeta] = useState<ApiMeta | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    getMeta().then((value) => { if (active) setMeta(value); }).catch(() => {
+      if (active) setMeta(null);
+    });
+    return () => { active = false; };
+  }, []);
+
   return (
     <div className="app-shell">
       <header className="topbar">
+        <div className="review-strip">
+          <span>MACHINE-GENERATED — FOR OFFICER REVIEW</span>
+          {meta?.mode === 'SYNTHETIC' && <span>SYNTHETIC DEMONSTRATION</span>}
+        </div>
         <div className="page">
           <span className="brand">Roadster</span>
           <PillNav items={NAV_ITEMS} label="Primary" />
         </div>
       </header>
       <main>
-        <Routes>
+        <TemplateDataProvider>
+          <Routes>
           <Route path="/" element={<LandingPage />} />
           <Route path="/intake" element={<IntakePage />} />
           <Route path="/workbench" element={<FindingsWorkbenchPage />} />
@@ -48,9 +91,13 @@ export function App() {
           <Route path="/rules" element={<RulesPage />} />
           <Route path="/spine" element={<SpinePage />} />
           <Route path="/unmapped" element={<UnmappedPage />} />
+          <Route path="/exports" element={<ExportsPage />} />
+          <Route path="/exports/letter" element={<DraftLetterPage />} />
+          <Route path="/exports/workbook" element={<WorkbookPreviewPage />} />
           <Route path="/kit" element={<Kit />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        </TemplateDataProvider>
       </main>
     </div>
   );

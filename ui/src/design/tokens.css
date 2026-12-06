@@ -5,10 +5,16 @@
  */
 :root {
   /* Ink and paper */
-  --ink: #000000;
-  --paper: #ffffff;
-  --charcoal: #1a1a1a;
-  --paper-muted: #fbf8f1;
+  --ink: #202722;
+  --paper: #faf8f3;
+  --charcoal: #322c27;
+  --paper-muted: #faf8f3;
+  --template-muted: #50605a;
+  --template-line: #bdccc6;
+  --template-gold: #ffe078;
+  --template-accent: #b04929;
+  --template-blue: #d9eafa;
+  --template-mint: #c8efdc;
 
   /* Constitution section bands */
   --band-sky: #dceeff;
@@ -36,8 +42,10 @@
   --verdict-verified: var(--sticker-mint);
 
   /* Typography - substitute faces, bundled locally via @fontsource */
-  --font-display: 'Antonio', 'Arial Narrow', system-ui, sans-serif;
-  --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Bowlby One', sans-serif;
+  --font-body: 'Hanken Grotesk', Arial, sans-serif;
+  --font-mono: 'IBM Plex Mono', monospace;
+  --font-hand: 'Happy Monkey', sans-serif;
 
   --text-display: 200px;
   --text-display-xl: 320px;

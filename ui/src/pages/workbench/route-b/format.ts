@@ -1,0 +1,73 @@
+import type { Claim, Finding, Review } from '../../../api/types';
+import type { ReviewStatus } from '../../../design/tokens';
+
+export type ReasonCode = NonNullable<Review['reason_code']>;
+
+export const MACHINE_GENERATED_BAND = 'MACHINE-GENERATED \u2014 FOR OFFICER REVIEW';
+
+export const REASON_OPTIONS: { code: ReasonCode; label: string }[] = [
+  { code: 'WRONG_VALUE_READ', label: 'Wrong value read' },
+  { code: 'LEGIT_DIFFERENCE', label: 'Legitimate difference' },
+  { code: 'WRONG_GOVERNING_SOURCE', label: 'Wrong governing source' },
+  { code: 'SUPERSEDED_PROVISION', label: 'Superseded provision' },
+  { code: 'DUPLICATE', label: 'Duplicate' },
+  { code: 'OUT_OF_SCOPE', label: 'Out of scope' },
+  { code: 'OTHER', label: 'Other' },
+];
+
+const REVIEW_LABEL: Record<ReviewStatus, string> = {
+  OPEN: 'Open',
+  CONFIRMED: 'Confirmed',
+  FOLLOW_UP: 'Follow-up',
+  NOT_USEFUL: 'Not useful',
+  RESOLVED: 'Resolved',
+};
+
+export function reviewLabel(status: ReviewStatus | undefined): string {
+  return status ? REVIEW_LABEL[status] : 'Open';
+}
+
+export function severityLabel(severity: string): string {
+  return severity.charAt(0) + severity.slice(1).toLowerCase();
+}
+
+export function shortId(id: string): string {
+  return id.slice(0, 10);
+}
+
+/** Formats a chainage in metres as km+metres, for example 2400 becomes 2+400. */
+export function formatChainage(metres: string | number | null | undefined): string {
+  if (metres === null || metres === undefined || metres === '') return '—';
+  const value = typeof metres === 'number' ? metres : Number(metres);
+  if (!Number.isFinite(value)) return '—';
+  const whole = Math.round(Math.abs(value));
+  const km = Math.floor(whole / 1000);
+  const rest = String(whole % 1000).padStart(3, '0');
+  return `${value < 0 ? '-' : ''}${km}+${rest}`;
+}
+
+export function findingChainage(finding: Finding, claims: Map<string, Claim>): string {
+  for (const value of finding.values) {
+    const claim = claims.get(value.claim_id);
+    if (claim?.chainage_m !== undefined && claim.chainage_m !== null) {
+      return formatChainage(claim.chainage_m);
+    }
+  }
+  return '—';
+}
+
+export function valueText(literal: string | undefined, unit: string | null | undefined): string {
+  if (!literal) return '—';
+  return unit ? `${literal} ${unit}` : literal;
+}
+
+export function anchorText(anchor: Finding['evidence_pair'][number] | undefined): string {
+  if (!anchor) return '—';
+  const loc = anchor.location;
+  if ('page' in loc) return `p. ${loc.page}`;
+  return `${loc.sheet} · ${loc.cell}`;
+}
+
+export function anchorDocument(anchor: Finding['evidence_pair'][number] | undefined): string {
+  return anchor ? `${anchor.doc_id} · ${anchor.revision}` : '—';
+}

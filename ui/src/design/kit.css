@@ -48,9 +48,21 @@
 
 /* Top bar and pill nav */
 .topbar {
+  background: var(--paper);
+  color: var(--ink);
+  border-bottom: 1px solid var(--template-line);
+}
+
+.review-strip {
+  min-height: 30px;
+  padding: 0 4.4%;
   background: var(--charcoal);
-  color: var(--paper);
-  border-bottom: var(--outline);
+  color: white;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  font: 500 11px var(--font-mono);
 }
 
 .topbar .page {
@@ -58,7 +70,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-5);
-  min-height: 72px;
+  min-height: 64px;
 }
 
 .brand {
@@ -66,7 +78,6 @@
   font-size: 32px;
   line-height: var(--leading-tight);
   letter-spacing: 0.01em;
-  text-transform: uppercase;
 }
 
 .pill-nav__list {
