@@ -30,6 +30,20 @@
   display: block;
 }
 
+/* Covers the template's second header row (brand, nav, project and mode pills). Its links are not
+   rendered, and the nav lives in the top bar. The dark MACHINE-GENERATED band above it stays. */
+.tpl-screen__chrome {
+  position: absolute;
+  left: 0;
+  top: 30px;
+  width: 1440px;
+  height: 65px;
+  background: var(--paper);
+  border-bottom: 1px solid var(--template-line);
+  pointer-events: none;
+  z-index: 2;
+}
+
 .tpl-text {
   position: absolute;
   white-space: pre;

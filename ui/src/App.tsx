@@ -28,6 +28,8 @@ import {
 
 const NAV_ITEMS = [
   { to: '/', label: 'Home' },
+  { to: '/dashboard', label: 'Dashboard' },
+  { to: '/#how-a-dpr-is-read', label: 'How it works' },
   { to: '/intake', label: 'Intake' },
   { to: '/workbench', label: 'Workbench' },
   { to: '/coverage', label: 'Coverage' },

@@ -54,6 +54,7 @@ export function TemplateScreen({ id, label, spec, text = {}, mode, children }: T
           );
         })}
       </div>
+      <div className="tpl-screen__chrome" aria-hidden="true" />
       {children}
       {mode && <Watermark mode={mode} />}
     </section>

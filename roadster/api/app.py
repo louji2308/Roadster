@@ -232,6 +232,8 @@ def create_app(
 
     @app.post("/api/projects/{project_id}/import", status_code=202)
     def import_project(project_id: str, request: ImportRequest) -> JSONResponse:
+        if is_deployed():
+            return _error(403, "DEPLOY_READ_ONLY", "uploads and imports are disabled in the deployed demo")
         require_project(project_id)
         if is_deployed():
             return deploy_refused()

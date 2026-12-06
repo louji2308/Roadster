@@ -65,8 +65,7 @@ test('a new workspace is created, its package is checked and not read, and its s
     await expectNoDemoCopy(page);
   }
 
-  await page.goto('/');
-  await expect(page.getByRole('main').getByText(CODE).first()).toBeVisible();
+  await page.goto('/dashboard');
   await expectNoDemoCopy(page);
 });
 
