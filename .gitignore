@@ -1,4 +1,4 @@
-# Local data and generated run outputs
+﻿# Local data and generated run outputs
 .private/
 submission/private-outputs/
 # Competition terms and confidentiality: keep Demo/NH* sample data local; never commit it to GitHub.
@@ -15,7 +15,7 @@ __pycache__/
 .ruff_cache/
 node_modules/
 dist/
-coverage/
+/coverage/
 
 # Local secrets and editor state
 .env
@@ -24,3 +24,5 @@ coverage/
 .vscode/
 .idea/
 *.log
+artifacts/e2e/
+artifacts/assure/
