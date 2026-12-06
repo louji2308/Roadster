@@ -1,4 +1,4 @@
-"""End-to-end run on one synthetic package: ingest, extract, ledger, engines, skeptic.
+﻿"""End-to-end run on one synthetic package: ingest, extract, ledger, engines, skeptic.
 
 Every step writes one artifact under ``artifacts/e2e`` and is skipped when its input key and
 output content hash are unchanged (see ``roadster.pipeline.cache``). Nothing here decides a
@@ -45,7 +45,7 @@ from roadster.pipeline.extract import (
 )
 
 ENGINES_VERSION = "2"
-SKEPTIC_VERSION = "1"
+SKEPTIC_VERSION = "2"
 DEFAULT_OUT = REPO_ROOT / "artifacts" / "e2e"
 
 
