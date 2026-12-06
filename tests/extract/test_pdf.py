@@ -27,3 +27,22 @@ def test_blank_page_is_unreadable_not_guessed(tmp_path):
     writer.save()
 
     assert extract_pdf(path).pages[0].kind == "unreadable"
+
+
+def test_ruled_table_cells_preserve_row_column_and_bbox(tmp_path):
+    path = tmp_path / "table.pdf"
+    writer = canvas.Canvas(str(path), pagesize=(300, 300))
+    for x in (20, 120, 220):
+        writer.line(x, 100, x, 200)
+    for y in (100, 150, 200):
+        writer.line(20, y, 220, y)
+    for x, y, text in ((30, 175, "A"), (130, 175, "B"), (30, 125, "C"), (130, 125, "D")):
+        writer.drawString(x, y, text)
+    writer.save()
+
+    table = extract_pdf(path).pages[0].tables[0]
+
+    assert [(c.row, c.column, c.text) for c in table.cells] == [
+        (0, 0, "A"), (0, 1, "B"), (1, 0, "C"), (1, 1, "D")
+    ]
+    assert all(len(c.bbox) == 4 for c in table.cells)
