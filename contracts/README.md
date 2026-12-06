@@ -54,7 +54,7 @@ EvidencePair, SkepticChips, LadderDiagram, StampBand, Watermark. Findings/export
 
 ## Freeze status
 
-Initial JSON Schemas, a starter OpenAPI file, C5 design contract, and synthetic meta fixture
-are present. Pydantic models, complete schema-backed OpenAPI components, protocol stubs,
-cross-validation and `contracts-v1.0.0` tag are pending. These files have not been validated;
-do not begin worker implementation until validation passes. This is not yet a G0 pass.
+Initial JSON Schemas, a starter OpenAPI file, C5 design contract, Pydantic models, C2 protocols,
+and a 25-finding synthetic fixture are present. Cross-validation, protocol/schema parity,
+full C3 response schemas and the `contracts-v1.0.0` tag are pending. These files have not been
+validated; do not treat them as a G0 pass.
