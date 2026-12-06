@@ -2,6 +2,7 @@
 UV ?= uv
 LANE ?=
 BASE ?= origin/main
+PHASE ?= 1
 
 .PHONY: help bootstrap envcheck verify-fast verify-lane verify-phase lint format typecheck \
         test contract-check confidentiality-check licence-check scope-check demo docker-config clean
@@ -39,14 +40,14 @@ licence-check:
 
 scope-check:
 	@if [ -z "$(LANE)" ]; then echo "usage: make scope-check LANE=L1A"; exit 2; fi
-	$(UV) run python tools/scope_check.py --lane $(LANE) --base $(BASE)
+	$(UV) run python tools/scope_check.py --lane $(LANE) --base $(BASE) --plan orchestration/plans/P$(PHASE).plan.md
 
 verify-fast: lint typecheck test contract-check confidentiality-check licence-check
 
 # Avoid recursive make: $(MAKE) breaks when the make path contains a space.
 verify-lane: verify-fast
 	@if [ -z "$(LANE)" ]; then echo "usage: make verify-lane LANE=L1A"; exit 2; fi
-	$(UV) run python tools/scope_check.py --lane $(LANE) --base $(BASE)
+	$(UV) run python tools/scope_check.py --lane $(LANE) --base $(BASE) --plan orchestration/plans/P$(PHASE).plan.md
 
 verify-phase: verify-fast
 	@echo "phase gate: add phase-specific acceptance commands from the plan"
