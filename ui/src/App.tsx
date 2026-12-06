@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes, useParams } from 'react-router-dom';
 import { PillNav } from './components/kit';
 import { Kit } from './pages/Kit';
+import { LandingPage } from './pages/landing/LandingPage';
 import { FindingsWorkbenchPage } from './pages/workbench/FindingsWorkbenchPage';
 import { FindingDetailPage } from './pages/workbench/FindingDetailPage';
 import { IntakePage } from './pages/intake/IntakePage';
@@ -38,7 +39,7 @@ export function App() {
       </header>
       <main>
         <Routes>
-          <Route path="/" element={<Kit />} />
+          <Route path="/" element={<LandingPage />} />
           <Route path="/intake" element={<IntakePage />} />
           <Route path="/workbench" element={<FindingsWorkbenchPage />} />
           <Route path="/findings/:id" element={<FindingRoute />} />
