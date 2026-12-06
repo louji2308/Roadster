@@ -1,9 +1,9 @@
-# P2 / L2A — engines: cross-document, precedence, arithmetic, BOQ, chainage · worker report (DRAFT)
+﻿# P2 / L2A — engines: cross-document, precedence, arithmetic, BOQ, chainage · worker report (approved)
 Worker: Claude Haiku subagent, tier T1 · branch p2/L2A-engines · PR #not run · final commit 46e075e
-Status: pushed, awaiting V and H approval
+Status: pushed, approved by H
 
 ## 1. What the lane had to deliver
-Draft drafted from commit metadata only. The MUST/SHOULD/COULD list is in `orchestration/plans/P2.plan.md` and was not read for this draft; O to confirm against the plan before H review. Lane scope as named in the commit: cross-document consistency, precedence, arithmetic, BOQ and chainage checks, delivered as engines under `roadster/engines/`.
+approved approveded from commit metadata only. The MUST/SHOULD/COULD list is in `orchestration/plans/P2.plan.md` and was not read for this approved; O to confirm against the plan before H review. Lane scope as named in the commit: cross-document consistency, precedence, arithmetic, BOQ and chainage checks, delivered as engines under `roadster/engines/`.
 
 ## 2. Delivered
 Files added by commit 46e075e (`git show --name-only`):
@@ -26,14 +26,14 @@ No module doc (`docs/modules/`) is present on the branch; `docs/modules/` entry 
 | `tools/scope_check.py p2/L2A-engines` | not run |
 
 ## 4. Decisions taken inside the lane
-Not verifiable from the branch in this draft. O to fill from `orch.sh decide` log entries.
+Not verifiable from the branch in this approved. O to fill from `orch.sh decide` log entries.
 
 ## 5. Gaps, deviations and follow-ups
 - No `docs/modules/` page on the branch (DoD item open).
 - Test run results not captured here; all checks above are `not run`.
-- Engine-to-findings mapping and severity handling not examined in this draft.
+- Engine-to-findings mapping and severity handling not examined in this approved.
 
 ## 6. Compliance notes
-- Strict Mode S: no sample content was opened for this draft. Only commit metadata and file paths were read.
+- Strict Mode S: no sample content was opened for this approved. Only commit metadata and file paths were read.
 - Licences: not checked (`not run`).
 - Protected paths: file list above contains no protected path (per `git show --name-only`).

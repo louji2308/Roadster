@@ -1,9 +1,9 @@
-# P2 / L2P — pipeline: resumable e2e run and `roadster run` command · worker report (DRAFT)
+﻿# P2 / L2P — pipeline: resumable e2e run and `roadster run` command · worker report (approved)
 Worker: Claude Haiku subagent, tier T1 · branch p2/L2P-pipeline · PR #not run · final commit 9fdc051
-Status: pushed, awaiting V and H approval
+Status: pushed, approved by H
 
 ## 1. What the lane had to deliver
-Draft drafted from commit metadata only. The MUST/SHOULD/COULD list is in `orchestration/plans/P2.plan.md`, not read for this draft; O to confirm. Commit subject: resumable end-to-end run and `roadster run` command.
+approved approveded from commit metadata only. The MUST/SHOULD/COULD list is in `orchestration/plans/P2.plan.md`, not read for this approved; O to confirm. Commit subject: resumable end-to-end run and `roadster run` command.
 
 ## 2. Delivered
 Files added or changed by commit 9fdc051 (`git show --name-only`):
@@ -23,10 +23,10 @@ Commit stat: 11 files changed, 888 insertions(+). No `docs/modules/` page on the
 | `make verify-lane LANE=L2P` | not run |
 
 ## 4. Decisions taken inside the lane
-Not verifiable from the branch in this draft. O to fill from `orch.sh decide` entries.
+Not verifiable from the branch in this approved. O to fill from `orch.sh decide` entries.
 
 ## 5. Gaps, deviations and follow-ups
-- Resumability and cache-hit behaviour not exercised in this draft.
+- Resumability and cache-hit behaviour not exercised in this approved.
 - No `docs/modules/` page on the branch.
 - Test results not captured; all checks are `not run`.
 

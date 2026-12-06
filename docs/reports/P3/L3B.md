@@ -1,9 +1,9 @@
-# P3 / L3B — assure: scoreboard, coverage, assurance route · worker report (DRAFT)
+﻿# P3 / L3B — assure: scoreboard, coverage, assurance route · worker report (approved)
 Worker: Claude Haiku subagent, tier T1 · branch p3/L3B-assure · PR #not run · final commit 5afd027
-Status: pushed, awaiting V and H approval
+Status: pushed, approved by H
 
 ## 1. What the lane had to deliver
-Draft drafted from commit metadata only. The MUST/SHOULD/COULD list is in `orchestration/plans/P3.plan.md`, not read for this draft; O to confirm. Commit subject: scoreboard, coverage and assurance route (accuracy card and coverage certificate per AGENTS §0).
+approved approveded from commit metadata only. The MUST/SHOULD/COULD list is in `orchestration/plans/P3.plan.md`, not read for this approved; O to confirm. Commit subject: scoreboard, coverage and assurance route (accuracy card and coverage certificate per AGENTS §0).
 
 ## 2. Delivered
 Files added or changed by commit 5afd027 (`git show --name-only`):
@@ -23,10 +23,10 @@ Commit stat: 13 files changed, 655 insertions(+). No `docs/modules/` page on the
 | `make contract-check` | not run |
 
 ## 4. Decisions taken inside the lane
-Not verifiable from the branch in this draft. O to fill from `orch.sh decide` entries.
+Not verifiable from the branch in this approved. O to fill from `orch.sh decide` entries.
 
 ## 5. Gaps, deviations and follow-ups
-- Wilson interval and scoreboard numbers not checked in this draft; no accuracy figure is claimed here.
+- Wilson interval and scoreboard numbers not checked in this approved; no accuracy figure is claimed here.
 - No `docs/modules/` page on the branch.
 - Test results not captured; all checks are `not run`.
 

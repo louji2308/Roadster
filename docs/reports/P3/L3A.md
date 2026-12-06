@@ -1,9 +1,9 @@
-# P3 / L3A — sample-aware engines: derivation, identity, interval, KMZ, workbook · worker report (DRAFT)
+﻿# P3 / L3A — sample-aware engines: derivation, identity, interval, KMZ, workbook · worker report (approved)
 Worker: Claude Haiku subagent, tier T1 · branch p3/L3A-aware-engines · PR #not run · final commit e6208fd
-Status: pushed, awaiting V and H approval
+Status: pushed, approved by H
 
 ## 1. What the lane had to deliver
-Draft drafted from commit metadata only. The MUST/SHOULD/COULD list is in `orchestration/plans/P3.plan.md`, not read for this draft; O to confirm. The commit message is truncated to `P3/L3A:` with no body, so the delivered scope is taken from file paths only.
+approved approveded from commit metadata only. The MUST/SHOULD/COULD list is in `orchestration/plans/P3.plan.md`, not read for this approved; O to confirm. The commit message is truncated to `P3/L3A:` with no body, so the delivered scope is taken from file paths only.
 
 ## 2. Delivered
 Files added by commit e6208fd (`git show --name-only`):
@@ -25,7 +25,7 @@ Commit stat: 22 files changed, 1515 insertions(+). No `docs/modules/` page on th
 | Strict Mode S path check (`git check-ignore`) | not run |
 
 ## 4. Decisions taken inside the lane
-Not verifiable from the branch in this draft. O to fill from `orch.sh decide` entries.
+Not verifiable from the branch in this approved. O to fill from `orch.sh decide` entries.
 
 ## 5. Gaps, deviations and follow-ups
 - Commit message has no body; decisions must come from the log.

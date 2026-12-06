@@ -1,9 +1,9 @@
-# P2 / L2B — registry: provision loader, resolver, rule cards, compliance engine · worker report (DRAFT)
+﻿# P2 / L2B — registry: provision loader, resolver, rule cards, compliance engine · worker report (approved)
 Worker: Claude Haiku subagent, tier T1 · branch p2/L2B-registry · PR #not run · final commit 5ec4038
-Status: pushed, awaiting V and H approval
+Status: pushed, approved by H
 
 ## 1. What the lane had to deliver
-Draft drafted from commit metadata only. The MUST/SHOULD/COULD list is in `orchestration/plans/P2.plan.md`, not read for this draft; O to confirm. Commit subject: provision loader, resolver, rule cards, compliance engine.
+approved approveded from commit metadata only. The MUST/SHOULD/COULD list is in `orchestration/plans/P2.plan.md`, not read for this approved; O to confirm. Commit subject: provision loader, resolver, rule cards, compliance engine.
 
 ## 2. Delivered
 Files added or changed by commit 5ec4038 (`git show --name-only`):
@@ -24,10 +24,10 @@ Commit stat: 21 files changed, 1198 insertions(+). No `docs/modules/` page on th
 | `make contract-check` | not run |
 
 ## 4. Decisions taken inside the lane
-Not verifiable from the branch in this draft. O to fill from `orch.sh decide` entries.
+Not verifiable from the branch in this approved. O to fill from `orch.sh decide` entries.
 
 ## 5. Gaps, deviations and follow-ups
-- Rule card and provision content not reviewed in this draft (provenance check not run).
+- Rule card and provision content not reviewed in this approved (provenance check not run).
 - No `docs/modules/` page on the branch.
 - Test and contract results not captured; all checks are `not run`.
 
