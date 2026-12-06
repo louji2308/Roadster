@@ -31,7 +31,7 @@ Point out: 11 documents, 327 anchors, 23 seeded defects. The defects are the ans
 ```
 roadster run --seed 0
 → 11 documents · 9 read · 2 abstained
-→ 617 claims · 105 empty · 74 candidates · 66 findings
+→ 619 claims · 105 empty · 74 candidates · 66 findings
 → steps ingest=ran extract=ran ledger=ran engines=ran skeptic=ran
 ```
 
@@ -90,9 +90,9 @@ Open **Accuracy**. Show the watermark. Then run the scoring, which writes the sc
 
 ```
 uv run roadster assure --findings <findings.json> --manifest fixtures/synthetic/seed-0/manifest.json --out <dir>
-→ assure scoreboard scored · run run-b60dfeaa1205
+→ assure scoreboard scored · run run-a0c8b0135600
 → assure headline precision 0.8421 (16/19 mapped raised)
-→ assure advisory 45 ADVISORY (no defect family, not in precision)
+→ assure advisory 46 ADVISORY (no defect family, not in precision)
 ```
 
 The scoreboard (`scoreboard.json`, same run) carries the intervals:
@@ -103,11 +103,11 @@ The scoreboard (`scoreboard.json`, same run) carries the intervals:
 | Recall (seeded defects) | 0.6087 | 14 / 23 | 0.4079 – 0.7784 |
 | Hard negatives silent | 0.8571 | 6 / 7 | 0.4869 – 0.9743 |
 
-Also from the same file: 3 false positives, 9 false negatives, and 66 raised in the scored set.
+Also from the same file: 3 false positives, 9 false negatives, and 65 raised in the scored set.
 
-Say the misses out loud. The 9 misses are: D02-01, D05-01, D08-01, D09-01, D16-01, D16-02, D17-01, D17-02, D19-01. Each has no raised finding in its family. Recall is 14 of 23 seeded defects, and the interval is wide because the seed is small.
+Say the misses out loud. The 9 misses are: D05-01, D08-01, D09-01, D12-01, D16-01, D16-02, D17-01, D17-02, D19-01. Each has no raised finding in its family. Recall is 14 of 23 seeded defects, and the interval is wide because the seed is small.
 
-**Important:** the scoreboard is produced by `roadster assure`, which writes to disk. The API accuracy endpoint returns `accuracy: null` by design, so the **Accuracy** page in the running UI currently shows "Not scored" (captured in `shots/accuracy.png`). Say this, and read the numbers from the assure output, not from the page.
+**Important:** the scoreboard is produced by `roadster assure`, which writes to disk. The **Accuracy** page shows the scored figures only after that run has written the scoreboard; before it, the page shows "Not scored". The `/api/accuracy` endpoint itself returns `accuracy: null` by design. `shots/accuracy.png` was captured before scoring, so it shows the "Not scored" state and is not the current page. Say this, and read the numbers from the assure output, not from the page.
 
 ## 7. Rules page and the circuit breaker (45 s)
 
@@ -133,23 +133,23 @@ Say: exports are labelled MACHINE-GENERATED — FOR OFFICER REVIEW. The letter e
 
 ## Close (15 s)
 
-One sentence: this run found the seeded chainage and BOQ conflicts it was built to find, missed about half the seeded defects, and reports its misses and its unread pages rather than hiding them.
+One sentence: this run found the seeded chainage and BOQ conflicts it was built to find, missed 9 of the 23 seeded defects, and reports its misses and its unread pages rather than hiding them.
 
 ## Known issues to disclose on camera
 
 - **Coverage page crashes in the UI.** `/coverage` throws `Cannot read properties of undefined (reading 'map')` (`ui/src/pages/coverage/CoveragePage.tsx`). The API route works (step 5). No coverage screenshot is included for this reason.
-- **Accuracy page shows "Not scored"** in the running UI, because the API scoreboard carries no accuracy figures (step 6).
-- **Finding count differs between views.** The run writes 66 findings; assure counts 66 raised in the scored set. Not reconciled; say the two are different counts if asked.
+- **Accuracy page needs a scoring run.** Until `roadster assure` has written the scoreboard, the Accuracy page shows "Not scored" (step 6).
+- **Finding counts reconcile.** The run writes 66 findings. Assure scores 65 of them (CONFLICT, raised); the other is INCONCLUSIVE and is not scored.
 - **Observation text repeats a unit.** Some attribute-drift observations read "4 x 20 m m" (`CONS-ATTRIBUTE-DRIFT`).
 - **Assurance path guard.** `roadster assure` refuses any path containing a `demo` directory component. Run it from a checkout path without that name, or copy the inputs out first.
-- **Run output not written as extraction.** `roadster run` writes no extraction records file, so assure reports coverage as "not run" unless one is supplied.
+- **Coverage reads the extraction file.** `roadster run` writes `artifacts/e2e/extraction.json`, which `roadster assure` reads by default for the coverage certificate.
 
 ## Screenshots
 
 | File | Where | What it shows |
 |---|---|---|
 | `shots/finding-detail.png` | `docs/submission/demo/shots/` (159,614 bytes) | Finding detail, evidence pair, skeptic checks, review controls, MACHINE-GENERATED band, SYNTHETIC watermark |
-| `shots/accuracy.png` | `docs/submission/demo/shots/` (87,291 bytes) | Accuracy page in the "Not scored" state |
+| `shots/accuracy.png` | `docs/submission/demo/shots/` (87,291 bytes) | Accuracy page in the "Not scored" state (captured before scoring; not regenerated) |
 | `workbench.png` | `artifacts/demo/shots/` (1,034,729 bytes, over 1 MB, not committed) | Findings workbench |
 | coverage | not captured | Coverage page crashes (see Known issues) |
 

@@ -38,10 +38,10 @@ interface is not evidence that pipeline output has been reviewed or validated on
 
 On synthetic seed-0, recall was 14 of 23 expected defects (61%); automated scorer
 precision was 16 of 19 mapped raised findings (84%), using page-level anchors.
-Source-validated precision was 1 of 66 raised findings (1.52%); evaluation coverage
-was 42 of 66 (63.64%). Inconclusive findings remain in its precision denominator.
+Source-validated precision was 1 of 65 raised findings (1.54%); evaluation coverage
+was 42 of 65 (64.62%). Inconclusive findings remain in its precision denominator.
 These measures use different methods; see [`precision.md`](precision.md). H05 was not
-silent: an `EDITION-CITATION` finding shares its anchor. D02, D05, D08 and D09
+silent: an `EDITION-CITATION` finding shares its anchor. D05, D08, D09 and D12
 were not detected; D16, D17 and D19 are not implemented (see
 [`undetected-families.md`](undetected-families.md)).
 

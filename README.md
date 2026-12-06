@@ -19,7 +19,8 @@ make dev
 
 Open http://localhost:5173. The API is at http://127.0.0.1:8000. `make e2e` checks and runs
 the seed-0 synthetic package; its artifacts are written to `artifacts/e2e/`. The workbench API
-currently uses a synthetic mock repository, not the pipeline's generated findings.
+shows the pipeline's findings only when `artifacts/e2e/findings.json` exists locally (after
+`make e2e`); otherwise it falls back to a synthetic mock set. The deployed demo never uses the pipeline.
 Alternatively, `make demo` starts the API and prints its mode and contract version.
 
 ## Benchmarks
@@ -29,7 +30,7 @@ Two benchmarks are used. They are reported separately and never mixed.
 **1. Synthetic benchmark (published here).** Generated seed-0 package with 23 injected defects and 7 hard negatives, labelled `SYNTHETIC`. Measured on `main`:
 - Recall: 14 of 23 expected defects detected (61%).
 - Automated scorer precision: 16 of 19 mapped raised findings (84%). This uses a page-level anchor match and is an upper bound.
-- Source-validated precision: 1 of 66 raised findings confirmed against the source values (1.52%); 42 of 66 findings decided (63.64% coverage). Detail in `docs/submission/precision.md`.
+- Source-validated precision: 1 of 65 raised findings confirmed against the source values (1.54%); 42 of 65 raised findings decided (64.62% coverage). Detail in `docs/submission/precision.md`.
 - Known failure: hard negative H05 is not silent (one edition-citation finding shares its anchor). Kept as a documented failure.
 
 **2. Public real-document benchmark (method published here, results not).** The official sample material supplied for the Hackathon is used only under the human-authored waiver `DP-06-WAIVER` in `orchestration/decisions.md`. Its files are never committed. Its results are sample-derived, so they are reported only in the portal submission. The method is in `docs/submission/public-benchmark.md`: an inventory of documents, a ground truth verified against source values, a manifest-free pipeline run, and both scorer and source-validated precision.
@@ -56,11 +57,11 @@ The lane check also checks changed-file scope against the selected phase plan.
 
 Synthetic seed-0 recall is 14 of 23 expected defects (61%). Automated scorer
 precision is 16 of 19 mapped raised findings (84%), using a limited page-level
-anchor method. Source-validated precision is 1 of 66 raised findings (1.52%),
-with 42 of 66 evaluated (63.64%); inconclusive findings remain in the denominator.
+anchor method. Source-validated precision is 1 of 65 raised findings (1.54%),
+with 42 of 65 evaluated (64.62%); inconclusive findings remain in the denominator.
 See [precision](docs/submission/precision.md) for the methods and breakdown.
-H05 is not silent: an `EDITION-CITATION` finding shares its anchor. D02, D05,
-D08 and D09 were not detected; D16, D17 and D19 are not implemented (see
+H05 is not silent: an `EDITION-CITATION` finding shares its anchor. D05,
+D08, D09 and D12 were not detected; D16, D17 and D19 are not implemented (see
 [undetected families](docs/submission/undetected-families.md)). Calibration is
 not shipped; raw confidence is retained. The audit found NEEDS WORK because raw
 scores are all 0 or 1, calibrated ECE is degenerate, and labels depend on verdict.
