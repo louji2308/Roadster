@@ -1,4 +1,5 @@
-﻿# P3 / L3C — pages: export, rules routes, circuit breaker, DOCX · worker report (approved)
+﻿Facts refreshed on 2026-12-06 from the commands listed; wording otherwise as approved.
+# P3 / L3C — pages: export, rules routes, circuit breaker, DOCX · worker report (approved)
 Worker: Claude Haiku subagent, tier T2 · branch p3/L3C-pages · PR #not run · final commit a53af6b
 Status: pushed, approved by H
 
@@ -17,9 +18,9 @@ Commit stat: 5 files changed, 19 insertions(+), 6 deletions(-). No tests in this
 | command | measured result |
 |---|---|
 | `git show --stat a53af6b` | 5 files changed, 19 insertions(+), 6 deletions(-) |
-| `ruff check roadster/export roadster/api roadster/circuit` | not run |
+| `ruff check roadster/export roadster/api roadster/circuit` | passed (`uv run ruff check roadster/export roadster/api roadster/circuit`) |
 | `ruff format --check` on the same paths | not run |
-| `make verify-lane LANE=L3C` | not run |
+| `make verify-lane LANE=L3C` | exit 2 at the test step: 1 failed, 696 passed (`make verify-lane LANE=L3C`); failing test `tests/api/test_accuracy_run.py::test_recorded_run_and_inconsistent_id` raises FileNotFoundError on `artifacts/assure/scoreboard.json`, absent in a fresh worktree |
 
 ## 4. Decisions taken inside the lane
 Not verifiable from the branch in this approved. O to fill from `orch.sh decide` entries.

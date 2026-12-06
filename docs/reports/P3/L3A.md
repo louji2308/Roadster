@@ -1,4 +1,5 @@
-﻿# P3 / L3A — sample-aware engines: derivation, identity, interval, KMZ, workbook · worker report (approved)
+﻿Facts refreshed on 2026-12-06 from the commands listed; wording otherwise as approved.
+# P3 / L3A — sample-aware engines: derivation, identity, interval, KMZ, workbook · worker report (approved)
 Worker: Claude Haiku subagent, tier T1 · branch p3/L3A-aware-engines · PR #not run · final commit e6208fd
 Status: pushed, approved by H
 
@@ -20,7 +21,7 @@ Commit stat: 22 files changed, 1515 insertions(+). No `docs/modules/` page on th
 | command | measured result |
 |---|---|
 | `git show --stat e6208fd` | 22 files changed, 1515 insertions(+) |
-| `pytest tests/engines/sample_aware -q` | not run |
+| `pytest tests/engines/sample_aware -q` | 36 passed (`uv run pytest tests/engines/sample_aware`) |
 | `make verify-lane LANE=L3A` | not run |
 | Strict Mode S path check (`git check-ignore`) | not run |
 

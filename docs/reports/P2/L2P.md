@@ -1,4 +1,5 @@
-﻿# P2 / L2P — pipeline: resumable e2e run and `roadster run` command · worker report (approved)
+﻿Facts refreshed on 2026-12-06 from the commands listed; wording otherwise as approved.
+# P2 / L2P — pipeline: resumable e2e run and `roadster run` command · worker report (approved)
 Worker: Claude Haiku subagent, tier T1 · branch p2/L2P-pipeline · PR #not run · final commit 9fdc051
 Status: pushed, approved by H
 
@@ -18,8 +19,8 @@ Commit stat: 11 files changed, 888 insertions(+). No `docs/modules/` page on the
 | command | measured result |
 |---|---|
 | `git show --stat 9fdc051` | 11 files changed, 888 insertions(+) |
-| `pytest tests/pipeline -q` | not run |
-| `roadster run --help` | not run |
+| `pytest tests/pipeline -q` | 23 passed (`uv run pytest tests/pipeline`) |
+| `roadster run --help` | exit 0 (`uv run roadster run --help`) |
 | `make verify-lane LANE=L2P` | not run |
 
 ## 4. Decisions taken inside the lane

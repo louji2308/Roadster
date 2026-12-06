@@ -1,4 +1,5 @@
-﻿# P2 / L2D — workbench: findings list, detail, review and intake · worker report (approved)
+﻿Facts refreshed on 2026-12-06 from the commands listed; wording otherwise as approved.
+# P2 / L2D — workbench: findings list, detail, review and intake · worker report (approved)
 Worker: Claude Haiku subagent, tier T2 · branch p2/L2D-workbench · PR #not run · final commit aaffbde
 Status: pushed, approved by H
 
@@ -17,9 +18,9 @@ Commit stat: 8 files changed, 678 insertions(+). No `docs/modules/` page on the 
 | command | measured result |
 |---|---|
 | `git show --stat aaffbde` | 8 files changed, 678 insertions(+) |
-| `pnpm -C ui test:e2e` (workbench-core) | not run |
-| `python tools/design_lint.py` | not run |
-| `pnpm -C ui typecheck` | not run |
+| `pnpm -C ui test:e2e` (workbench-core) | 17 passed (`pnpm -C ui test:e2e`) |
+| `python tools/design_lint.py` | clean, 47 files scanned (`uv run python tools/design_lint.py`) |
+| `pnpm -C ui typecheck` | exit 0 (`pnpm -C ui typecheck`) |
 
 ## 4. Decisions taken inside the lane
 Not verifiable from the branch in this approved. O to fill from `orch.sh decide` entries.
