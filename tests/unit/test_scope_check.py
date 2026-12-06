@@ -1,9 +1,11 @@
-from pathlib import Path
+﻿from pathlib import Path
 
 import pytest
 from tools import scope_check
 
 PLAN = Path(scope_check.ROOT) / "orchestration" / "plans" / "P0.plan.md"
+
+pytestmark = pytest.mark.skipif(not PLAN.exists(), reason="P0 plan is internal; absent in the source archive")
 
 
 def test_double_star_matches_nested_paths() -> None:
