@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 
 from roadster import CONTRACTS_VERSION, REPO_ROOT, __version__
+from roadster.sample_cli import SAMPLE_COMMANDS, add_sample_commands, run_sample_command
 
 PROG = "roadster"
 
@@ -271,11 +272,14 @@ def build_parser() -> argparse.ArgumentParser:
     synth.add_argument(
         "--check", action="store_true", help="verify the committed fixture reproduces byte for byte"
     )
+    add_sample_commands(sub)
     return parser
 
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+    if args.command in SAMPLE_COMMANDS:
+        return run_sample_command(args.command)
     if args.command == "doctor":
         return _doctor()
     if args.command == "serve":
