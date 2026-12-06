@@ -1,89 +1,129 @@
-import { getFinding, listFindings, listProjects } from '../../api/client';
+import {
+  getChainageSpine,
+  getCoverage,
+  getFinding,
+  getUnmappedHeaders,
+  listFindings,
+  listProjects,
+  reviewFinding,
+} from '../../api/client';
 import type { FindingFilter } from '../../api/client';
-import type { Finding } from '../../api/types';
-import type { DataMode } from '../../design/tokens';
-import { UI_FIXTURES } from '../../fixtures';
+import type { Claim, CoverageRecord, Finding, Project, ReviewResponse, UnmappedHeader } from '../../api/types';
+import type { DataMode, ReviewStatus } from '../../design/tokens';
+import type { ReasonCode } from './route-b/format';
 
-export type FindingSource = 'PIPELINE' | 'FIXTURE';
+export const REVIEW_STATUSES: Exclude<ReviewStatus, 'OPEN'>[] = [
+  'CONFIRMED',
+  'NOT_USEFUL',
+  'RESOLVED',
+  'FOLLOW_UP',
+];
 
-export interface FindingsResult {
+export interface WorkbenchData {
+  project: Project;
+  mode: DataMode;
+  /** Unfiltered findings, in register order. Used for counts and queues. */
+  all: Finding[];
+  /** Findings matching the current filter. */
   items: Finding[];
-  source: FindingSource;
-  mode: DataMode;
-  error?: string;
+  statusById: Map<string, ReviewStatus>;
+  claimsById: Map<string, Claim>;
+  coverage: CoverageRecord[];
+  headers: UnmappedHeader[];
+  chainageRange: { min: number; max: number } | null;
 }
 
-export interface FindingResult {
+export interface FindingScreenData {
+  project: Project;
+  mode: DataMode;
   finding: Finding;
-  source: FindingSource;
-  mode: DataMode;
-  reviewStatus: string | null;
+  status: ReviewStatus;
+  /** The finding followed by the next two findings in register order. */
+  queue: Finding[];
+  claimsById: Map<string, Claim>;
 }
 
-const REVIEWED_STATUSES = ['CONFIRMED', 'NOT_USEFUL', 'RESOLVED', 'FOLLOW_UP'] as const;
-
-async function loadReviewStatus(findingId: string): Promise<string | null> {
-  try {
-    const { items: projects } = await listProjects();
-    const projectId = projects[0]?.id;
-    if (!projectId) return null;
-    const lists = await Promise.all(
-      REVIEWED_STATUSES.map((status) => listFindings(projectId, { status })),
-    );
-    const index = lists.findIndex((list) => list.items.some((item) => item.id === findingId));
-    return index === -1 ? null : REVIEWED_STATUSES[index];
-  } catch {
-    return null;
-  }
+async function loadProject(): Promise<Project | null> {
+  const { items } = await listProjects();
+  return items[0] ?? null;
 }
 
-export function fixtureFindings(): Finding[] {
-  return UI_FIXTURES.filter((fixture) => fixture.kind === 'finding').map(
-    (fixture) => fixture.payload as unknown as Finding,
-  );
+async function loadStatuses(projectId: string): Promise<Map<string, ReviewStatus>> {
+  const lists = await Promise.all(REVIEW_STATUSES.map((status) => listFindings(projectId, { status })));
+  const map = new Map<string, ReviewStatus>();
+  lists.forEach((list, index) => {
+    for (const item of list.items) map.set(item.id, REVIEW_STATUSES[index]);
+  });
+  return map;
 }
 
-function matchesFilter(finding: Finding, filter: FindingFilter): boolean {
-  if (filter.severity && finding.severity !== filter.severity) return false;
-  if (filter.verdict && finding.verdict !== filter.verdict) return false;
-  if (filter.rule && finding.rule_id !== filter.rule) return false;
-  if (filter.q) {
-    const haystack = `${finding.observation_text} ${finding.values.map((v) => v.literal).join(' ')}`;
-    if (!haystack.toLowerCase().includes(filter.q.toLowerCase())) return false;
-  }
-  return true;
+function chainageRangeOf(claims: Claim[]): { min: number; max: number } | null {
+  const values = claims
+    .map((claim) => (claim.chainage_m === null || claim.chainage_m === undefined ? NaN : Number(claim.chainage_m)))
+    .filter((value) => Number.isFinite(value));
+  if (values.length === 0) return null;
+  return { min: Math.min(...values), max: Math.max(...values) };
 }
 
-function fixtureResult(filter: FindingFilter, error?: string): FindingsResult {
+export async function loadWorkbench(filter: FindingFilter): Promise<WorkbenchData | null> {
+  const project = await loadProject();
+  if (!project) return null;
+  const [all, items, statusById, coverage, spine, headers] = await Promise.all([
+    listFindings(project.id),
+    listFindings(project.id, filter),
+    loadStatuses(project.id),
+    getCoverage(project.id),
+    getChainageSpine(project.id),
+    getUnmappedHeaders(project.id),
+  ]);
   return {
-    items: fixtureFindings().filter((finding) => matchesFilter(finding, filter)),
-    source: 'FIXTURE',
-    mode: 'SYNTHETIC',
-    error,
+    project,
+    mode: all.mode,
+    all: all.items,
+    items: items.items,
+    statusById,
+    claimsById: new Map(spine.claims.map((claim) => [claim.id, claim])),
+    coverage: coverage.records,
+    headers: headers.items,
+    chainageRange: chainageRangeOf(spine.claims),
   };
 }
 
-export async function loadFindings(filter: FindingFilter): Promise<FindingsResult> {
-  try {
-    const { items: projects } = await listProjects();
-    const projectId = projects[0]?.id;
-    if (!projectId) return fixtureResult(filter);
-    const response = await listFindings(projectId, filter);
-    const unfiltered = !Object.values(filter).some(Boolean);
-    if (response.total === 0 && unfiltered) return fixtureResult(filter);
-    return { items: response.items, source: 'PIPELINE', mode: response.mode };
-  } catch (error) {
-    return fixtureResult(filter, error instanceof Error ? error.message : 'API unreachable');
-  }
+export async function loadFindingScreen(id: string): Promise<FindingScreenData | null> {
+  const project = await loadProject();
+  if (!project) return null;
+  const [finding, all, statusById, spine] = await Promise.all([
+    getFinding(id),
+    listFindings(project.id),
+    loadStatuses(project.id),
+    getChainageSpine(project.id),
+  ]);
+  const index = all.items.findIndex((item) => item.id === id);
+  const queue = index === -1
+    ? [finding]
+    : [finding, ...all.items.slice(index + 1, index + 3)];
+  return {
+    project,
+    mode: finding.mode,
+    finding,
+    status: statusById.get(id) ?? 'OPEN',
+    queue,
+    claimsById: new Map(spine.claims.map((claim) => [claim.id, claim])),
+  };
 }
 
-export async function loadFinding(id: string): Promise<FindingResult> {
-  try {
-    const finding = await getFinding(id);
-    return { finding, source: 'PIPELINE', mode: finding.mode, reviewStatus: await loadReviewStatus(id) };
-  } catch (error) {
-    const fixture = fixtureFindings().find((item) => item.id === id);
-    if (fixture) return { finding: fixture, source: 'FIXTURE', mode: 'SYNTHETIC', reviewStatus: null };
-    throw error;
-  }
+export async function saveReview(
+  findingId: string,
+  officer: string,
+  status: Exclude<ReviewStatus, 'OPEN'>,
+  reason?: ReasonCode,
+): Promise<ReviewResponse> {
+  return reviewFinding({
+    finding_id: findingId,
+    officer,
+    status,
+    reason_code: reason ?? null,
+    remarks: null,
+    ts: new Date().toISOString(),
+  });
 }
