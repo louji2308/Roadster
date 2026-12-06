@@ -4,7 +4,11 @@ from __future__ import annotations
 
 import pytest
 import yaml
-from roadster.match.canonical import VocabularyError, load_vocabulary
+from roadster.match.canonical import (
+    SIMILARITY_THRESHOLD,
+    VocabularyError,
+    load_vocabulary,
+)
 from roadster.match.headers import map_headers
 from roadster.match.normalise import normalise_header, split_unit
 
@@ -73,6 +77,12 @@ HEADER_CASES: list[tuple[str, str | None]] = [
     ("Date", "date"),
     ("Item Type", "item_type"),
     ("Basis", "basis"),
+    ("Chainage Locaton", "chainage"),
+    ("Quantiy (cum)", "quantity"),
+    ("Descripton", "description"),
+    ("Thicknes (mm)", "thickness_mm"),
+    ("Ratee", None),
+    ("Vendor Address", None),
     ("Distance (Km)", None),
     ("Lucknow to Kanpur", None),
     ("JV Partner Share", None),
@@ -170,3 +180,29 @@ def test_equally_good_matches_stay_unmapped() -> None:
     """Two fields that fit equally well is ambiguity, not a coin toss."""
 
     assert load_vocabulary().lookup("to") is not None  # exact synonym wins outright
+
+
+def test_similarity_threshold_is_declared_and_high() -> None:
+    """The typo fallback is explicit, so "below threshold" is testable, not implicit."""
+
+    assert 0.5 <= SIMILARITY_THRESHOLD <= 0.95
+
+
+@pytest.mark.parametrize(
+    ("header", "expected"),
+    [
+        ("Chainage Locaton", "chainage"),  # 0.94 → accepted
+        ("Quantiy", "quantity"),  # 0.93 → accepted
+        ("Vendor Address", None),  # no field is close enough
+        ("Totally unrelated", None),
+    ],
+)
+def test_typo_fallback_abstains_below_threshold(header: str, expected: str | None) -> None:
+    match = load_vocabulary().lookup(header)
+    assert (match.field.name if match else None) == expected
+
+
+def test_short_headers_never_use_the_typo_fallback() -> None:
+    """``Rat`` must not become ``rate`` on similarity alone: short keys must be exact."""
+
+    assert load_vocabulary().lookup("Rat") is None

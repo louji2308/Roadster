@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import pytest
-
 from contracts.models import EmptyState
 from roadster.ledger.empty import (
     classify_empty,
