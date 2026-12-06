@@ -1,0 +1,27 @@
+{
+  "mode": "SYNTHETIC",
+  "payload": {
+    "anchor": {
+      "confidence": 1.0,
+      "doc_id": "SYN-DOC-SCHEDULE",
+      "extractor": "synthetic-fixture",
+      "location": {
+        "cell": "B2",
+        "sheet": "SYN-SHEET"
+      },
+      "revision": "SYN-REV-1"
+    },
+    "attribute": "carriageway_width",
+    "basis": "EXISTING",
+    "chainage_m": "1000.00",
+    "derived_from": [],
+    "empty_state": null,
+    "entity_key": "SYN-ROAD-SEGMENT-01",
+    "entity_type": "ROAD_SEGMENT",
+    "id": "SYN-UI-CLAIM-DECIMAL",
+    "literal": "1.25 m",
+    "unit": "m",
+    "value_decimal": "1.25",
+    "value_text": null
+  }
+}
