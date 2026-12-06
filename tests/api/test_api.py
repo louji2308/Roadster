@@ -215,7 +215,10 @@ def test_unmapped_headers_and_mapping(client: TestClient) -> None:
     assert len(after) == len(before) - 1
 
 
-def test_scoreboard_has_no_unearned_accuracy(client: TestClient) -> None:
+def test_scoreboard_has_no_unearned_accuracy(client: TestClient, tmp_path, monkeypatch) -> None:
+    from roadster.api.routes import assurance
+
+    monkeypatch.setattr(assurance, "DEFAULT_OUT", tmp_path)
     response = client.get("/api/assurance/scoreboard")
     payload = response.json()
     validate(payload, component("ScoreboardResponse"))
