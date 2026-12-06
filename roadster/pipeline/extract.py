@@ -27,11 +27,15 @@ from roadster.ledger.repository import Repository
 from roadster.pipeline.cache import read_json
 
 INGEST_VERSION = "1"
-EXTRACT_VERSION = "5"
+EXTRACT_VERSION = "6"
 LEDGER_VERSION = "1"
 TABULAR_FORMATS = frozenset({"pdf", "xlsx"})
 _CELL = re.compile(r"^([A-Z]+)([0-9]+)$")
 CHECKED_PAGE_KIND = "text"
+_COST_LABELS = {
+    "estimated cost (rs.)": "cost_in_figures",
+    "estimated cost in words": "cost_in_words",
+}
 
 
 @dataclass(frozen=True)
@@ -300,7 +304,8 @@ def _pdf_engine_claims(document: PackageDocument) -> list[Claim]:
         if c.entity_type == "stated_length"
     )
     for page in result.pages:
-        for table in page.tables:
+        for table_index, table in enumerate(page.tables):
+            claims.extend(_cost_claims(document, page.number, table_index, table.cells))
             if design_chainages:
                 ledger_table = LedgerTable(
                     cells=tuple(
@@ -406,19 +411,28 @@ def _pdf_engine_claims(document: PackageDocument) -> list[Claim]:
 
 
 def _extra_cell_claim(
-    document: PackageDocument, page: int, cell: Any, attribute: str, number: Decimal | None
+    document: PackageDocument,
+    page: int,
+    cell: Any,
+    attribute: str,
+    number: Decimal | None,
+    *,
+    entity_type: str = "document",
+    entity_key: str | None = None,
+    unit: str | None = None,
 ) -> Claim:
     identifier = sha256(
         f"{document.id}\0{document.revision}\0{page}\0{cell.bbox}\0{attribute}".encode()
     ).hexdigest()
     return Claim(
         id=identifier,
-        entity_type="document",
-        entity_key=f"p{page}:{cell.bbox}",
+        entity_type=entity_type,
+        entity_key=entity_key or f"p{page}:{cell.bbox}",
         attribute=attribute,
         literal=cell.text,
         value_text=cell.text if number is None else None,
         value_decimal=number,
+        unit=unit,
         basis=Basis.UNKNOWN,
         anchor=Anchor(
             doc_id=document.id,
@@ -428,6 +442,43 @@ def _extra_cell_claim(
             confidence=1,
         ),
     )
+
+
+def _cost_claims(
+    document: PackageDocument, page: int, table_index: int, cells: Iterable[Any]
+) -> list[Claim]:
+    """Amount in figures and in words from label/value rows of one table.
+
+    Both claims share the table's entity key so the numerals-versus-words rule can pair them.
+    Two amounts of the same kind in one table would make that pairing a guess, so none is read.
+    """
+
+    rows: dict[int, dict[int, Any]] = {}
+    for cell in cells:
+        rows.setdefault(cell.row, {})[cell.column] = cell
+    claims: list[Claim] = []
+    for row in rows.values():
+        for column, cell in row.items():
+            attribute = _COST_LABELS.get(cell.text.strip().casefold())
+            value = row.get(column + 1)
+            if attribute is None or value is None or not value.text.strip():
+                continue
+            number = read_decimal(value.text) if attribute == "cost_in_figures" else None
+            claims.append(
+                _extra_cell_claim(
+                    document,
+                    page,
+                    value,
+                    attribute,
+                    number if isinstance(number, Decimal) else None,
+                    entity_type="COST",
+                    entity_key=f"{document.id}#p{page}#t{table_index}",
+                    unit="INR" if attribute == "cost_in_figures" else None,
+                )
+            )
+    if len({claim.attribute for claim in claims}) != len(claims):
+        return []
+    return claims
 
 
 def extract_package(
