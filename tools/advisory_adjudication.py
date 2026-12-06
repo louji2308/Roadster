@@ -11,7 +11,7 @@ from roadster.pipeline.extract import ingest, read_manifest
 package = Path("fixtures/synthetic/seed-0")
 documents = ingest(package, read_manifest(package))
 tables = {}
-by_row: dict[tuple[str, int], dict[str, str]] = {}
+by_row: dict[tuple[str, int, int, int], list[str]] = {}
 for document in documents:
     if document.id in {"SCH_B", "REPORT", "SCH_D"}:
         assert document.status == "OK"
