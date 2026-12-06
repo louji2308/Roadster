@@ -1,4 +1,4 @@
-"""Sample commands on a synthetic stand-in only: seed 0 copied into a temporary private root."""
+﻿"""Sample commands on a synthetic stand-in only: seed 0 copied into a temporary private root."""
 
 from __future__ import annotations
 
@@ -116,6 +116,7 @@ def test_export_packages_structure_only_outputs(
         assert hashlib.sha256(path.read_bytes()).hexdigest() not in inputs
 
 
+@pytest.mark.skipif(not (REPO_ROOT / ".git").exists(), reason="needs a git repository (absent in the source archive)")
 def test_export_refuses_unignored_folder_inside_repository(
     private_root: Path, monkeypatch: pytest.MonkeyPatch, capsys
 ) -> None:
