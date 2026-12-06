@@ -53,6 +53,34 @@ def test_definition_survives_on_same_attribute() -> None:
     assert check.outcome is RefutationOutcome.CLEARED
 
 
+def test_definition_not_applicable_to_boq_area_relation() -> None:
+    claims = [
+        claim("q", "9000.00", attribute="boq_quantity"),
+        claim("l", "1250.00", attribute="boq_length"),
+        claim("w", "7.50", attribute="boq_width"),
+    ]
+    cand = candidate("q", "l", "w", family="boq", rule="BOQ-QTY-AREA")
+    check = check_definition(cand, claims, SkepticContext())
+    assert check.outcome is RefutationOutcome.NOT_APPLICABLE
+
+
+def test_definition_not_applicable_to_arithmetic_relation() -> None:
+    claims = [claim("a", "10.00", attribute="quantity"), claim("b", "12.00", attribute="rate")]
+    cand = candidate("a", "b", family="arithmetic", rule="ARITH-LINE-AMOUNT")
+    check = check_definition(cand, claims, SkepticContext())
+    assert check.outcome is RefutationOutcome.NOT_APPLICABLE
+
+
+def test_definition_still_refutes_deck_and_carriageway_width() -> None:
+    claims = [
+        claim("c", "7.50", attribute="carriageway_width"),
+        claim("d", "8.50", attribute="deck_width"),
+    ]
+    cand = candidate("c", "d", family="consistency", rule="CONS-ATTRIBUTE-DRIFT")
+    check = check_definition(cand, claims, SkepticContext())
+    assert check.outcome is RefutationOutcome.RECLASSIFIED
+
+
 def test_read_refuted_by_unreadable_claim() -> None:
     claims = [claim("a", "10.00"), claim("b", None, empty_state=EmptyState.UNREADABLE)]
     check = check_read(candidate("a", "b"), claims, SkepticContext())

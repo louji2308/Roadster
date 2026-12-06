@@ -69,6 +69,15 @@ def test_findings_file_is_written_with_notice_and_counts(
     assert len(payload["findings"]) == first.counts["findings"]
 
 
+def test_boq_area_on_seed_zero_is_raised_not_refuted(
+    first_and_second: tuple[RunResult, RunResult, Path],
+) -> None:
+    _, _, out = first_and_second
+    payload = json.loads((out / "findings.json").read_text(encoding="utf-8"))
+    area = [item for item in payload["findings"] if item["rule_id"] == "BOQ-QTY-AREA"]
+    assert [item["verdict"] for item in area] == ["CONFLICT"]
+
+
 def test_claims_are_written_under_the_out_directory_only(
     first_and_second: tuple[RunResult, RunResult, Path],
 ) -> None:
