@@ -43,7 +43,12 @@ type Detail = {
   families: Family[];
   misses: Miss[];
   hard_negatives: { total: number; violations: number; silent: number } | null;
-  overall: { precision: Rate } | null;
+  overall: {
+    precision: Rate;
+    mapped_raised?: number;
+    anchored_raised?: number;
+    duplicate_anchored?: number;
+  } | null;
 };
 type LoadState =
   | { kind: 'loading' }
@@ -276,6 +281,11 @@ export function AccuracyPage() {
               </div>
             );
           })}
+          {defects.length > 0 && detail?.overall?.mapped_raised !== undefined && (
+            <Abs x={806} y={357 + ROW_B * defects.length + 10} w={547} className="ac-small">
+              {`Mapped raised ${detail.overall.mapped_raised} · matched ${detail.overall.anchored_raised ?? 0} · false positives ${falsePositives} · ${detail.overall.duplicate_anchored ?? 0} matches repeat a defect already found`}
+            </Abs>
+          )}
 
           <div className="ac-panel" style={{ left: 64, top: peachTop, width: 1312, height: peachHeight, background: '#ffe1d5' }} />
           <Abs x={88} y={peachTop + 21} className="ac-eyebrow ac-alert">

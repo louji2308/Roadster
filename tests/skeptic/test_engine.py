@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 from datetime import date
+from decimal import Decimal
 
 from contracts.models import Candidate, Claim, Finding, Provenance, Severity, Verdict
 from roadster.ml.calibrate import Calibrator
@@ -106,9 +107,44 @@ def test_non_compliance_without_provision_is_inconclusive() -> None:
     assert finding.verdict is Verdict.INCONCLUSIVE
 
 
-def test_missing_claim_abstains_instead_of_guessing() -> None:
-    [finding] = _run([candidate("a", "zzz")], _two_claims()[:1])
+def test_missing_claim_with_one_reading_produces_no_finding() -> None:
+    assert _run([candidate("a", "zzz")], _two_claims()[:1]) == []
+
+
+def test_missing_claim_with_two_readings_abstains_instead_of_guessing() -> None:
+    [finding] = _run([candidate("a", "b", "zzz")], _two_claims())
     assert finding.verdict is Verdict.INCONCLUSIVE
+    assert finding.severity is Severity.ADVISORY
+
+
+def test_a_single_reading_is_never_paired_with_itself() -> None:
+    assert _run([candidate("a")], _two_claims()) == []
+    assert _run([candidate("a", "a")], _two_claims()) == []
+
+
+def test_identical_readings_from_one_anchor_are_not_a_conflict() -> None:
+    claims = [claim("a", "10.00"), claim("b", "10.00")]
+    [finding] = _run([candidate("a", "b")], claims)
+    assert finding.verdict is Verdict.INCONCLUSIVE
+    assert finding.severity is Severity.ADVISORY
+
+
+def test_identical_text_readings_are_not_a_conflict() -> None:
+    first = claim("a", "1.00").model_copy(update={"value_decimal": None, "value_text": "RCC-M30"})
+    second = claim("b", "1.00").model_copy(update={"value_decimal": None, "value_text": "RCC-M30"})
+    [finding] = _run([candidate("a", "b")], [first, second])
+    assert finding.verdict is Verdict.INCONCLUSIVE
+
+
+def test_conflict_pairs_the_readings_that_differ() -> None:
+    claims = [
+        claim("a1", "0.00", extractor="ext-a"),
+        claim("a2", "0.00", extractor="ext-b"),
+        claim("b", "5.00", extractor="ext-c"),
+    ]
+    [finding] = _run([candidate("a1", "a2", "b")], claims)
+    assert finding.verdict is Verdict.CONFLICT
+    assert [v.normalized_decimal for v in finding.values] == [Decimal("0.00"), Decimal("5.00")]
 
 
 def test_unknown_claims_produce_no_finding() -> None:

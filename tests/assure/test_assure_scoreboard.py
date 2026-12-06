@@ -197,3 +197,31 @@ def test_document_level_abstention_is_one_unassessed_unit(tmp_path) -> None:
     document = result.coverage["documents"][0]
     assert (document["eligible"], document["checked"], document["unassessed"]) == (1, 0, 1)
     assert document["unreadable_pages"] == []
+
+
+def test_precision_card_and_table_read_the_same_reconciled_fields(tmp_path) -> None:
+    unanchored = {
+        "id": "F-fp",
+        "rule_id": "ARITH-LINE-AMOUNT",
+        "verdict": "CONFLICT",
+        "evidence_pair": [{"doc_id": "BOQ", "location": {"sheet": "Items", "cell": "Z99"}}],
+    }
+    first = _finding("D01")
+    findings = [first, {**first, "id": "F-D01-repeat"}, unanchored]
+    path = tmp_path / "findings.json"
+    _write_findings(path, findings)
+    board = run_assurance(findings=path, out=tmp_path / "out").scoreboard
+    overall = board["overall"]
+    defects = [row for row in board["families"] if row["kind"] == "defect"]
+    assert overall["mapped_raised"] == 3
+    assert overall["anchored_raised"] == 2
+    assert overall["unmatched_raised"] == 1
+    assert overall["duplicate_anchored"] == 1
+    assert overall["mapped_raised"] == overall["anchored_raised"] + overall["unmatched_raised"]
+    assert sum(row["mapped"] for row in defects) == overall["mapped_raised"]
+    assert sum(row["detected"] for row in defects) == (
+        overall["anchored_raised"] - overall["duplicate_anchored"]
+    )
+    assert overall["precision"]["numerator"] == 2 and overall["precision"]["denominator"] == 3
+    assert board["accuracy"]["precision"] == overall["precision"]["numerator"] / 3
+    assert board["accuracy"]["false_positives"] == overall["unmatched_raised"]
