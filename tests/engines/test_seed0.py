@@ -1,4 +1,4 @@
-"""L2A engines on the synthetic seed-0 manifest: expected candidate counts and hard negatives."""
+﻿"""L2A engines on the synthetic seed-0 manifest: expected candidate counts and hard negatives."""
 
 from __future__ import annotations
 
@@ -37,7 +37,7 @@ def test_arithmetic_counts(seed0: SeedContext) -> None:
 
 
 def test_boq_counts(seed0: SeedContext) -> None:
-    assert rule_counts(boq.run(seed0)) == {"BOQ-DUPLICATE": 1, "BOQ-UNIT": 1}
+    assert rule_counts(boq.run(seed0)) == {"BOQ-DUPLICATE": 1, "BOQ-UNIT": 1, "BOQ-QTY-AREA": 1}
 
 
 def test_consistency_counts(seed0: SeedContext) -> None:
