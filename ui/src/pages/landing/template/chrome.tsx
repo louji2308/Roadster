@@ -1,4 +1,3 @@
-import { Link } from 'react-router-dom';
 import type { Loadable } from './serverState';
 import type { ApiMeta, Project } from '../../../api/types';
 import { pickWorkspace } from '../../../api/workspace';
@@ -29,7 +28,7 @@ export function modeLabel(meta: Loadable<ApiMeta>): ModeLabel {
 }
 
 /** Header row shared by every template screen, matched by the template's own copy. */
-export function chromeOverrides(spec: TemplateSpec, mode: ModeLabel, projectLabel: string): TextOverrides {
+export function chromeOverrides(spec: TemplateSpec, mode: ModeLabel, _projectLabel: string): TextOverrides {
   const out: TextOverrides = {};
   for (const item of spec.texts) {
     switch (item.text) {
@@ -37,22 +36,14 @@ export function chromeOverrides(spec: TemplateSpec, mode: ModeLabel, projectLabe
         out[item.id] = MACHINE_LINE;
         break;
       case 'Dashboard':
-        out[item.id] = <Link to="/workbench">Dashboard</Link>;
-        break;
       case 'How it works':
-        out[item.id] = <a href="/#how-a-dpr-is-read">How it works</a>;
-        break;
       case 'DEMO-A  ▾':
-        out[item.id] = projectLabel;
+      case 'Synthetic':
+      case 'Presenter':
+        out[item.id] = null;
         break;
       case 'SYNTHETIC DEMONSTRATION':
         out[item.id] = PILL[mode];
-        break;
-      case 'Synthetic':
-        out[item.id] = MODE_SHORT[mode];
-        break;
-      case 'Presenter':
-        out[item.id] = <span aria-disabled="true" title="Not available in this build">Presenter</span>;
         break;
       default:
         break;
