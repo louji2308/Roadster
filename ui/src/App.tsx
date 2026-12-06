@@ -1,14 +1,31 @@
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes, useParams } from 'react-router-dom';
 import { PillNav } from './components/kit';
 import { Kit } from './pages/Kit';
-import { Workbench } from './pages/Workbench';
-import { FindingDetail } from './pages/FindingDetail';
+import { FindingsWorkbenchPage } from './pages/workbench/FindingsWorkbenchPage';
+import { FindingDetailPage } from './pages/workbench/FindingDetailPage';
+import { IntakePage } from './pages/intake/IntakePage';
+import { CoveragePage } from './pages/coverage/CoveragePage';
+import { AccuracyPage } from './pages/accuracy/AccuracyPage';
+import { RulesPage } from './pages/rules/RulesPage';
+import { SpinePage } from './pages/spine/SpinePage';
+import { UnmappedPage } from './pages/unmapped/UnmappedPage';
 
 const NAV_ITEMS = [
   { to: '/', label: 'Home' },
+  { to: '/intake', label: 'Intake' },
   { to: '/workbench', label: 'Workbench' },
+  { to: '/coverage', label: 'Coverage' },
+  { to: '/accuracy', label: 'Accuracy' },
+  { to: '/rules', label: 'Rules' },
+  { to: '/spine', label: 'Spine' },
+  { to: '/unmapped', label: 'Unmapped' },
   { to: '/kit', label: 'Kit' },
 ];
+
+function FindingRoute() {
+  const { id = '' } = useParams();
+  return <FindingDetailPage findingId={id} />;
+}
 
 export function App() {
   return (
@@ -22,8 +39,14 @@ export function App() {
       <main>
         <Routes>
           <Route path="/" element={<Kit />} />
-          <Route path="/workbench" element={<Workbench mode="SYNTHETIC" />} />
-          <Route path="/findings/:id" element={<FindingDetail mode="SYNTHETIC" />} />
+          <Route path="/intake" element={<IntakePage />} />
+          <Route path="/workbench" element={<FindingsWorkbenchPage />} />
+          <Route path="/findings/:id" element={<FindingRoute />} />
+          <Route path="/coverage" element={<CoveragePage />} />
+          <Route path="/accuracy" element={<AccuracyPage />} />
+          <Route path="/rules" element={<RulesPage />} />
+          <Route path="/spine" element={<SpinePage />} />
+          <Route path="/unmapped" element={<UnmappedPage />} />
           <Route path="/kit" element={<Kit />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
