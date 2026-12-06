@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-const API = 'http://127.0.0.1:8000';
+const API = `http://127.0.0.1:${process.env.ROADSTER_E2E_API_PORT ?? '18765'}`;
 const MACHINE_BAND = 'MACHINE-GENERATED \u2014 FOR OFFICER REVIEW';
 const REVIEW_PATHS = ['CONFIRMED', 'NOT_USEFUL', 'RESOLVED', 'FOLLOW_UP'];
 
@@ -19,7 +19,9 @@ async function reviewedIds(request: Request, status: string): Promise<string[]> 
 async function unreviewedFindingId(request: Request): Promise<string> {
   const reviewed = new Set((await Promise.all(REVIEW_PATHS.map((status) => reviewedIds(request, status)))).flat());
   const all = await (await request.get(`${API}/api/projects/${await projectId(request)}/findings`)).json();
-  const open = all.items.find((item: { id: string }) => !reviewed.has(item.id));
+  const verdicts = ['CONFLICT', 'NON_COMPLIANT', 'AUTHORITY_CONFLICT', 'LEGITIMATE_DIFFERENCE'];
+  const open = all.items.find((item: { id: string; verdict: string }) => !reviewed.has(item.id) && verdicts.includes(item.verdict))
+    ?? all.items.find((item: { id: string }) => !reviewed.has(item.id));
   if (!open) throw new Error('No unreviewed finding left in the API for the review test');
   return open.id as string;
 }
