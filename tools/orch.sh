@@ -7,6 +7,14 @@ COMMS_WT="${ROADSTER_COMMS_WORKTREE:-${ROOT}/../comms}"
 
 fail() { printf 'ERROR: %s\n' "$*" >&2; exit 2; }
 
+ist_stamp() {
+  if [[ "$(TZ=Asia/Kolkata date +%z)" == +0530 ]]; then
+    TZ=Asia/Kolkata date '+%Y-%m-%d %H:%M IST'
+  else
+    date -u -d "@$(( $(date +%s) + 19800 ))" '+%Y-%m-%d %H:%M IST'
+  fi
+}
+
 current_phase() {
   local phase
   ensure_comms
@@ -115,7 +123,7 @@ register_cmd() {
   sync_comms
   local identity stamp
   identity="$(git config user.name || printf 'unknown')"
-  stamp="$(TZ=Asia/Kolkata date '+%Y-%m-%d %H:%M IST')"
+  stamp="$(ist_stamp)"
   printf '| %s | W | T%s | %s | unclaimed | %s |\n' "$identity" "$1" "$2" "$stamp" \
     >> "$COMMS_WT/orchestration/roster.md"
   save_comms "$(current_phase)/O: chore(roster): register worker" orchestration/roster.md
@@ -178,7 +186,7 @@ log_cmd() {
   if [[ $# -eq 2 && "$1" == --state ]]; then state="$2"; fi
   [[ "$state" =~ ^(IN\ PROGRESS|COMPLETED|BLOCKED)$ ]] || fail 'Invalid log state'
   [[ "$message" != *$'\n'* ]] || fail 'Log message must be one line'
-  stamp="$(TZ=Asia/Kolkata date '+%Y-%m-%d %H:%M IST')"
+  stamp="$(ist_stamp)"
   line="${stamp} | ${phase}/${lane} | ${state} | ${message}"
   [[ ${#line} -le 140 ]] || fail 'Log line exceeds 140 characters'
   sync_comms
@@ -190,7 +198,7 @@ decide_cmd() {
   [[ $# -eq 1 && ${#1} -le 140 ]] || fail 'Usage: decide "decision up to 140 chars"'
   [[ "$1" != *$'\n'* ]] || fail 'Decision must be one line'
   sync_comms
-  printf '| %s | %s | %s |\n' "$(current_phase)" "$(TZ=Asia/Kolkata date '+%Y-%m-%d %H:%M IST')" "$1" \
+  printf '| %s | %s | %s |\n' "$(current_phase)" "$(ist_stamp)" "$1" \
     >> "$COMMS_WT/orchestration/decisions.md"
   save_comms "$(current_phase)/O: docs(decision): log decision" orchestration/decisions.md
 }
@@ -208,7 +216,7 @@ chan_cmd() {
   target="$2"; kind="$3"; message="$4"
   case "$kind" in ASK|ANSWER|BLOCKED|CONTRACT-REQ|CONFLICT|FYI|READY|BOUNCE|VERIFIED|MAIN-ADVANCED|PHASE-START|CLAIMS-CLOSED|PHASE-CLOSED|HUMAN-ASK|LANE-DONE|DECISION) ;; *) fail 'Invalid channel type';; esac
   [[ "$message" != *$'\n'* ]] || fail 'Channel message must be one line'
-  stamp="$(TZ=Asia/Kolkata date '+%Y-%m-%d %H:%M IST')"
+  stamp="$(ist_stamp)"
   sync_comms
   printf '%s | %s | %s | %s | %s\n' "$stamp" "$lane" "$target" "$kind" "$message" >> "$COMMS_WT/$file"
   save_comms "${phase}/${lane}: docs(channel): ${kind}" "$file"
