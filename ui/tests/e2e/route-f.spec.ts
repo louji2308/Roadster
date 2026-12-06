@@ -102,7 +102,7 @@ test('workspace dashboard renders the projects, counts and observations from the
   const screen = page.getByRole('region', { name: 'Workspace dashboard' });
   await expect(screen).toBeVisible();
   await expect(screen.getByText(MACHINE_LINE).first()).toBeVisible();
-  await expect(screen.getByText('SYNTHETIC DEMONSTRATION').first()).toBeVisible();
+  await expect(screen.locator('.watermark[data-mode="SYNTHETIC"]').first()).toBeAttached();
   await expect(screen.getByText('02', { exact: true })).toBeVisible();
   await expect(screen.getByText('Synthetic projects', { exact: true })).toBeVisible();
   await expect(screen.getByText('Raised in the shared run')).toBeVisible();

@@ -35,15 +35,15 @@ export function chromeOverrides(spec: TemplateSpec, mode: ModeLabel, _projectLab
       case 'MACHINE-GENERATED   /   FOR OFFICER REVIEW':
         out[item.id] = MACHINE_LINE;
         break;
+      case 'SYNTHETIC DEMONSTRATION':
+        out[item.id] = mode === 'SYNTHETIC' ? null : PILL[mode];
+        break;
       case 'Dashboard':
       case 'How it works':
       case 'DEMO-A  ▾':
       case 'Synthetic':
       case 'Presenter':
         out[item.id] = null;
-        break;
-      case 'SYNTHETIC DEMONSTRATION':
-        out[item.id] = PILL[mode];
         break;
       default:
         break;

@@ -1,9 +1,8 @@
 import { Navigate, Route, Routes, useParams } from 'react-router-dom';
 import { useEffect, useState } from 'react';
-import { getMeta, listFindings, listProjects } from './api/client';
+import { listFindings, listProjects } from './api/client';
 import type { ReactNode } from 'react';
 import { EMPTY_TEMPLATE_DATA, TemplateDataContext, type TemplateData } from './design/templateData';
-import type { ApiMeta } from './api/types';
 import { pickWorkspace } from './api/workspace';
 import { PillNav } from './components/kit';
 import { Kit } from './pages/Kit';
@@ -78,16 +77,7 @@ function fitScale(): number {
 }
 
 export function App() {
-  const [meta, setMeta] = useState<ApiMeta | null>(null);
   const [scale, setScale] = useState(fitScale);
-
-  useEffect(() => {
-    let active = true;
-    getMeta().then((value) => { if (active) setMeta(value); }).catch(() => {
-      if (active) setMeta(null);
-    });
-    return () => { active = false; };
-  }, []);
 
   useEffect(() => {
     const onResize = () => setScale(fitScale());
@@ -105,7 +95,6 @@ export function App() {
       <header className="topbar">
         <div className="review-strip">
           <span>MACHINE-GENERATED — FOR OFFICER REVIEW</span>
-          {meta?.mode === 'SYNTHETIC' && <span>SYNTHETIC DEMONSTRATION</span>}
         </div>
         <div className="page">
           <span className="brand">Roadster</span>

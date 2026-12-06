@@ -26,7 +26,7 @@ test('landing renders the drafting table and how-a-DPR-is-read screens from the 
   await expect(page.locator('#how-a-dpr-is-read')).toBeVisible();
   await expect(main.getByRole('link', { name: 'Open dashboard' }).first()).toBeVisible();
   if (meta.mode === 'SYNTHETIC') {
-    await expect(main.getByText('SYNTHETIC DEMONSTRATION').first()).toBeVisible();
+    await expect(main.locator('.watermark[data-mode="SYNTHETIC"]').first()).toBeAttached();
   } else {
     await expect(main.getByText('REAL DATA').first()).toBeVisible();
   }
