@@ -23,7 +23,10 @@ MAX_ENTRY_BYTES = 5 * 1024 * 1024
 EXCLUDES = (
     "orchestration",
     "docs/source",
+    "docs/sample",
     "docs/Architecture*.md",
+    "submission/roadster-source.zip",
+    "submission/sanitisation-report.txt",
     ".private",
     "Demo",
     "data/public",
