@@ -16,6 +16,14 @@ import { RulesPage } from './pages/rules/RulesPage';
 import { SpinePage } from './pages/spine/SpinePage';
 import { UnmappedPage } from './pages/unmapped/UnmappedPage';
 import { ExportsPage, DraftLetterPage, WorkbookPreviewPage } from './pages/exports/ExportsPage';
+import {
+  BlindFirstAssessmentPage,
+  EmptyDashboardPage,
+  ManualInspectionPage,
+  PresenterControlsPage,
+  ValleyApproachSummaryPage,
+  WorkspaceDashboardPage,
+} from './pages/extra';
 
 const NAV_ITEMS = [
   { to: '/', label: 'Home' },
@@ -102,6 +110,12 @@ export function App() {
         <TemplateDataProvider>
           <Routes>
           <Route path="/" element={<LandingPage />} />
+          <Route path="/dashboard" element={<WorkspaceDashboardPage />} />
+          <Route path="/dashboard/empty" element={<EmptyDashboardPage />} />
+          <Route path="/presenter" element={<PresenterControlsPage />} />
+          <Route path="/summary" element={<ValleyApproachSummaryPage />} />
+          <Route path="/inspection" element={<ManualInspectionPage />} />
+          <Route path="/blind-first" element={<BlindFirstAssessmentPage />} />
           <Route path="/intake" element={<IntakePage />} />
           <Route path="/workbench" element={<FindingsWorkbenchPage />} />
           <Route path="/findings/:id" element={<FindingRoute />} />

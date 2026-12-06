@@ -116,11 +116,7 @@ export function ExtraScreen({ id, label, spec, header, text, banner, children }:
   );
 }
 
-/** Stands in for a template preview image, which is not reused without H's direction (AGENTS §2.3). */
-export function PreviewPlaceholder({ left, top, width, height }: { left: number; top: number; width: number; height: number }) {
-  return (
-    <div className="extra-placeholder" style={{ left, top, width, height }} aria-hidden="true">
-      Preview not available
-    </div>
-  );
+/** A preview picture in a template slot; the owner-supplied image is cropped to fill the slot. */
+export function PreviewImage({ src, alt, left, top, width, height }: { src: string; alt: string; left: number; top: number; width: number; height: number }) {
+  return <img className="extra-preview" src={src} alt={alt} style={{ left, top, width, height, objectFit: 'cover' }} />;
 }

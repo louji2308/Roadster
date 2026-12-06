@@ -6,6 +6,7 @@ import { useProjects, useServerMeta } from './template/serverState';
 import type { TextOverrides } from './template/types';
 import { draftingTable } from './template/screens/the-drafting-table';
 import { howDprIsRead } from './template/screens/how-a-dpr-is-read';
+import homeHero from '../../assets/home-hero.webp';
 
 export function LandingPage() {
   const meta = useServerMeta();
@@ -43,6 +44,11 @@ export function LandingPage() {
           mode={watermark}
         >
           <div aria-hidden="true" style={{ position: 'absolute', left: 732, top: 129, width: 648, height: 558, background: '#faf8f3' }} />
+          <img
+            src={homeHero}
+            alt="Roadster home page illustration"
+            style={{ position: 'absolute', left: 732, top: 225, width: 648, height: 365, objectFit: 'cover' }}
+          />
         </TemplateScreen>
         <TemplateScreen
           id="how-a-dpr-is-read"

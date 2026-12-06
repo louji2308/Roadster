@@ -2,8 +2,9 @@ import { Link, useSearchParams } from 'react-router-dom';
 import type { Loadable } from '../landing/template/serverState';
 import type { TextOverrides } from '../landing/template/types';
 import { formatRate, loadSummary, plural, useLoad, type ProjectSnapshot, type SummaryData } from './data';
-import { ExtraScreen, headerFor, PreviewPlaceholder, StateBanner, valueText } from './shell';
+import { ExtraScreen, headerFor, PreviewImage, StateBanner, valueText } from './shell';
 import { valleySummary } from './template/screens/valley-summary';
+import summaryCut from '../../assets/summary-cut.webp';
 
 /** One value from the selected project; with no project there is nothing to show, so it is an em dash. */
 function selectedField(state: Loadable<SummaryData>, pick: (snapshot: ProjectSnapshot) => string): string {
@@ -65,7 +66,7 @@ export function ValleyApproachSummaryPage() {
       text={summaryText(state)}
       banner={<StateBanner state={state} />}
     >
-      <PreviewPlaceholder left={804} top={501} width={552} height={210} />
+      <PreviewImage src={summaryCut} alt="Road cut between slopes beside a river" left={804} top={501} width={552} height={210} />
       <p className="extra-line" style={{ left: 89, top: 648 }}>
         {assurance}
       </p>
