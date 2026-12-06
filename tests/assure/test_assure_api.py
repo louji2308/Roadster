@@ -52,8 +52,19 @@ def test_contract_view_validates_for_not_run(tmp_path) -> None:
 
 def test_contract_view_validates_for_scored_run(tmp_path) -> None:
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
+    index = {a["id"]: a for a in manifest["anchors"]}
     findings = [
-        {"id": f"F-{d['family']}", "family": d["family"], "verdict": "CONFLICT"}
+        {
+            "id": f"F-{d['id']}",
+            "family": d["family"],
+            "verdict": "CONFLICT",
+            "evidence_pair": [
+                {
+                    "doc_id": index[d["anchor_ids"][0]]["doc_id"],
+                    "location": index[d["anchor_ids"][0]]["location"],
+                }
+            ],
+        }
         for d in manifest["defects"]
         if not d["must_stay_silent"]
     ]

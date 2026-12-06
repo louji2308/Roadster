@@ -18,8 +18,21 @@ def _write_findings(path, findings: list[dict]) -> None:
     path.write_text(json.dumps(findings), encoding="utf-8")
 
 
+def _finding_for(defect: dict, verdict: str = "CONFLICT") -> dict:
+    index = {a["id"]: a for a in _manifest()["anchors"]}
+    anchor = index[defect["anchor_ids"][0]]
+    evidence = {"doc_id": anchor["doc_id"], "location": anchor["location"]}
+    return {
+        "id": f"F-{defect['id']}-{verdict}",
+        "family": defect["family"],
+        "verdict": verdict,
+        "evidence_pair": [evidence],
+    }
+
+
 def _finding(family: str, verdict: str = "CONFLICT") -> dict:
-    return {"id": f"F-{family}-{verdict}", "family": family, "verdict": verdict}
+    defect = next(d for d in _manifest()["defects"] if d["family"] == family)
+    return _finding_for(defect, verdict)
 
 
 def test_not_run_when_findings_absent(tmp_path) -> None:
@@ -40,7 +53,7 @@ def test_not_run_when_findings_absent(tmp_path) -> None:
 
 
 def test_perfect_run_scores_every_defect_and_stays_silent_on_hard_negatives(tmp_path) -> None:
-    findings = [_finding(d["family"]) for d in _manifest()["defects"] if not d["must_stay_silent"]]
+    findings = [_finding_for(d) for d in _manifest()["defects"] if not d["must_stay_silent"]]
     path = tmp_path / "findings.json"
     _write_findings(path, findings)
     board = run_assurance(
@@ -79,6 +92,22 @@ def test_non_conflict_verdicts_are_not_detections(tmp_path) -> None:
     assert d01["detected"] == 0
     assert d01["recall"]["value"] == 0.0
     assert d01["precision"] is None
+
+
+def test_rule_id_matches_defect_by_sheet_and_cell(tmp_path) -> None:
+    finding = {
+        "id": "F-rule",
+        "rule_id": "BOQ-DUPLICATE",
+        "verdict": "CONFLICT",
+        "evidence_pair": [{"doc_id": "BOQ", "location": {"sheet": "Items", "cell": "B5"}}],
+    }
+    unmapped = {"id": "F-x", "rule_id": "NOT-A-RULE", "verdict": "CONFLICT", "evidence_pair": []}
+    path = tmp_path / "findings.json"
+    _write_findings(path, [finding, unmapped])
+    board = run_assurance(findings=path, out=tmp_path / "out").scoreboard
+    d12 = next(row for row in board["families"] if row["family"] == "D12")
+    assert d12["raised"] == 1 and d12["detected"] == 1
+    assert board["unmapped_rules"] == {"NOT-A-RULE": 1}
 
 
 def test_coverage_names_unreadable_pages(tmp_path) -> None:
