@@ -42,6 +42,7 @@ from roadster.api import mock
 from roadster.api.jobs import JobRegistry
 from roadster.api.png import evidence_png
 from roadster.api.store import Store
+from roadster.assure.scoreboard import contract_view
 
 MODE_ENV = "ROADSTER_MODE"
 REVIEW_NOTICE = "MACHINE-GENERATED — FOR OFFICER REVIEW"
@@ -87,9 +88,9 @@ def create_app(store: Store | None = None, jobs: JobRegistry | None = None) -> F
     )
     app.state.store = repo
     app.state.jobs = registry
-    from roadster.api.routes import export
+    from roadster.api.routes import assurance, export
 
-    for route_module in (export,):
+    for route_module in (export, assurance):
         app.include_router(route_module.router)
 
     app.add_middleware(
@@ -266,7 +267,8 @@ def create_app(store: Store | None = None, jobs: JobRegistry | None = None) -> F
     # -- assurance and rules --------------------------------------------
     @app.get("/api/assurance/scoreboard")
     def get_scoreboard() -> JSONResponse:
-        return _json(ScoreboardResponse.model_validate(repo.scoreboard()), repo.mode)
+        payload = contract_view(assurance.read_detail())
+        return _json(ScoreboardResponse.model_validate(payload), Mode(payload["mode"]))
 
     @app.get("/api/rules")
     def list_rules() -> JSONResponse:

@@ -1,109 +1,70 @@
+import { useEffect, useState } from 'react';
 import { Card, StampBand, StatePanel, Watermark } from '../../components/kit';
-import { UI_FIXTURES } from '../../fixtures';
-import type { DataMode } from '../../design/tokens';
-import type { CoverageRecord } from '../coverage/CoveragePage';
+import { getScoreboard } from '../../api/client';
+import type { ScoreboardResponse } from '../../api/types';
 
-export interface AccuracyMetric {
-  label: string;
-  value: number;
-  low: number;
-  high: number;
-  n: number;
-}
-
-export interface AccuracyMiss {
-  id: string;
-  rule_id: string;
-  reason: string;
-}
-
-export interface AccuracyCard {
-  metrics: AccuracyMetric[];
-  misses: AccuracyMiss[];
-}
-
-export interface ScoreboardPayload {
-  mode: DataMode;
+type Rate = { value: number; denominator: number; wilson95: [number, number] | null } | null;
+type Detail = {
   run_id: string | null;
-  accuracy: AccuracyCard | null;
-  coverage: CoverageRecord[];
-}
+  overall: { precision: Rate; recall: Rate } | null;
+  families: { family: string; detected: number | null; expected: number; recall: Rate }[];
+  misses: { id: string; family: string; reason: string }[];
+};
+type State = { kind: 'loading' } | { kind: 'error'; message: string } | { kind: 'loaded'; run: ScoreboardResponse; detail: Detail | null };
 
-export function scoreboardFixtures(): ScoreboardPayload[] {
-  return UI_FIXTURES.filter((f) => f.kind === 'scoreboard').map(
-    (f) => f.payload as unknown as ScoreboardPayload,
-  );
-}
+const API_BASE = import.meta.env.VITE_API_BASE ?? 'http://127.0.0.1:8000';
 
-function pct(value: number): number {
-  return Math.min(100, Math.max(0, value * 100));
-}
-
-export function IntervalBar({ metric }: { metric: AccuracyMetric }) {
-  const low = pct(metric.low);
-  const high = pct(metric.high);
-  const value = pct(metric.value);
-  return (
-    <figure className="interval-row" data-metric={metric.label}>
-      <figcaption>
-        {metric.label} <span className="tnum">n={metric.n}</span>
-      </figcaption>
-      <svg viewBox="0 0 100 12" preserveAspectRatio="none" width="100%" height="24" role="img"
-        aria-label={`${metric.label} ${value.toFixed(1)} percent, interval ${low.toFixed(1)} to ${high.toFixed(1)}`}>
-        <rect x="0" y="4" width="100" height="4" fill="#cccccc" stroke="#000" strokeWidth="0.4" />
-        <rect x={low} y="2" width={Math.max(0, high - low)} height="8" fill="#dceeff" stroke="#000" strokeWidth="0.4" />
-        <line x1={value} y1="0" x2={value} y2="12" stroke="#000" strokeWidth="1" />
-      </svg>
-      <p className="tnum">
-        {value.toFixed(1)}% (interval {low.toFixed(1)}–{high.toFixed(1)}%)
-      </p>
-    </figure>
-  );
+function RateDisplay({ label, rate }: { label: string; rate: Rate }) {
+  if (!rate) return <p>{label}: unavailable</p>;
+  const pct = (value: number) => `${(value * 100).toFixed(1)}%`;
+  return <p className="tnum">{label}: {pct(rate.value)} (n={rate.denominator}){rate.wilson95 && ` — Wilson 95% ${pct(rate.wilson95[0])}–${pct(rate.wilson95[1])}`}</p>;
 }
 
 export function AccuracyPage() {
-  const runs = scoreboardFixtures();
+  const [state, setState] = useState<State>({ kind: 'loading' });
+  useEffect(() => {
+    let active = true;
+    async function load() {
+      try {
+        const run = await getScoreboard();
+        let detail: Detail | null = null;
+        if (run.accuracy !== null) {
+          if (!run.run_id) throw new Error('Inconsistent assurance run_id');
+          const response = await fetch(`${API_BASE}/api/assurance/detail?run_id=${encodeURIComponent(run.run_id)}`);
+          if (!response.ok) {
+            const body = await response.json().catch(() => null) as { detail?: string; message?: string } | null;
+            throw new Error(body?.message ?? body?.detail ?? `Request failed with ${response.status}`);
+          }
+          detail = await response.json() as Detail;
+          if (detail.run_id !== run.run_id) throw new Error('Inconsistent assurance run_id');
+        }
+        if (active) setState({ kind: 'loaded', run, detail });
+      } catch (error) {
+        if (active) setState({ kind: 'error', message: error instanceof Error ? error.message : 'Network error' });
+      }
+    }
+    void load();
+    return () => { active = false; };
+  }, []);
   return (
     <main className="accuracy-page">
       <StampBand />
       <h1 className="display-title">Accuracy card</h1>
       <p>Figures come only from a recorded run. Misses are listed beside the numbers.</p>
-      {runs.map((run) => (
-        <Card
-          key={run.run_id ?? 'unrun'}
-          eyebrow={run.run_id ?? 'no run recorded'}
-          title={run.accuracy ? 'Scored run' : 'Not scored'}
-          tone="lavender"
-          footnote="MACHINE-GENERATED — FOR OFFICER REVIEW"
-        >
-          <Watermark mode={run.mode} />
-          {run.accuracy === null ? (
-            <StatePanel
-              kind="empty"
-              title="No accuracy figures"
-              text="This run has no scored accuracy. No number is shown until a recorded run produces one."
-            />
-          ) : (
-            <>
-              {run.accuracy.metrics.map((metric) => (
-                <IntervalBar key={metric.label} metric={metric} />
-              ))}
-              <h4>Misses</h4>
-              {run.accuracy.misses.length === 0 ? (
-                <p>No misses recorded.</p>
-              ) : (
-                <ul className="miss-list">
-                  {run.accuracy.misses.map((miss) => (
-                    <li key={miss.id} data-miss={miss.id}>
-                      <span className="tnum">{miss.rule_id}</span> — {miss.reason}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </>
-          )}
-        </Card>
-      ))}
+      {state.kind === 'loading' && <p>Loading accuracy…</p>}
+      {state.kind === 'error' && <StatePanel kind="error" title="Error loading accuracy" text={state.message} />}
+      {state.kind === 'loaded' && <Card eyebrow={state.run.run_id ?? 'no run recorded'} title={state.run.accuracy ? 'Scored run' : 'Not scored'} tone="lavender" footnote="MACHINE-GENERATED — FOR OFFICER REVIEW">
+        <Watermark mode={state.run.mode} />
+        {state.run.accuracy === null ? <StatePanel kind="empty" title="No accuracy figures" text="No recorded scored run." /> : <>
+          <p className="tnum">Sample size: {state.run.accuracy.sample_size}; false positives: {state.run.accuracy.false_positives}; false negatives: {state.run.accuracy.false_negatives}</p>
+          <RateDisplay label="Precision" rate={state.detail?.overall?.precision ?? null} />
+          <RateDisplay label="Recall" rate={state.detail?.overall?.recall ?? null} />
+          <h4>Per-family results</h4>
+          {state.detail?.families.map((family) => <div key={family.family}><p>{family.family}: {family.detected ?? '—'} / {family.expected}</p><RateDisplay label="Recall" rate={family.recall} /></div>)}
+          <h4>Misses</h4>
+          {state.detail?.misses.length ? <ul className="miss-list">{state.detail.misses.map((miss) => <li key={miss.id}>{miss.family} — {miss.reason}</li>)}</ul> : <p>No misses recorded.</p>}
+        </>}
+      </Card>}
     </main>
   );
 }
