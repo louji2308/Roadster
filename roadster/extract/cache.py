@@ -4,7 +4,8 @@ from collections import OrderedDict
 from collections.abc import Callable
 from pathlib import Path
 
-from roadster.extract.pdf import PdfResult, extract_pdf
+from roadster.extract.isolation import extract_pdf_isolated
+from roadster.extract.pdf import PdfResult
 from roadster.ingest.inventory import inspect_document
 
 PdfReader = Callable[[Path], PdfResult]
@@ -13,7 +14,7 @@ PdfReader = Callable[[Path], PdfResult]
 class PdfReadCache:
     def __init__(
         self,
-        reader: PdfReader = extract_pdf,
+        reader: PdfReader = extract_pdf_isolated,
         second_reader: PdfReader | None = None,
         max_entries: int = 16,
     ) -> None:

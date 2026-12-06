@@ -52,6 +52,10 @@ def main() -> int:
                     {"slide": number, "text": text} for number, text in extract_slide_text(path)
                 ]
             }
+        elif kind == "recon":
+            from roadster.extract.recon import inspect_structure
+
+            payload = {"counts": inspect_structure(path)}
         else:
             return 1
         json.dump(payload, sys.stdout, default=_json_value, allow_nan=False)

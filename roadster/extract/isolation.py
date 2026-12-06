@@ -107,3 +107,16 @@ def extract_document_isolated(path: Path) -> IsolatedDocument:
         return IsolatedDocument(items=tuple(items))
     except Exception:
         return IsolatedDocument(items=(), error="UNREADABLE")
+
+
+def recon_document_isolated(path: Path) -> dict[str, int] | None:
+    try:
+        counts = _request(path, "recon")["counts"]
+        expected = {"pdf_pages", "text_pages", "ruled_tables", "sheets", "formulas", "errors"}
+        if not isinstance(counts, dict) or set(counts) != expected:
+            return None
+        if any(not isinstance(value, int) or value < 0 for value in counts.values()):
+            return None
+        return counts
+    except Exception:
+        return None

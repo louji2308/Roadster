@@ -4,8 +4,7 @@ import argparse
 import json
 from pathlib import Path
 
-import pdfplumber
-from openpyxl import load_workbook
+from roadster.extract.isolation import recon_document_isolated
 
 
 def inventory(paths: list[Path]) -> dict[str, int]:
@@ -14,28 +13,12 @@ def inventory(paths: list[Path]) -> dict[str, int]:
     )
     for path in paths:
         counts["files"] += 1
-        try:
-            if path.suffix.lower() == ".pdf":
-                with pdfplumber.open(path) as pdf:
-                    for page in pdf.pages:
-                        counts["pdf_pages"] += 1
-                        counts["text_pages"] += int(bool(page.chars))
-                        counts["ruled_tables"] += len(page.find_tables())
-            elif path.suffix.lower() == ".xlsx":
-                book = load_workbook(path, data_only=False, read_only=True, keep_links=False)
-                try:
-                    counts["sheets"] += len(book.sheetnames)
-                    for sheet in book:
-                        for row in sheet.iter_rows():
-                            for cell in row:
-                                counts["formulas"] += int(cell.data_type == "f")
-                                counts["errors"] += int(cell.data_type == "e")
-                finally:
-                    book.close()
-            else:
-                counts["unreadable"] += 1
-        except Exception:
+        result = recon_document_isolated(path)
+        if result is None:
             counts["unreadable"] += 1
+        else:
+            for key, value in result.items():
+                counts[key] += value
     return counts
 
 
