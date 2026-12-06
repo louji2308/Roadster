@@ -1,9 +1,8 @@
 # Contracts v1.0.0 draft — initial bootstrap
 
-This directory is the shared lane boundary. `models.py` is the C1 source of truth;
-JSON Schemas are generated from it and checked against fixtures/OpenAPI. Until that
-implementation exists, the interface notes below are normative for P1 planning only,
-not a claim that contract validation passes.
+This directory is the shared lane boundary. `models.py` contains the Pydantic C1 and C3
+models; JSON Schema and OpenAPI define their wire forms. O freezes versions after schema,
+fixture, and model parity review. Workers must code against the released version, not drafts.
 
 ## C1 — data
 
@@ -47,14 +46,15 @@ Severity is policy-owned; confidence calibration cannot alter it.
 
 ## C5 — design
 
-Visual source is AGENTS.md §11 until `DESIGN.md` and Figma source are supplied. Required
+Visual source is constrained by AGENTS.md §11 and guided by the user-provided Figma PDF
+reference documented in `contracts/design.md`. Required
 components: PillNav, Button, Card, Sticker, Marquee, Ribbon, SeverityBadge, VerdictBadge,
 EvidencePair, SkepticChips, LadderDiagram, StampBand, Watermark. Findings/exports carry
 `MACHINE-GENERATED — FOR OFFICER REVIEW`; synthetic mode carries `SYNTHETIC`.
 
 ## Freeze status
 
-Initial JSON Schemas, a starter OpenAPI file, C5 design contract, Pydantic models, C2 protocols,
-and a 25-finding synthetic fixture are present. Cross-validation, protocol/schema parity,
-full C3 response schemas and the `contracts-v1.0.0` tag are pending. These files have not been
-validated; do not treat them as a G0 pass.
+JSON Schemas, C3 OpenAPI response schemas, the C5 design contract, Pydantic C1/C3 models, C2
+protocols, and a 25-finding synthetic fixture are frozen as version `1.0.0`. JSON Schema,
+OpenAPI parsing/references, configuration fixtures, required-field parity, enums, and the
+synthetic findings fixture were checked by O. O will tag `contracts-v1.0.0` with the P0 freeze.

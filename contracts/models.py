@@ -273,3 +273,132 @@ class Template(ContractModel):
     text: str
     slots: list[str]
     descriptive_only: Literal[True] = True
+
+
+class ApiMeta(ContractModel):
+    contract_version: str
+    mode: Mode
+
+
+class ProjectListResponse(ContractModel):
+    items: list[Project]
+    mode: Mode
+
+
+class ImportRequest(ContractModel):
+    local_path: str | None = Field(default=None, min_length=1)
+    synthetic_seed: int | None = None
+
+    @model_validator(mode="after")
+    def require_one_import_source(self) -> ImportRequest:
+        if (self.local_path is None) == (self.synthetic_seed is None):
+            raise ValueError("provide exactly one import source")
+        return self
+
+
+class JobAccepted(ContractModel):
+    job_id: str
+    status: Literal["QUEUED"]
+    mode: Mode
+
+
+class JobProgress(ContractModel):
+    stage: str
+    percent: float = Field(ge=0, le=100)
+
+
+class ApiError(ContractModel):
+    code: str
+    message: str
+    detail: dict[str, object] | None = None
+
+
+class JobResponse(ContractModel):
+    job_id: str
+    status: Literal["QUEUED", "RUNNING", "COMPLETED", "FAILED"]
+    progress: JobProgress
+    mode: Mode
+    error: ApiError | None = None
+
+
+class FindingListResponse(ContractModel):
+    items: list[Finding]
+    total: int = Field(ge=0)
+    mode: Mode
+
+
+class EvidenceCell(ContractModel):
+    cell: str
+    literal: str
+    formula: str | None = None
+
+
+class EvidenceCellsResponse(ContractModel):
+    mode: Mode
+    anchor: Anchor
+    cells: list[EvidenceCell]
+
+
+class CoverageResponse(ContractModel):
+    mode: Mode
+    records: list[CoverageRecord]
+
+
+class ChainageSpineResponse(ContractModel):
+    mode: Mode
+    assets: list[Asset]
+    claims: list[Claim]
+
+
+class UnmappedHeader(ContractModel):
+    doc_id: str
+    observed_header: str
+    occurrences: int = Field(ge=1)
+
+
+class UnmappedHeadersResponse(ContractModel):
+    mode: Mode
+    items: list[UnmappedHeader]
+
+
+class HeaderMapRequest(ContractModel):
+    observed_header: str = Field(min_length=1)
+    canonical_field: str = Field(min_length=1)
+
+
+class HeaderMapResponse(ContractModel):
+    observed_header: str
+    canonical_field: str
+    saved: Literal[True]
+    mode: Mode
+
+
+class ReviewResponse(ContractModel):
+    review: Review
+    mode: Mode
+
+
+class AccuracyMetrics(ContractModel):
+    sample_size: int = Field(ge=0)
+    precision: float | None = Field(ge=0, le=1)
+    recall: float | None = Field(ge=0, le=1)
+    false_positives: int = Field(ge=0)
+    false_negatives: int = Field(ge=0)
+
+
+class ScoreboardResponse(ContractModel):
+    mode: Mode
+    run_id: str | None
+    accuracy: AccuracyMetrics | None
+    coverage: list[CoverageRecord]
+
+
+class RuleListResponse(ContractModel):
+    items: list[RuleCard]
+    mode: Mode
+
+
+class RuleRestoreResponse(ContractModel):
+    rule_id: str
+    restored: Literal[True]
+    mode: Mode

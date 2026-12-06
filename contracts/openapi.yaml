@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Roadster API
-  version: 1.0.0-draft.1
+  version: 1.0.0
   description: Local-only officer review API. All findings are machine-generated for officer review.
 servers:
   - url: http://127.0.0.1:8000
@@ -15,16 +15,16 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                required: [contract_version, mode]
-                properties:
-                  contract_version: { type: string }
-                  mode: { enum: [REAL, SYNTHETIC] }
+                $ref: '#/components/schemas/ApiMeta'
   /api/projects:
     get:
       operationId: listProjects
       responses:
-        '200': { description: Project list }
+        '200':
+          description: Project list
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProjectListResponse' }
     post:
       operationId: createProject
       requestBody:
@@ -33,7 +33,12 @@ paths:
           application/json:
             schema: { $ref: '#/components/schemas/Project' }
       responses:
-        '201': { description: Project created }
+        '201':
+          description: Project created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Project' }
+        default: { $ref: '#/components/responses/Error' }
   /api/projects/{project_id}/import:
     post:
       operationId: importProject
@@ -43,16 +48,13 @@ paths:
         required: true
         content:
           application/json:
-            schema:
-              type: object
-              properties:
-                local_path: { type: string }
-                synthetic_seed: { type: integer }
-              oneOf:
-                - required: [local_path]
-                - required: [synthetic_seed]
+            schema: { $ref: '#/components/schemas/ImportRequest' }
       responses:
-        '202': { description: Import job accepted }
+        '202':
+          description: Import job accepted
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/JobAccepted' }
         default: { $ref: '#/components/responses/Error' }
   /api/projects/{project_id}/run:
     post:
@@ -60,14 +62,24 @@ paths:
       parameters:
         - { name: project_id, in: path, required: true, schema: { type: string } }
       responses:
-        '202': { description: Run job accepted }
+        '202':
+          description: Run job accepted
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/JobAccepted' }
+        default: { $ref: '#/components/responses/Error' }
   /api/jobs/{job_id}:
     get:
       operationId: getJob
       parameters:
         - { name: job_id, in: path, required: true, schema: { type: string } }
       responses:
-        '200': { description: Job state }
+        '200':
+          description: Job state
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/JobResponse' }
+        default: { $ref: '#/components/responses/Error' }
   /api/projects/{project_id}/findings:
     get:
       operationId: listFindings
@@ -79,7 +91,11 @@ paths:
         - { name: status, in: query, schema: { type: string } }
         - { name: q, in: query, schema: { type: string } }
       responses:
-        '200': { description: Finding list }
+        '200':
+          description: Finding list
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FindingListResponse' }
   /api/findings/{finding_id}:
     get:
       operationId: getFinding
@@ -91,6 +107,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Finding' }
+        default: { $ref: '#/components/responses/Error' }
   /api/findings/{finding_id}/review:
     post:
       operationId: reviewFinding
@@ -102,42 +119,69 @@ paths:
           application/json:
             schema: { $ref: '#/components/schemas/Review' }
       responses:
-        '200': { description: Review saved }
+        '200':
+          description: Review saved
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReviewResponse' }
   /api/evidence/{claim_id}/crop:
     get:
       operationId: getEvidenceCrop
       parameters:
         - { name: claim_id, in: path, required: true, schema: { type: string } }
       responses:
-        '200': { description: Evidence image with highlight, content: { image/png: { schema: { type: string, format: binary } } } }
+        '200':
+          description: Evidence image with highlight
+          headers:
+            X-Roadster-Mode:
+              schema: { enum: [REAL, SYNTHETIC] }
+          content:
+            image/png:
+              schema: { type: string, format: binary }
   /api/evidence/{claim_id}/cells:
     get:
       operationId: getEvidenceCells
       parameters:
         - { name: claim_id, in: path, required: true, schema: { type: string } }
       responses:
-        '200': { description: Workbook cell neighbourhood }
+        '200':
+          description: Workbook cell neighbourhood
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EvidenceCellsResponse' }
   /api/projects/{project_id}/coverage:
     get:
       operationId: getCoverage
       parameters:
         - { name: project_id, in: path, required: true, schema: { type: string } }
       responses:
-        '200': { description: Coverage certificate }
+        '200':
+          description: Coverage certificate
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CoverageResponse' }
   /api/projects/{project_id}/chainage-spine:
     get:
       operationId: getChainageSpine
       parameters:
         - { name: project_id, in: path, required: true, schema: { type: string } }
       responses:
-        '200': { description: Chainage spine claims }
+        '200':
+          description: Chainage spine claims
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ChainageSpineResponse' }
   /api/projects/{project_id}/unmapped-headers:
     get:
       operationId: getUnmappedHeaders
       parameters:
         - { name: project_id, in: path, required: true, schema: { type: string } }
       responses:
-        '200': { description: Unmapped headers }
+        '200':
+          description: Unmapped headers
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UnmappedHeadersResponse' }
   /api/projects/{project_id}/unmapped-headers/map:
     post:
       operationId: mapUnmappedHeader
@@ -147,31 +191,42 @@ paths:
         required: true
         content:
           application/json:
-            schema:
-              type: object
-              required: [observed_header, canonical_field]
-              properties:
-                observed_header: { type: string }
-                canonical_field: { type: string }
+            schema: { $ref: '#/components/schemas/HeaderMapRequest' }
       responses:
-        '200': { description: Mapping stored in the local private override file }
+        '200':
+          description: Mapping stored in the local private override file
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HeaderMapResponse' }
   /api/assurance/scoreboard:
     get:
       operationId: getScoreboard
       responses:
-        '200': { description: Accuracy and coverage summary; mode is explicit }
+        '200':
+          description: Accuracy and coverage summary; accuracy values require a recorded run
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ScoreboardResponse' }
   /api/rules:
     get:
       operationId: listRules
       responses:
-        '200': { description: Rule registry }
+        '200':
+          description: Rule registry
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RuleListResponse' }
   /api/rules/{rule_id}/restore:
     post:
       operationId: restoreRule
       parameters:
         - { name: rule_id, in: path, required: true, schema: { type: string } }
       responses:
-        '200': { description: Rule restored }
+        '200':
+          description: Rule restored
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RuleRestoreResponse' }
   /api/projects/{project_id}/export:
     get:
       operationId: exportProject
@@ -179,24 +234,225 @@ paths:
         - { name: project_id, in: path, required: true, schema: { type: string } }
         - { name: kind, in: query, required: true, schema: { enum: [letter, workbook] } }
       responses:
-        '200': { description: Officer-review-marked export }
+        '200':
+          description: Officer-review-marked export
+          headers:
+            X-Roadster-Mode:
+              schema: { enum: [REAL, SYNTHETIC] }
+            X-Roadster-Review-Notice:
+              schema: { type: string, const: 'MACHINE-GENERATED — FOR OFFICER REVIEW' }
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
 components:
   schemas:
+    ApiMeta:
+      type: object
+      additionalProperties: false
+      required: [contract_version, mode]
+      properties:
+        contract_version: { type: string }
+        mode: { enum: [REAL, SYNTHETIC] }
+    ProjectListResponse:
+      type: object
+      additionalProperties: false
+      required: [items, mode]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/Project' }
+        mode: { enum: [REAL, SYNTHETIC] }
     Project:
       $ref: './schemas/core.schema.json#/$defs/Project'
     Finding:
       $ref: './schemas/core.schema.json#/$defs/Finding'
     Review:
       $ref: './schemas/core.schema.json#/$defs/Review'
+    ImportRequest:
+      type: object
+      additionalProperties: false
+      oneOf:
+        - required: [local_path]
+          properties:
+            local_path: { type: string, minLength: 1 }
+          not: { required: [synthetic_seed] }
+        - required: [synthetic_seed]
+          properties:
+            synthetic_seed: { type: integer }
+          not: { required: [local_path] }
+      properties:
+        local_path: { type: string, minLength: 1 }
+        synthetic_seed: { type: integer }
+    JobAccepted:
+      type: object
+      additionalProperties: false
+      required: [job_id, status, mode]
+      properties:
+        job_id: { type: string }
+        status: { enum: [QUEUED] }
+        mode: { enum: [REAL, SYNTHETIC] }
+    JobResponse:
+      type: object
+      additionalProperties: false
+      required: [job_id, status, progress, mode]
+      properties:
+        job_id: { type: string }
+        status: { enum: [QUEUED, RUNNING, COMPLETED, FAILED] }
+        mode: { enum: [REAL, SYNTHETIC] }
+        progress:
+          $ref: '#/components/schemas/JobProgress'
+        error: { oneOf: [{ $ref: '#/components/schemas/ApiError' }, { type: 'null' }] }
+    JobProgress:
+      type: object
+      additionalProperties: false
+      required: [stage, percent]
+      properties:
+        stage: { type: string }
+        percent: { type: number, minimum: 0, maximum: 100 }
+    FindingListResponse:
+      type: object
+      additionalProperties: false
+      required: [items, total, mode]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/Finding' }
+        total: { type: integer, minimum: 0 }
+        mode: { enum: [REAL, SYNTHETIC] }
+    EvidenceCellsResponse:
+      type: object
+      additionalProperties: false
+      required: [mode, anchor, cells]
+      properties:
+        mode: { enum: [REAL, SYNTHETIC] }
+        anchor: { $ref: '#/components/schemas/Anchor' }
+        cells:
+          type: array
+          items: { $ref: '#/components/schemas/EvidenceCell' }
+    EvidenceCell:
+      type: object
+      additionalProperties: false
+      required: [cell, literal]
+      properties:
+        cell: { type: string }
+        literal: { type: string }
+        formula: { type: [string, 'null'] }
+    Anchor:
+      $ref: './schemas/core.schema.json#/$defs/Anchor'
+    CoverageResponse:
+      type: object
+      additionalProperties: false
+      required: [mode, records]
+      properties:
+        mode: { enum: [REAL, SYNTHETIC] }
+        records:
+          type: array
+          items: { $ref: './schemas/core.schema.json#/$defs/CoverageRecord' }
+    ChainageSpineResponse:
+      type: object
+      additionalProperties: false
+      required: [mode, assets, claims]
+      properties:
+        mode: { enum: [REAL, SYNTHETIC] }
+        assets:
+          type: array
+          items: { $ref: './schemas/core.schema.json#/$defs/Asset' }
+        claims:
+          type: array
+          items: { $ref: './schemas/core.schema.json#/$defs/Claim' }
+    UnmappedHeadersResponse:
+      type: object
+      additionalProperties: false
+      required: [mode, items]
+      properties:
+        mode: { enum: [REAL, SYNTHETIC] }
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/UnmappedHeader' }
+    UnmappedHeader:
+      type: object
+      additionalProperties: false
+      required: [doc_id, observed_header, occurrences]
+      properties:
+        doc_id: { type: string }
+        observed_header: { type: string }
+        occurrences: { type: integer, minimum: 1 }
+    HeaderMapRequest:
+      type: object
+      additionalProperties: false
+      required: [observed_header, canonical_field]
+      properties:
+        observed_header: { type: string, minLength: 1 }
+        canonical_field: { type: string, minLength: 1 }
+    HeaderMapResponse:
+      type: object
+      additionalProperties: false
+      required: [observed_header, canonical_field, saved, mode]
+      properties:
+        observed_header: { type: string }
+        canonical_field: { type: string }
+        saved: { const: true }
+        mode: { enum: [REAL, SYNTHETIC] }
+    ReviewResponse:
+      type: object
+      additionalProperties: false
+      required: [review, mode]
+      properties:
+        review: { $ref: '#/components/schemas/Review' }
+        mode: { enum: [REAL, SYNTHETIC] }
+    ScoreboardResponse:
+      type: object
+      additionalProperties: false
+      required: [mode, run_id, accuracy, coverage]
+      properties:
+        mode: { enum: [REAL, SYNTHETIC] }
+        run_id: { type: [string, 'null'] }
+        accuracy:
+          oneOf:
+            - { $ref: '#/components/schemas/AccuracyMetrics' }
+            - { type: 'null' }
+        coverage:
+          type: array
+          items: { $ref: './schemas/core.schema.json#/$defs/CoverageRecord' }
+    AccuracyMetrics:
+      type: object
+      additionalProperties: false
+      required: [sample_size, precision, recall, false_positives, false_negatives]
+      properties:
+        sample_size: { type: integer, minimum: 0 }
+        precision: { type: [number, 'null'], minimum: 0, maximum: 1 }
+        recall: { type: [number, 'null'], minimum: 0, maximum: 1 }
+        false_positives: { type: integer, minimum: 0 }
+        false_negatives: { type: integer, minimum: 0 }
+    RuleListResponse:
+      type: object
+      additionalProperties: false
+      required: [items, mode]
+      properties:
+        items:
+          type: array
+          items: { $ref: './schemas/registry.schema.json#/$defs/RuleCard' }
+        mode: { enum: [REAL, SYNTHETIC] }
+    RuleRestoreResponse:
+      type: object
+      additionalProperties: false
+      required: [rule_id, restored, mode]
+      properties:
+        rule_id: { type: string }
+        restored: { const: true }
+        mode: { enum: [REAL, SYNTHETIC] }
+    ApiError:
+      type: object
+      additionalProperties: false
+      required: [code, message]
+      properties:
+        code: { type: string }
+        message: { type: string }
+        detail: { type: [object, 'null'] }
   responses:
     Error:
       description: Structured API error
       content:
         application/json:
           schema:
-            type: object
-            required: [code, message]
-            properties:
-              code: { type: string }
-              message: { type: string }
-              detail: { type: [object, 'null'] }
+            $ref: '#/components/schemas/ApiError'

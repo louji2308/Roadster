@@ -14,7 +14,10 @@
         "effective_from": { "type": ["string", "null"], "format": "date" },
         "effective_to": { "type": ["string", "null"], "format": "date" },
         "applicability_window_days": { "type": ["integer", "null"], "minimum": 0 },
-        "scope": { "type": "object" }, "parameter": { "type": "string" },
+        "scope": {
+          "type": "object",
+          "additionalProperties": { "type": ["string", "integer", "boolean", "null"] }
+        }, "parameter": { "type": "string" },
         "threshold": { "type": "string", "pattern": "^-?(0|[1-9][0-9]*)(\\.[0-9]+)?$" },
         "unit": { "type": "string" }, "citation": { "type": "string" },
         "page": { "type": ["integer", "null"], "minimum": 1 },
