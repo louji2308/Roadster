@@ -72,14 +72,14 @@ def test_changed_document_during_read_abstains(tmp_path, monkeypatch):
         revision="1",
         sha256=sha256(path.read_bytes()).hexdigest(),
     )
-    real_extract = claim_adapter.extract_pdf
+    real_extract = claim_adapter.extract_pdf_isolated
 
     def changed_during_read(source):
         result = real_extract(source)
         source.write_bytes(b"changed")
         return result
 
-    monkeypatch.setattr(claim_adapter, "extract_pdf", changed_during_read)
+    monkeypatch.setattr(claim_adapter, "extract_pdf_isolated", changed_during_read)
     extractor = PdfClaimExtractor(lambda document: path)
 
     assert list(extractor.extract(doc)) == []

@@ -7,7 +7,7 @@ from pathlib import Path
 from contracts.models import Anchor, Basis, Claim, CoverageRecord, EmptyState, PdfLocation
 from contracts.protocols import DocumentInput
 
-from roadster.extract.pdf import extract_pdf
+from roadster.extract.isolation import extract_pdf_isolated
 from roadster.ingest.inventory import inspect_document
 
 
@@ -24,7 +24,7 @@ class PdfClaimExtractor:
             digest = inspect_document(path).sha256
             if digest.lower() != doc.sha256.lower():
                 raise ValueError("document digest mismatch")
-            result = extract_pdf(path)
+            result = extract_pdf_isolated(path)
             if inspect_document(path).sha256 != digest:
                 raise ValueError("document changed during extraction")
             claims = []
