@@ -2,20 +2,19 @@
 UV ?= uv
 LANE ?=
 BASE ?= origin/main
-PHASE ?= 1
 
 .PHONY: help bootstrap envcheck verify-fast verify-lane verify-phase lint format typecheck \
-        test contract-check confidentiality-check licence-check scope-check demo docker-config clean
+        test contract-check confidentiality-check licence-check scope-check demo docker-config clean dev
 
 help:
-	@grep -E '^[a-z-]+:' Makefile | sed 's/:.*//' | sort | tr '\n' ' '; echo
+	@grep -E '^[a-z-]+:' Makefile | sed 's/:.*//' | sort | tr '\n' ' '; echo \n
 
 bootstrap:
 	$(UV) sync --python 3.12
 	@echo "bootstrap ok - next: make verify-fast"
 
 envcheck:
-	bash tools/envcheck.sh
+	@bash tools/envcheck.sh
 
 lint:
 	$(UV) run ruff check .
@@ -40,14 +39,14 @@ licence-check:
 
 scope-check:
 	@if [ -z "$(LANE)" ]; then echo "usage: make scope-check LANE=L1A"; exit 2; fi
-	$(UV) run python tools/scope_check.py --lane $(LANE) --base $(BASE) --plan orchestration/plans/P$(PHASE).plan.md
+	$(UV) run python tools/scope_check.py --lane $(LANE) --base $(BASE)
 
 verify-fast: lint typecheck test contract-check confidentiality-check licence-check
 
 # Avoid recursive make: $(MAKE) breaks when the make path contains a space.
 verify-lane: verify-fast
 	@if [ -z "$(LANE)" ]; then echo "usage: make verify-lane LANE=L1A"; exit 2; fi
-	$(UV) run python tools/scope_check.py --lane $(LANE) --base $(BASE) --plan orchestration/plans/P$(PHASE).plan.md
+	$(UV) run python tools/scope_check.py --lane $(LANE) --base $(BASE)
 
 verify-phase: verify-fast
 	@echo "phase gate: add phase-specific acceptance commands from the plan"
@@ -56,7 +55,16 @@ demo:
 	$(UV) run roadster demo
 
 docker-config:
-	docker compose -f docker/compose.yaml config >/dev/null && echo "compose ok"
+	@docker compose -f docker/compose.yaml config >/dev/null && echo "compose ok"
 
 clean:
-	rm -rf .pytest_cache .mypy_cache .ruff_cache dist build *.egg-info
+	@rm -rf .pytest_cache .mypy_cache .ruff_cache dist build *.egg-info
+
+dev:
+	@echo "Starting API server and UI dev server..."
+	@uv run roadster serve > /tmp/roadster-api.log 2>&1 &
+	@sleep 3
+	@cd ui && pnpm dev > /tmp/roadster-ui.log 2>&1 &
+	@sleep 5
+	@echo "Servers started. API at http://127.0.0.1:8000, UI at http://localhost:5173"
+	@echo "Run Ctrl-C to stop both; individual servers can be killed separately."
