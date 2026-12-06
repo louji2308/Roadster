@@ -1,0 +1,4 @@
+# pip fallback for environments without uv.
+# The single source of dependency truth is pyproject.toml ([project] + [dependency-groups]).
+# uv users: `uv sync`.
+-e .[dev]
