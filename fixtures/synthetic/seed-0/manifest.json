@@ -100,7 +100,7 @@
       "title": "Cost workbook",
       "path": "workbooks/cost_workbook.xlsx",
       "revision": "R3",
-      "sha256": "302b74dcdaa3d98ac2a59d71363468f9d3eac1de23b4df8f34d9fa3243f4d936",
+      "sha256": "b290bfabdb98f983fff4a838458fe1f1a6f42c9a73699271b7f8a43a2978b89d",
       "pages": null,
       "sheets": 2
     },
@@ -4843,7 +4843,7 @@
       "entity_key": "BR-03",
       "attribute": "carriageway_width",
       "literal": "10.50",
-      "value_decimal": "7.5",
+      "value_decimal": "10.50",
       "unit": "m",
       "chainage_m": null,
       "basis": "DESIGN",
@@ -6536,14 +6536,14 @@
       "confidence": 1.0
     },
     {
-      "id": "anc-8a0afd4543b53357",
+      "id": "anc-2eb6d7ca54c4dd12",
       "doc_id": "BOQ",
       "revision": "R3",
       "entity_type": "BOQ",
       "entity_key": "WMM-01#1",
       "attribute": "boq_width",
-      "literal": "7.20",
-      "value_decimal": "7.20",
+      "literal": "7.50",
+      "value_decimal": "7.50",
       "unit": "m",
       "chainage_m": null,
       "basis": "DESIGN",
@@ -6796,14 +6796,14 @@
       "confidence": 1.0
     },
     {
-      "id": "anc-c8f2388d3b2307f5",
+      "id": "anc-cc49bad4a26a95ad",
       "doc_id": "BOQ",
       "revision": "R3",
       "entity_type": "BOQ",
       "entity_key": "WMM-01#2",
       "attribute": "boq_quantity",
-      "literal": "9000.00",
-      "value_decimal": "9000.00",
+      "literal": "0.00",
+      "value_decimal": "0",
       "unit": "CUM",
       "chainage_m": null,
       "basis": "DESIGN",
@@ -6816,14 +6816,14 @@
       "confidence": 1.0
     },
     {
-      "id": "anc-f5ac69ff3b9f4e77",
+      "id": "anc-80eb7812643ae5ca",
       "doc_id": "BOQ",
       "revision": "R3",
       "entity_type": "BOQ",
       "entity_key": "WMM-01#2",
       "attribute": "boq_amount",
-      "literal": "12780000.00",
-      "value_decimal": "12780000.0000",
+      "literal": "0.00",
+      "value_decimal": "0",
       "unit": "INR",
       "chainage_m": null,
       "basis": "DESIGN",
@@ -6851,46 +6851,6 @@
       "location": {
         "sheet": "Items",
         "cell": "H7"
-      },
-      "extractor": "roadster-synth",
-      "confidence": 1.0
-    },
-    {
-      "id": "anc-25b48f594be6f883",
-      "doc_id": "BOQ",
-      "revision": "R3",
-      "entity_type": "BOQ",
-      "entity_key": "WMM-01#2",
-      "attribute": "boq_length",
-      "literal": "1250.00",
-      "value_decimal": "1250.00",
-      "unit": "m",
-      "chainage_m": null,
-      "basis": "DESIGN",
-      "empty_state": null,
-      "location": {
-        "sheet": "Items",
-        "cell": "E7"
-      },
-      "extractor": "roadster-synth",
-      "confidence": 1.0
-    },
-    {
-      "id": "anc-be0789b1dd96caaa",
-      "doc_id": "BOQ",
-      "revision": "R3",
-      "entity_type": "BOQ",
-      "entity_key": "WMM-01#2",
-      "attribute": "boq_width",
-      "literal": "7.20",
-      "value_decimal": "7.20",
-      "unit": "m",
-      "chainage_m": null,
-      "basis": "DESIGN",
-      "empty_state": null,
-      "location": {
-        "sheet": "Items",
-        "cell": "F7"
       },
       "extractor": "roadster-synth",
       "confidence": 1.0
@@ -6956,14 +6916,14 @@
       "confidence": 1.0
     },
     {
-      "id": "anc-7d5d90e660bdcd51",
+      "id": "anc-1cea6439375b924e",
       "doc_id": "BOQ",
       "revision": "R3",
       "entity_type": "BOQ",
       "entity_key": "SUB-TOTAL",
       "attribute": "boq_amount",
-      "literal": "46057468.75",
-      "value_decimal": "46057468.7500",
+      "literal": "33277468.75",
+      "value_decimal": "33277468.7500",
       "unit": "INR",
       "chainage_m": null,
       "basis": "DESIGN",
@@ -7036,14 +6996,14 @@
       "confidence": 1.0
     },
     {
-      "id": "anc-db225608ae0933de",
+      "id": "anc-ed690c6ba1e7f271",
       "doc_id": "BOQ",
       "revision": "R3",
       "entity_type": "BOQ",
       "entity_key": "CARRIED-FWD",
       "attribute": "boq_amount",
-      "literal": "46057468.75",
-      "value_decimal": "46057468.7500",
+      "literal": "33277468.75",
+      "value_decimal": "33277468.7500",
       "unit": "INR",
       "chainage_m": null,
       "basis": "DESIGN",
@@ -8365,7 +8325,7 @@
       "expected_severity": "MAJOR",
       "must_stay_silent": false,
       "anchor_ids": [
-        "anc-7d5d90e660bdcd51",
+        "anc-1cea6439375b924e",
         "anc-44a77bf50659a79e"
       ],
       "note": "Sub total is hard-coded 100.00 above the sum of its components."
@@ -8457,8 +8417,8 @@
       "expected_severity": null,
       "must_stay_silent": true,
       "anchor_ids": [
-        "anc-7d5d90e660bdcd51",
-        "anc-db225608ae0933de"
+        "anc-1cea6439375b924e",
+        "anc-ed690c6ba1e7f271"
       ],
       "note": "Equal subtotal and carried-forward amounts are not a duplicate item."
     },
@@ -8518,7 +8478,7 @@
     "documents": 11,
     "pages": 15,
     "sheets": 10,
-    "anchors": 329,
+    "anchors": 327,
     "tables": 18,
     "cells": 795,
     "defects": 23,
