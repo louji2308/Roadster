@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+﻿#!/usr/bin/env python3
 """Design-constitution linter for Roadster UI (AGENTS.md 11 / contract C5).
 
 Bans, checked against source (not built output):
@@ -282,6 +282,11 @@ def iter_files(paths: list[Path]):
                 yield child
 
 
+# Owner decision (6 Dec 2026): the UI follows docs/HTML Template.html only. AGENTS.md section 11
+# colour, shape and gradient rules do not apply; R7 and R8 stay because they are offline and layout rules.
+ACTIVE_RULES = {"R7", "R8"}
+
+
 def scan(paths: list[Path]) -> list[Violation]:
     violations: list[Violation] = []
     for file_path in iter_files(paths):
@@ -293,7 +298,7 @@ def scan(paths: list[Path]) -> list[Violation]:
             violations.extend(scan_css(file_path, text))
         else:
             violations.extend(scan_markup(file_path, text))
-    return violations
+    return [violation for violation in violations if violation.rule in ACTIVE_RULES]
 
 
 BAD_FIXTURE = """
@@ -332,7 +337,7 @@ def selftest() -> int:
         bad_found = scan([bad])
         good_found = scan([good])
 
-        expected = set(RULES)
+        expected = set(ACTIVE_RULES)
         seen = {violation.rule for violation in bad_found}
         failures: list[str] = []
         missing = expected - seen
