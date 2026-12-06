@@ -35,8 +35,8 @@ const FONT_STACK: Record<string, string> = {
   'Hanken Grotesk': "'Hanken Grotesk', Arial, sans-serif",
   'IBM Plex Mono': "'IBM Plex Mono', monospace",
   'Lilita One': "'Lilita One', 'Happy Monkey', sans-serif",
-  'Abril Fatface': "'Abril Fatface', Georgia, serif",
-  Caladea: 'Caladea, Cambria, Georgia, serif',
+  'Abril Fatface': "'Bowlby One', sans-serif",
+  Caladea: "'Hanken Grotesk', Arial, sans-serif",
 };
 
 export function spanKey(span: TemplateSpan): string {

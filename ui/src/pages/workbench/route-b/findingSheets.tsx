@@ -54,7 +54,7 @@ export function reviewSpanSheet(sheet: 11 | 12, d: FindingScreenData, ctx: Conte
   copy['62,181'] = { text: f.observation_text, width: 1150 };
   copy['65,257'] = { text: `Family ${f.family}   ·   confidence ${f.confidence.toFixed(2)}`, width: 1150 };
   copy['81,444'] = p.sid;
-  copy['81,472'] = { text: f.rule_id, width: 230 };
+  copy['81,472'] = { text: f.rule_id, width: 230, family: 'IBM Plex Mono', weight: 500 };
   copy['97,522.5'] = sheet === 12 ? reviewLabel(d.status) : severityLabel(f.severity);
 
   copy['350,364'] = p.a0?.doc_id ?? '—';
@@ -94,7 +94,7 @@ export function reviewSpanSheet(sheet: 11 | 12, d: FindingScreenData, ctx: Conte
       continue;
     }
     copy[idKey] = shortId(item.id);
-    copy[labelKey] = item.rule_id;
+    copy[labelKey] = { text: item.rule_id, family: 'IBM Plex Mono', weight: 500 };
   }
   d.queue.slice(1, 3).forEach((item, index) => {
     const top = index === 0 ? 672 : 837;

@@ -47,15 +47,15 @@ export function registerSheet(d: WorkbenchData, page: number): { copy: CopyMap; 
       for (const x of [98, 272, 791, 967, 1127]) copy[`${x},${y}`] = null;
       return;
     }
-    copy[`98,${y}`] = shortId(finding.id);
+    copy[`98,${y}`] = { text: shortId(finding.id), family: 'IBM Plex Mono', weight: 500 };
     copy[`272,${y}`] = { text: finding.observation_text, width: 490 };
     copy[`791,${y}`] = findingChainage(finding, d.claimsById);
-    copy[`967,${y}`] = severityLabel(finding.severity);
+    copy[`967,${y}`] = { text: severityLabel(finding.severity), family: 'IBM Plex Mono', weight: 500 };
     copy[`1127,${y}`] = {
       text: reviewLabel(d.statusById.get(finding.id)),
       width: 120,
-      family: 'Hanken Grotesk',
-      weight: 400,
+      family: 'IBM Plex Mono',
+      weight: 500,
     };
   });
 
