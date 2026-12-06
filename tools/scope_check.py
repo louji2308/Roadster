@@ -18,11 +18,13 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 
-# Paths any worker may touch: tests for own logic, the one-page module doc, and the
-# lockfiles that regenerate from whichever dependency manifest the lane owns.
+# Paths any worker may touch: tests for own logic, the one-page module doc, the phase
+# report (docs/reports/P<N>/), and the lockfiles that regenerate from whichever
+# dependency manifest the lane owns.
 COMMON_PATHS = (
     "tests/**",
     "docs/modules/**",
+    "docs/reports/**",
     "LICENSES.csv",
     "README.md",
     "uv.lock",
