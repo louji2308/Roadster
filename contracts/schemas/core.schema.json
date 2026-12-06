@@ -4,7 +4,8 @@
   "title": "Roadster C1 core data contract",
   "oneOf": [
     { "$ref": "#/$defs/Project" }, { "$ref": "#/$defs/Document" },
-    { "$ref": "#/$defs/Anchor" }, { "$ref": "#/$defs/Claim" },
+    { "$ref": "#/$defs/Anchor" }, { "$ref": "#/$defs/Asset" }, { "$ref": "#/$defs/Claim" },
+    { "$ref": "#/$defs/Candidate" },
     { "$ref": "#/$defs/Finding" }, { "$ref": "#/$defs/Review" },
     { "$ref": "#/$defs/CoverageRecord" }
   ],
@@ -47,6 +48,15 @@
         "revision": { "type": "string" }, "sha256": { "type": "string", "pattern": "^[a-fA-F0-9]{64}$" }
       }
     },
+    "Asset": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "asset_type", "basis"],
+      "properties": {
+        "id": { "type": "string" }, "asset_type": { "type": "string" },
+        "chainage_m": { "oneOf": [{ "$ref": "#/$defs/decimal" }, { "type": "null" }] },
+        "basis": { "enum": ["EXISTING", "DESIGN", "UNKNOWN"] }
+      }
+    },
     "Claim": {
       "type": "object", "additionalProperties": false,
       "required": ["id", "entity_type", "entity_key", "attribute", "literal", "unit", "basis", "anchor", "empty_state"],
@@ -61,7 +71,17 @@
         "derived_from": { "type": "array", "items": { "type": "string" } },
         "empty_state": { "enum": ["NIL", "MISSING", "UNREADABLE", "NOT_SUPPLIED", null] }
       },
-      "oneOf": [{ "required": ["value_decimal"] }, { "required": ["value_text"] }]
+      "anyOf": [
+        { "required": ["value_decimal"], "properties": { "value_decimal": { "$ref": "#/$defs/decimal" } } },
+        { "required": ["value_text"], "properties": { "value_text": { "type": "string" } } },
+        { "required": ["empty_state"], "properties": { "empty_state": { "enum": ["NIL", "MISSING", "UNREADABLE", "NOT_SUPPLIED"] } } }
+      ],
+      "not": {
+        "allOf": [
+          { "properties": { "value_decimal": { "not": { "type": "null" } } } },
+          { "properties": { "value_text": { "not": { "type": "null" } } } }
+        ]
+      }
     },
     "Refutation": {
       "type": "object", "additionalProperties": false,
@@ -70,6 +90,15 @@
         "test": { "enum": ["BASIS", "REVISION", "DEFINITION", "READ", "PROVISION", "SUBTOTAL", "ROUNDING"] },
         "outcome": { "enum": ["CLEARED", "DOWNGRADED", "RECLASSIFIED", "NOT_APPLICABLE"] },
         "note": { "type": "string" }
+      }
+    },
+    "Candidate": {
+      "type": "object", "additionalProperties": false,
+      "required": ["rule_id", "family", "claim_ids", "reason_code", "mode"],
+      "properties": {
+        "rule_id": { "type": "string" }, "family": { "type": "string" },
+        "claim_ids": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+        "reason_code": { "type": "string" }, "mode": { "enum": ["REAL", "SYNTHETIC"] }
       }
     },
     "Finding": {

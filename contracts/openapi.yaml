@@ -183,34 +183,11 @@ paths:
 components:
   schemas:
     Project:
-      type: object
-      required: [id, code, mode]
-      properties:
-        id: { type: string }
-        code: { type: string }
-        mode: { enum: [REAL, SYNTHETIC] }
-        bid_date: { type: [string, 'null'], format: date }
+      $ref: './schemas/core.schema.json#/$defs/Project'
     Finding:
-      type: object
-      description: C1 schema is contracts/schemas/core.schema.json#/$defs/Finding
-      required: [id, rule_id, verdict, severity, evidence_pair, mode]
-      properties:
-        id: { type: string }
-        rule_id: { type: string }
-        verdict: { enum: [CONFLICT, NON_COMPLIANT, LEGITIMATE_DIFFERENCE, INCONCLUSIVE, AUTHORITY_CONFLICT, VERIFIED] }
-        severity: { enum: [CRITICAL, MAJOR, MINOR, ADVISORY] }
-        evidence_pair: { type: array, minItems: 2, maxItems: 2, items: { type: object } }
-        mode: { enum: [REAL, SYNTHETIC] }
+      $ref: './schemas/core.schema.json#/$defs/Finding'
     Review:
-      type: object
-      required: [finding_id, officer, status, ts]
-      properties:
-        finding_id: { type: string }
-        officer: { type: string }
-        status: { enum: [OPEN, CONFIRMED, NOT_USEFUL, RESOLVED, FOLLOW_UP] }
-        reason_code: { type: [string, 'null'] }
-        remarks: { type: [string, 'null'] }
-        ts: { type: string, format: date-time }
+      $ref: './schemas/core.schema.json#/$defs/Review'
   responses:
     Error:
       description: Structured API error

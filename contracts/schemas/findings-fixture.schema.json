@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://roadster.local/contracts/v1/findings-fixture.schema.json",
+  "title": "Synthetic API finding fixtures",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["contract_version", "mode", "findings"],
+  "properties": {
+    "contract_version": { "type": "string" },
+    "mode": { "const": "SYNTHETIC" },
+    "findings": {
+      "type": "array",
+      "minItems": 25,
+      "items": { "$ref": "core.schema.json#/$defs/Finding" }
+    }
+  }
+}

@@ -1,0 +1,275 @@
+"""Pydantic source models for Roadster contracts C1 and registry payloads."""
+
+from __future__ import annotations
+
+from datetime import date, datetime
+from decimal import Decimal
+from enum import StrEnum
+from typing import Literal
+
+from pydantic import AnyUrl, BaseModel, ConfigDict, Field, model_validator
+
+
+class ContractModel(BaseModel):
+    model_config = ConfigDict(extra="forbid", validate_assignment=True)
+
+
+class Verdict(StrEnum):
+    CONFLICT = "CONFLICT"
+    NON_COMPLIANT = "NON_COMPLIANT"
+    LEGITIMATE_DIFFERENCE = "LEGITIMATE_DIFFERENCE"
+    INCONCLUSIVE = "INCONCLUSIVE"
+    AUTHORITY_CONFLICT = "AUTHORITY_CONFLICT"
+    VERIFIED = "VERIFIED"
+
+
+class Severity(StrEnum):
+    CRITICAL = "CRITICAL"
+    MAJOR = "MAJOR"
+    MINOR = "MINOR"
+    ADVISORY = "ADVISORY"
+
+
+class Basis(StrEnum):
+    EXISTING = "EXISTING"
+    DESIGN = "DESIGN"
+    UNKNOWN = "UNKNOWN"
+
+
+class EmptyState(StrEnum):
+    NIL = "NIL"
+    MISSING = "MISSING"
+    UNREADABLE = "UNREADABLE"
+    NOT_SUPPLIED = "NOT_SUPPLIED"
+
+
+class ReviewStatus(StrEnum):
+    OPEN = "OPEN"
+    CONFIRMED = "CONFIRMED"
+    NOT_USEFUL = "NOT_USEFUL"
+    RESOLVED = "RESOLVED"
+    FOLLOW_UP = "FOLLOW_UP"
+
+
+class NotUsefulReason(StrEnum):
+    WRONG_VALUE_READ = "WRONG_VALUE_READ"
+    LEGIT_DIFFERENCE = "LEGIT_DIFFERENCE"
+    WRONG_GOVERNING_SOURCE = "WRONG_GOVERNING_SOURCE"
+    SUPERSEDED_PROVISION = "SUPERSEDED_PROVISION"
+    DUPLICATE = "DUPLICATE"
+    OUT_OF_SCOPE = "OUT_OF_SCOPE"
+    OTHER = "OTHER"
+
+
+class Provenance(StrEnum):
+    A = "A"
+    B = "B"
+    C = "C"
+
+
+class AuthorityLevel(StrEnum):
+    STATUTE = "STATUTE"
+    MORTH_CIRCULAR = "MORTH_CIRCULAR"
+    IRC_CODE = "IRC_CODE"
+    NHAI_CIRCULAR = "NHAI_CIRCULAR"
+    PROJECT_SCHEDULE = "PROJECT_SCHEDULE"
+
+
+class DocType(StrEnum):
+    REPORT = "REPORT"
+    SCHEDULE_A = "SCHEDULE_A"
+    SCHEDULE_B = "SCHEDULE_B"
+    SCHEDULE_C = "SCHEDULE_C"
+    SCHEDULE_D = "SCHEDULE_D"
+    TCS_SCHEDULE = "TCS_SCHEDULE"
+    DRAWING = "DRAWING"
+    CURVE_WORKBOOK = "CURVE_WORKBOOK"
+    COST_WORKBOOK = "COST_WORKBOOK"
+    KMZ = "KMZ"
+    SLIDES = "SLIDES"
+    OTHER = "OTHER"
+
+
+class Mode(StrEnum):
+    REAL = "REAL"
+    SYNTHETIC = "SYNTHETIC"
+
+
+class PdfLocation(ContractModel):
+    page: int = Field(ge=1)
+    bbox: tuple[float, float, float, float]
+
+
+class SheetLocation(ContractModel):
+    sheet: str = Field(min_length=1)
+    cell: str = Field(min_length=1)
+
+
+class Anchor(ContractModel):
+    doc_id: str = Field(min_length=1)
+    revision: str = Field(min_length=1)
+    location: PdfLocation | SheetLocation
+    extractor: str = Field(min_length=1)
+    confidence: float = Field(ge=0, le=1)
+
+
+class Project(ContractModel):
+    id: str
+    code: str = Field(min_length=1)
+    mode: Mode
+    bid_date: date | None = None
+    chainage_limits_m: tuple[Decimal, Decimal] | None = None
+
+
+class Asset(ContractModel):
+    id: str
+    asset_type: str
+    chainage_m: Decimal | None = None
+    basis: Basis = Basis.UNKNOWN
+
+
+class Document(ContractModel):
+    id: str
+    type: DocType
+    revision: str
+    sha256: str = Field(pattern=r"^[a-fA-F0-9]{64}$")
+
+
+class Claim(ContractModel):
+    id: str
+    entity_type: str
+    entity_key: str
+    attribute: str
+    literal: str
+    value_decimal: Decimal | None = None
+    value_text: str | None = None
+    unit: str | None = None
+    chainage_m: Decimal | None = None
+    basis: Basis
+    anchor: Anchor
+    derived_from: list[str] = Field(default_factory=list)
+    empty_state: EmptyState | None = None
+
+    @model_validator(mode="after")
+    def require_value_or_empty_state(self) -> Claim:
+        if self.value_decimal is None and self.value_text is None and self.empty_state is None:
+            raise ValueError("claim requires a value or an explicit empty_state")
+        if self.value_decimal is not None and self.value_text is not None:
+            raise ValueError("claim cannot carry both value_decimal and value_text")
+        return self
+
+
+class Candidate(ContractModel):
+    rule_id: str
+    family: str
+    claim_ids: list[str] = Field(min_length=1)
+    reason_code: str
+    mode: Mode
+
+
+class RefutationTest(StrEnum):
+    BASIS = "BASIS"
+    REVISION = "REVISION"
+    DEFINITION = "DEFINITION"
+    READ = "READ"
+    PROVISION = "PROVISION"
+    SUBTOTAL = "SUBTOTAL"
+    ROUNDING = "ROUNDING"
+
+
+class RefutationOutcome(StrEnum):
+    CLEARED = "CLEARED"
+    DOWNGRADED = "DOWNGRADED"
+    RECLASSIFIED = "RECLASSIFIED"
+    NOT_APPLICABLE = "NOT_APPLICABLE"
+
+
+class Refutation(ContractModel):
+    test: RefutationTest
+    outcome: RefutationOutcome
+    note: str
+
+
+class FindingValue(ContractModel):
+    claim_id: str
+    literal: str
+    normalized_decimal: Decimal | None = None
+    unit: str | None = None
+
+
+class ModelStamp(ContractModel):
+    rule_version: str
+    engine_version: str
+    model_version: str | None = None
+
+
+class Finding(ContractModel):
+    id: str
+    rule_id: str
+    family: str
+    verdict: Verdict
+    severity: Severity
+    confidence: float = Field(ge=0, le=1)
+    evidence_pair: tuple[Anchor, Anchor]
+    values: list[FindingValue] = Field(min_length=2)
+    governing_source: str | None = None
+    provision_ref: str | None = None
+    suggested_action: str
+    refutations: list[Refutation]
+    model_stamp: ModelStamp
+    observation_text: str
+    mode: Mode
+
+
+class Review(ContractModel):
+    finding_id: str
+    officer: str
+    status: ReviewStatus
+    reason_code: NotUsefulReason | None = None
+    remarks: str | None = None
+    ts: datetime
+
+
+class CoverageRecord(ContractModel):
+    rule_id: str
+    eligible: int = Field(ge=0)
+    checked: int = Field(ge=0)
+    unassessed: int = Field(ge=0)
+    reviewed: int = Field(ge=0)
+    unreadable_pages: list[int] = Field(default_factory=list, min_length=0)
+
+
+class Provision(ContractModel):
+    id: str
+    authority: AuthorityLevel
+    edition: str
+    issue_date: date
+    effective_from: date | None = None
+    effective_to: date | None = None
+    applicability_window_days: int | None = Field(default=None, ge=0)
+    scope: dict[str, str | int | bool | None]
+    parameter: str
+    threshold: Decimal
+    unit: str
+    citation: str
+    page: int | None = Field(default=None, ge=1)
+    source_url: AnyUrl | None = None
+    provenance: Provenance
+    tests: list[str] = Field(default_factory=list)
+
+
+class RuleCard(ContractModel):
+    id: str
+    title: str
+    parameter: str
+    provision_ids: list[str] = Field(min_length=1)
+    provenance: Provenance
+    status: Literal["ACTIVE", "ADVISORY_ONLY", "DISABLED"]
+    owner: str | None = None
+
+
+class Template(ContractModel):
+    id: str
+    text: str
+    slots: list[str]
+    descriptive_only: Literal[True] = True

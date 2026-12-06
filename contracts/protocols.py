@@ -1,0 +1,77 @@
+"""C2 structural interfaces shared by Roadster modules."""
+
+from __future__ import annotations
+
+from collections.abc import Iterator
+from datetime import date
+from typing import Protocol
+
+from contracts.models import (
+    Candidate,
+    Claim,
+    CoverageRecord,
+    Finding,
+    Provision,
+)
+
+
+class DocumentInput(Protocol):
+    id: str
+    type: str
+    revision: str
+    sha256: str
+
+
+class RunContext(Protocol):
+    """Read-only data provided to rule engines."""
+
+    claims: tuple[Claim, ...]
+    provisions: tuple[Provision, ...]
+    project_code: str
+    bid_date: date | None
+
+
+class Extractor(Protocol):
+    def extract(self, doc: DocumentInput) -> Iterator[Claim]: ...
+
+    def coverage(self) -> list[CoverageRecord]: ...
+
+
+class Engine(Protocol):
+    def run(self, ctx: RunContext) -> list[Candidate]: ...
+
+
+class Skeptic(Protocol):
+    def challenge(self, candidate: Candidate, ctx: RunContext) -> Finding: ...
+
+
+class Scribe(Protocol):
+    def render(self, finding: Finding) -> str: ...
+
+
+class Resolution(Protocol):
+    winner: Provision | None
+    candidates: tuple[Provision, ...]
+    authority_conflict: bool
+    reasons: tuple[str, ...]
+
+
+class Registry(Protocol):
+    def resolve(self, scope: dict[str, object], on_date: date) -> Resolution: ...
+
+
+def register_extractor(cls: type[Extractor]) -> type[Extractor]:
+    """Decorator target; implementations are discovered by module scanning."""
+    setattr(cls, "__roadster_extractor__", True)
+    return cls
+
+
+def register_engine(engine_id: str, families: tuple[str, ...]):
+    """Decorator target; the engine registry is data-driven and auto-discovered."""
+
+    def decorate(cls: type[Engine]) -> type[Engine]:
+        setattr(cls, "engine_id", engine_id)
+        setattr(cls, "families", families)
+        return cls
+
+    return decorate
