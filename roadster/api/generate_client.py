@@ -1,4 +1,4 @@
-"""Generate ``ui/src/api/types.ts`` from the frozen C3 OpenAPI document.
+﻿"""Generate ``ui/src/api/types.ts`` from the frozen C3 OpenAPI document.
 
 The workbench must not drift from the contract. This generator reads
 ``contracts/openapi.yaml`` plus the referenced JSON Schemas, emits plain TypeScript
@@ -15,6 +15,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from typing import Any
 
 import yaml
 
@@ -44,7 +45,7 @@ class Generator:
             self.defs.update(document.get("$defs", {}))
 
     # -- reference resolution -------------------------------------------
-    def resolve(self, ref: str) -> tuple[str, object]:
+    def resolve(self, ref: str) -> tuple[str, Any]:
         if ref.startswith("#/") and not ref.startswith("#/components/schemas/") and ref.startswith("#/$defs/"):
             name = ref.rsplit("/", 1)[-1]
             return name, self.defs[name]
@@ -58,7 +59,7 @@ class Generator:
             return self.resolve_ref(ref)
         raise ValueError(f"unsupported $ref {ref}")
 
-    def resolve_ref(self, ref: str) -> tuple[str, object]:
+    def resolve_ref(self, ref: str) -> tuple[str, Any]:
         if ref.startswith("#/$defs/"):
             name = ref.rsplit("/", 1)[-1]
             return name, self.defs[name]
@@ -77,7 +78,7 @@ class Generator:
         return filename, document
 
     # -- rendering -------------------------------------------------------
-    def ts_type(self, schema: object) -> str:
+    def ts_type(self, schema: Any) -> str:
         if not isinstance(schema, dict):
             return "unknown"
         if "$ref" in schema:
@@ -136,7 +137,7 @@ class Generator:
         lines.append("}")
         return "\n".join(lines)
 
-    def interface(self, name: str, schema: dict) -> str:
+    def interface(self, name: str, schema: Any) -> str:
         if "$ref" in schema:
             target_name, target = self.resolve_ref(schema["$ref"])
             if target_name == name:
@@ -144,7 +145,7 @@ class Generator:
             return f"export type {name} = {target_name};"
         return self.interface_body(name, schema)
 
-    def interface_body(self, name: str, schema: dict) -> str:
+    def interface_body(self, name: str, schema: Any) -> str:
         properties = schema.get("properties")
         if not properties:
             return f"export type {name} = {self.ts_type(schema)};"
