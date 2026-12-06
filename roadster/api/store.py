@@ -174,9 +174,7 @@ class Store:
     def add_review(self, review: Review) -> Review:
         if review.finding_id not in self.findings:
             raise KeyError(review.finding_id)
-        stored = review.model_copy(
-            update={"ts": review.ts or datetime.now(UTC)}
-        )
+        stored = review.model_copy(update={"ts": review.ts or datetime.now(UTC)})
         self.reviews[stored.finding_id] = stored
         self._save_reviews()
         return stored

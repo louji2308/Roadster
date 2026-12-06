@@ -11,6 +11,7 @@ from typing import Any
 
 from contracts.models import Candidate, Claim, Mode, Provision, RuleCard
 from contracts.protocols import RunContext, register_engine
+
 from roadster.registry.edition import edition_conflicts, find_citations
 from roadster.registry.loader import Binding, LoadedRegistry, load_registry
 from roadster.registry.resolver import Resolution, resolve

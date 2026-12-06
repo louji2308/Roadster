@@ -1,4 +1,4 @@
-﻿"""`roadster` command-line entry point (P0 stub)."""
+"""`roadster` command-line entry point (P0 stub)."""
 
 from __future__ import annotations
 

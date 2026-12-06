@@ -13,6 +13,7 @@ from decimal import Decimal
 from contracts.models import Candidate, Claim, Mode, SheetLocation
 from contracts.protocols import RunContext, register_engine
 from openpyxl.utils.cell import column_index_from_string, coordinate_from_string
+
 from roadster.match.headers import map_headers
 
 ERROR_VALUES = frozenset({"#REF!", "#DIV/0!", "#VALUE!", "#NAME?", "#N/A", "#NUM!", "#NULL!"})

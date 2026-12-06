@@ -374,11 +374,7 @@ def _boq_lines() -> tuple[BoqLine, ...]:
     wmm_amount = wmm_qty * q("1420.00")
     duplicate_amount = rcc_qty * rcc_rate
     component_total = (
-        earthwork_amount
-        + gsb_amount
-        + wmm_amount
-        + rcc_amount_stated
-        + duplicate_amount
+        earthwork_amount + gsb_amount + wmm_amount + rcc_amount_stated + duplicate_amount
     )
     hardcoded_total = component_total + q("100.00")  # D17: 100.00 above the components
     lines = [

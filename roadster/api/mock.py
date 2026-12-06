@@ -84,9 +84,16 @@ DOCUMENTS = [
 ASSETS = [
     Asset(id="SYN-A-001", asset_type="bridge", chainage_m=Decimal("14250.00"), basis=Basis.DESIGN),
     Asset(id="SYN-A-002", asset_type="culvert", chainage_m=Decimal("22180.00"), basis=Basis.DESIGN),
-    Asset(id="SYN-A-003", asset_type="bridge", chainage_m=Decimal("30900.00"), basis=Basis.EXISTING),
+    Asset(
+        id="SYN-A-003", asset_type="bridge", chainage_m=Decimal("30900.00"), basis=Basis.EXISTING
+    ),
     Asset(id="SYN-A-004", asset_type="culvert", chainage_m=Decimal("37240.00"), basis=Basis.DESIGN),
-    Asset(id="SYN-A-005", asset_type="retaining-wall", chainage_m=Decimal("40100.00"), basis=Basis.UNKNOWN),
+    Asset(
+        id="SYN-A-005",
+        asset_type="retaining-wall",
+        chainage_m=Decimal("40100.00"),
+        basis=Basis.UNKNOWN,
+    ),
 ]
 
 RULES = [
@@ -136,9 +143,7 @@ _DEFAULT_TESTS = (
 
 
 def _stamp(rule_version: str) -> ModelStamp:
-    return ModelStamp(
-        rule_version=rule_version, engine_version="mock-api-v1", model_version=None
-    )
+    return ModelStamp(rule_version=rule_version, engine_version="mock-api-v1", model_version=None)
 
 
 def _pdf(page: int, doc: str, revision: str) -> Anchor:
@@ -344,9 +349,7 @@ FINDINGS = [
             "Confirm that the two CBR values refer to different chainage bands before "
             "treating them as a difference."
         ),
-        refutations=_refutations(
-            {RefutationTest.BASIS: RefutationOutcome.RECLASSIFIED}
-        ),
+        refutations=_refutations({RefutationTest.BASIS: RefutationOutcome.RECLASSIFIED}),
         model_stamp=_stamp("rc-02-v1"),
         observation_text=(
             "The curve workbook value is for the improved subgrade; the report value is for "
@@ -392,17 +395,19 @@ FINDINGS = [
             _pdf(88, "SYN-DOC-REPORT", "R0"),
         ),
         values=[
-            FindingValue(claim_id="SYN-C-031", literal="1250000.00", normalized_decimal=None, unit=None),
-            FindingValue(claim_id="SYN-C-032", literal="Not supplied", normalized_decimal=None, unit=None),
+            FindingValue(
+                claim_id="SYN-C-031", literal="1250000.00", normalized_decimal=None, unit=None
+            ),
+            FindingValue(
+                claim_id="SYN-C-032", literal="Not supplied", normalized_decimal=None, unit=None
+            ),
         ],
         governing_source="Contract Clause 1.3 arithmetic",
         provision_ref="Clause 1.3",
         suggested_action=(
             "Obtain a readable copy of the source subtotal page before assessing this item."
         ),
-        refutations=_refutations(
-            {RefutationTest.READ: RefutationOutcome.NOT_APPLICABLE}
-        ),
+        refutations=_refutations({RefutationTest.READ: RefutationOutcome.NOT_APPLICABLE}),
         model_stamp=_stamp("rc-04-v1"),
         observation_text=(
             "The workbook subtotal is 1250000.00; the matching report page was unreadable, "
@@ -710,7 +715,11 @@ COVERAGE = [
 ]
 
 UNMAPPED_HEADERS = [
-    {"doc_id": "SYN-DOC-COST", "observed_header": "Sr. No. Description Amount (Rs.)", "occurrences": 3},
+    {
+        "doc_id": "SYN-DOC-COST",
+        "observed_header": "Sr. No. Description Amount (Rs.)",
+        "occurrences": 3,
+    },
     {"doc_id": "SYN-DOC-CURVE", "observed_header": "Chainage (km) CBR %", "occurrences": 2},
 ]
 

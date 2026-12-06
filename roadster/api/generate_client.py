@@ -1,4 +1,4 @@
-﻿"""Generate ``ui/src/api/types.ts`` from the frozen C3 OpenAPI document.
+"""Generate ``ui/src/api/types.ts`` from the frozen C3 OpenAPI document.
 
 The workbench must not drift from the contract. This generator reads
 ``contracts/openapi.yaml`` plus the referenced JSON Schemas, emits plain TypeScript
@@ -46,7 +46,11 @@ class Generator:
 
     # -- reference resolution -------------------------------------------
     def resolve(self, ref: str) -> tuple[str, Any]:
-        if ref.startswith("#/") and not ref.startswith("#/components/schemas/") and ref.startswith("#/$defs/"):
+        if (
+            ref.startswith("#/")
+            and not ref.startswith("#/components/schemas/")
+            and ref.startswith("#/$defs/")
+        ):
             name = ref.rsplit("/", 1)[-1]
             return name, self.defs[name]
         if ref.startswith("#/components/schemas/"):
@@ -174,9 +178,7 @@ class Generator:
         rendered: set[str] = set(names)
         while True:
             pending = [
-                (name, schema)
-                for name, schema in self.needed.items()
-                if name not in rendered
+                (name, schema) for name, schema in self.needed.items() if name not in rendered
             ]
             if not pending:
                 break

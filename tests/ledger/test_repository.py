@@ -200,16 +200,15 @@ def test_claim_filters_and_bulk_write(repo: Repository) -> None:
 
 def test_other_tables_round_trip(repo: Repository) -> None:
     repo.add_asset(
-        Asset(
-            id="AST-1", asset_type="bridge", chainage_m=Decimal("12340"), basis=Basis.DESIGN
-        )
+        Asset(id="AST-1", asset_type="bridge", chainage_m=Decimal("12340"), basis=Basis.DESIGN)
     )
-    repo.add_document(
-        Document(id="DOC-1", type=DocType.REPORT, revision="R1", sha256=SIXTY_FOUR)
-    )
+    repo.add_document(Document(id="DOC-1", type=DocType.REPORT, revision="R1", sha256=SIXTY_FOUR))
     repo.add_candidate(
         Candidate(
-            rule_id="RC-01", family="THICKNESS_VS_DESIGN", claim_ids=["CLM-1"], reason_code="DIFF",
+            rule_id="RC-01",
+            family="THICKNESS_VS_DESIGN",
+            claim_ids=["CLM-1"],
+            reason_code="DIFF",
             mode=Mode.SYNTHETIC,
         )
     )

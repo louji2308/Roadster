@@ -106,9 +106,7 @@ def test_findings_list_and_filters(client: TestClient) -> None:
     ).json()
     assert {item["verdict"] for item in verified["items"]} == {"VERIFIED"}
 
-    search = client.get(
-        "/api/projects/SYN-PROJECT-01/findings", params={"q": "subgrade"}
-    ).json()
+    search = client.get("/api/projects/SYN-PROJECT-01/findings", params={"q": "subgrade"}).json()
     assert search["total"] >= 1
 
 
@@ -218,9 +216,7 @@ def test_rules_and_restore(client: TestClient) -> None:
 
 
 def test_jobs_stub(client: TestClient) -> None:
-    accepted = client.post(
-        "/api/projects/SYN-PROJECT-01/import", json={"synthetic_seed": 7}
-    )
+    accepted = client.post("/api/projects/SYN-PROJECT-01/import", json={"synthetic_seed": 7})
     assert accepted.status_code == 202
     validate(accepted.json(), component("JobAccepted"))
 
@@ -235,9 +231,7 @@ def test_import_requires_exactly_one_source(client: TestClient) -> None:
 
 
 def test_export_is_marked_for_review(client: TestClient) -> None:
-    response = client.get(
-        "/api/projects/SYN-PROJECT-01/export", params={"kind": "letter"}
-    )
+    response = client.get("/api/projects/SYN-PROJECT-01/export", params={"kind": "letter"})
     assert response.status_code == 200
     # Latin-1 headers cannot carry the em dash; the notice text in the body is exact.
     assert response.headers["x-roadster-review-notice"] == (

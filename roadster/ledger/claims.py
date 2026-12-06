@@ -145,9 +145,7 @@ def claim_id(doc_id: str, revision: str, page: int, table_index: int, row: int, 
     return sha256(key.encode("utf-8")).hexdigest()
 
 
-def _anchor(
-    table: Table, cell: TableCell, context: TableContext
-) -> Anchor:
+def _anchor(table: Table, cell: TableCell, context: TableContext) -> Anchor:
     if table.sheet is not None:
         location: PdfLocation | SheetLocation = SheetLocation(
             sheet=table.sheet, cell=cell_reference(cell.row, cell.column)
@@ -225,9 +223,7 @@ def table_to_claims(
         if all(is_blank(text) for text in cells.values()):
             skipped.append(row_index)
             continue
-        entity_key = (
-            f"{context.doc_id}#p{table.page}#t{table.index}#r{row_index}"
-        )
+        entity_key = f"{context.doc_id}#p{table.page}#t{table.index}#r{row_index}"
         for column, match in sorted(mapping.matches.items()):
             raw = cells.get(column, "")
             cell = TableCell(row=row_index, column=column, text=raw)

@@ -36,7 +36,10 @@ def render_pdf_crop(
                 )
             )
             draw = ImageDraw.Draw(crop)
-            draw.rectangle((padding, padding, crop.width - padding - 1, crop.height - padding - 1), outline="red")
+            draw.rectangle(
+                (padding, padding, crop.width - padding - 1, crop.height - padding - 1),
+                outline="red",
+            )
             output = BytesIO()
             crop.save(output, format="PNG")
             return output.getvalue()
@@ -46,9 +49,7 @@ def render_pdf_crop(
         document.close()
 
 
-def workbook_neighbourhood(
-    path: Path, sheet: str, cell: str, radius: int = 1
-) -> dict[str, Any]:
+def workbook_neighbourhood(path: Path, sheet: str, cell: str, radius: int = 1) -> dict[str, Any]:
     if radius < 0 or radius > 100:
         raise ValueError("invalid radius")
     col, row, end_col, end_row = range_boundaries(cell)

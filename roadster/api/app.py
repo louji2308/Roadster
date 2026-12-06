@@ -181,9 +181,7 @@ def create_app(store: Store | None = None, jobs: JobRegistry | None = None) -> F
         items = repo.list_findings(
             severity=severity, verdict=verdict, rule=rule, status=status, q=q
         )
-        return _json(
-            FindingListResponse(items=items, total=len(items), mode=repo.mode), repo.mode
-        )
+        return _json(FindingListResponse(items=items, total=len(items), mode=repo.mode), repo.mode)
 
     @app.get("/api/findings/{finding_id}")
     def get_finding(finding_id: str) -> JSONResponse:
@@ -278,9 +276,7 @@ def create_app(store: Store | None = None, jobs: JobRegistry | None = None) -> F
     def restore_rule(rule_id: str) -> JSONResponse:
         if repo.restore_rule(rule_id) is None:
             return _error(404, "UNKNOWN_RULE", f"unknown rule {rule_id}")
-        return _json(
-            RuleRestoreResponse(rule_id=rule_id, restored=True, mode=repo.mode), repo.mode
-        )
+        return _json(RuleRestoreResponse(rule_id=rule_id, restored=True, mode=repo.mode), repo.mode)
 
     # -- export ----------------------------------------------------------
     @app.get("/api/projects/{project_id}/export")

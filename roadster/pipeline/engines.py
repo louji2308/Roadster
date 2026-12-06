@@ -96,7 +96,9 @@ def run_engines(
         try:
             produced = list(item.engine.run(ctx))
         except Exception as exc:
-            notes.append(f"engines: {item.name} failed ({type(exc).__name__}); candidates abstained")
+            notes.append(
+                f"engines: {item.name} failed ({type(exc).__name__}); candidates abstained"
+            )
             continue
         candidates.extend(produced)
     return sorted(candidates, key=lambda c: (c.rule_id, tuple(c.claim_ids)))

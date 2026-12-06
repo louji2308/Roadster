@@ -79,10 +79,7 @@ def governing_schedule(
     if issue is None or (issue_left and issue_right and issue_left != issue_right):
         return None
     governors = registry.issue_schedule_map.get(issue, ())
-    hits = {
-        document_types.get(claim.anchor.doc_id)
-        for claim in (left, right)
-    } & set(governors)
+    hits = {document_types.get(claim.anchor.doc_id) for claim in (left, right)} & set(governors)
     if len(hits) != 1:
         return None
     return next(iter(hits))

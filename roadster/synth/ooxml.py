@@ -38,7 +38,9 @@ def _stamp_core(payload: bytes, timestamp: str) -> bytes:
     return text.encode("utf-8")
 
 
-def _info(name: str, date_time: tuple[int, int, int, int, int, int] = FIXED_DATE) -> zipfile.ZipInfo:
+def _info(
+    name: str, date_time: tuple[int, int, int, int, int, int] = FIXED_DATE
+) -> zipfile.ZipInfo:
     info = zipfile.ZipInfo(name, date_time=date_time)
     info.compress_type = zipfile.ZIP_STORED
     info.create_system = 0  # MS-DOS entry attributes: same bytes on every host OS

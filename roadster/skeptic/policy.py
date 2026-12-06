@@ -34,5 +34,7 @@ def load_policy(path: Path = POLICY_PATH) -> SeverityPolicy:
         default_max_without_provenance=Severity(raw["default_max_without_provenance"]),
         critical_provenance=frozenset(Provenance(p) for p in critical.get("provenance", [])),
         critical_min_reads=int(critical.get("independent_agreeing_reads", 2)),
-        families={str(k): Severity(v) for k, v in cast(dict[str, str], raw.get("families", {})).items()},
+        families={
+            str(k): Severity(v) for k, v in cast(dict[str, str], raw.get("families", {})).items()
+        },
     )

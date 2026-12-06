@@ -12,6 +12,7 @@ from decimal import ROUND_HALF_UP, Decimal
 
 from contracts.models import Candidate, Claim, Mode
 from contracts.protocols import RunContext, register_engine
+
 from roadster.engines.chainage_checks import project_limits
 
 FAMILY = "arithmetic"
@@ -98,7 +99,9 @@ def _line_amounts(rows: dict[tuple[str, str], dict[str, Claim]], mode: Mode) -> 
         assert quantity and rate and amount
         expected = q2(quantity.value_decimal * rate.value_decimal)  # type: ignore[operator]
         if expected != q2(amount.value_decimal):  # type: ignore[arg-type]
-            out.append(_candidate(RULE_LINE, [quantity, rate, amount], "AMOUNT != QUANTITY x RATE", mode))
+            out.append(
+                _candidate(RULE_LINE, [quantity, rate, amount], "AMOUNT != QUANTITY x RATE", mode)
+            )
     return out
 
 
@@ -122,10 +125,16 @@ def _subtotals(rows: dict[tuple[str, str], dict[str, Claim]], mode: Mode) -> lis
         if any(a is None or a.value_decimal is None for a in amounts):
             # Abstain: an unreadable component makes the subtotal check unsound.
             continue
-        total = sum((a.value_decimal for a in amounts if a and a.value_decimal is not None), Decimal(0))
+        total = sum(
+            (a.value_decimal for a in amounts if a and a.value_decimal is not None), Decimal(0)
+        )
         if q2(total) != q2(subtotal.value_decimal):
             members = [a for a in amounts if a is not None]
-            out.append(_candidate(RULE_SUBTOTAL, [subtotal, *members], "SUBTOTAL != SUM OF COMPONENTS", mode))
+            out.append(
+                _candidate(
+                    RULE_SUBTOTAL, [subtotal, *members], "SUBTOTAL != SUM OF COMPONENTS", mode
+                )
+            )
     return out
 
 
@@ -158,7 +167,9 @@ def _derived_length(claims: tuple[Claim, ...], mode: Mode) -> list[Candidate]:
             continue
         expected_km = (span.end_m - span.start_m) / Decimal(1000)
         if q2(expected_km) != q2(claim.value_decimal):
-            out.append(_candidate(RULE_DERIVED, [claim, limit_claim], "LENGTH != LIMITS DIFFERENCE", mode))
+            out.append(
+                _candidate(RULE_DERIVED, [claim, limit_claim], "LENGTH != LIMITS DIFFERENCE", mode)
+            )
     return out
 
 
@@ -168,7 +179,12 @@ def _equal_2dp(rows: dict[tuple[str, str], dict[str, Claim]], mode: Mode) -> lis
         row = rows[key]
         left = row.get("curve_length_m")
         right = row.get("design_length_m")
-        if left is None or right is None or left.value_decimal is None or right.value_decimal is None:
+        if (
+            left is None
+            or right is None
+            or left.value_decimal is None
+            or right.value_decimal is None
+        ):
             continue
         if q2(left.value_decimal) != q2(right.value_decimal):
             out.append(_candidate(RULE_EQUAL_2DP, [left, right], "LENGTHS DIFFER AT 2 DP", mode))

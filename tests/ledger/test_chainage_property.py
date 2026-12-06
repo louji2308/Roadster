@@ -43,7 +43,9 @@ def test_km_and_combined_forms_agree(metres: Decimal) -> None:
 
 
 @settings(max_examples=200, deadline=None)
-@given(start=METRES, length=st.decimals(min_value=Decimal("0"), max_value=Decimal("50000"), places=3))
+@given(
+    start=METRES, length=st.decimals(min_value=Decimal("0"), max_value=Decimal("50000"), places=3)
+)
 def test_span_round_trip(start: Decimal, length: Decimal) -> None:
     end = start + length
     span = parse_span(f"{format_chainage(start)} to {format_chainage(end)}")

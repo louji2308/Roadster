@@ -13,6 +13,7 @@ from decimal import Decimal, InvalidOperation
 from hashlib import sha256
 
 from contracts.models import Anchor, Basis, Claim, EmptyState, PdfLocation
+
 from roadster.extract.pdf import Page
 from roadster.ledger.chainage import ParseProblem, read_chainage
 

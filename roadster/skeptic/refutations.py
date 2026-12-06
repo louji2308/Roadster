@@ -120,7 +120,9 @@ def check_subtotal(candidate: Candidate, claims: Sequence[Claim], ctx: SkepticCo
         gap = _quantize(abs(a - b))
         others = [v for c, v in values if c.id not in {first.id, second.id}]
         refuted = any(_quantize(v) == gap for v in others)
-    note = "difference equals another line item (subtotal double count)" if refuted else "no subtotal"
+    note = (
+        "difference equals another line item (subtotal double count)" if refuted else "no subtotal"
+    )
     return Check(RefutationTest.SUBTOTAL, applicable, refuted, True, note)
 
 
@@ -128,7 +130,11 @@ def check_rounding(candidate: Candidate, claims: Sequence[Claim], ctx: SkepticCo
     values = [_quantize(v) for _, v in _values(claims)]
     applicable = len(values) >= 2
     refuted = applicable and max(values) - min(values) <= CENT
-    note = "values agree at 2 dp (Clause 1.3 round-half-up)" if refuted else "values differ beyond rounding"
+    note = (
+        "values agree at 2 dp (Clause 1.3 round-half-up)"
+        if refuted
+        else "values differ beyond rounding"
+    )
     return Check(RefutationTest.ROUNDING, applicable, refuted, True, note)
 
 

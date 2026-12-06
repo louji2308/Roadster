@@ -45,9 +45,7 @@ def _upsert(session: Session, row_cls: Table, values: dict[str, object]) -> None
     """Insert or replace one row by primary key (idempotent re-ingest)."""
 
     statement = sqlite_insert(row_cls).values(**values)
-    updates = {
-        name: getattr(statement.excluded, name) for name in values if name != "id"
-    }
+    updates = {name: getattr(statement.excluded, name) for name in values if name != "id"}
     session.execute(statement.on_conflict_do_update(index_elements=["id"], set_=updates))
 
 
@@ -71,9 +69,7 @@ class LedgerSnapshot:
 
     @property
     def is_empty(self) -> bool:
-        return not any(
-            (self.project, self.assets, self.documents, self.claims, self.findings)
-        )
+        return not any((self.project, self.assets, self.documents, self.claims, self.findings))
 
     def finding(self, finding_id: str) -> Finding | None:
         for item in self.findings:
@@ -433,9 +429,7 @@ class Repository:
         )
 
     def rule_cards(self) -> tuple[RuleCard, ...]:
-        return tuple(
-            RuleCard.model_validate_json(item) for item in self._payloads(db.RuleCardRow)
-        )
+        return tuple(RuleCard.model_validate_json(item) for item in self._payloads(db.RuleCardRow))
 
     def provisions(self) -> tuple[Provision, ...]:
         return tuple(
@@ -443,9 +437,7 @@ class Repository:
         )
 
     def templates(self) -> tuple[Template, ...]:
-        return tuple(
-            Template.model_validate_json(item) for item in self._payloads(db.TemplateRow)
-        )
+        return tuple(Template.model_validate_json(item) for item in self._payloads(db.TemplateRow))
 
     def candidates(self) -> tuple[Candidate, ...]:
         return tuple(

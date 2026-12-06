@@ -74,14 +74,29 @@ def _chainage_pairs(claims: tuple[Claim, ...], mode: Mode) -> list[Candidate]:
             equal = left.chainage_m == right.chainage_m
             if _basis_differs(left, right):
                 if equal:
-                    out.append(_candidate(RULE_BASIS, [left, right], "EXISTING CHAINAGE LOCATED IN DESIGN TABLE", mode))
+                    out.append(
+                        _candidate(
+                            RULE_BASIS,
+                            [left, right],
+                            "EXISTING CHAINAGE LOCATED IN DESIGN TABLE",
+                            mode,
+                        )
+                    )
                 continue
             if equal:
                 continue
             if _integer_digits(left) == _integer_digits(right):
-                out.append(_candidate(RULE_TRANSPOSITION, [left, right], "CHAINAGE DIGITS TRANSPOSED", mode))
+                out.append(
+                    _candidate(
+                        RULE_TRANSPOSITION, [left, right], "CHAINAGE DIGITS TRANSPOSED", mode
+                    )
+                )
             else:
-                out.append(_candidate(RULE_CHAINAGE, [left, right], "CHAINAGE DIFFERS ACROSS DOCUMENTS", mode))
+                out.append(
+                    _candidate(
+                        RULE_CHAINAGE, [left, right], "CHAINAGE DIFFERS ACROSS DOCUMENTS", mode
+                    )
+                )
     return out
 
 
@@ -101,9 +116,17 @@ def _structure_sets(claims: tuple[Claim, ...], mode: Mode) -> list[Candidate]:
         only_a = per_doc[doc_a].keys() - per_doc[doc_b].keys()
         only_b = per_doc[doc_b].keys() - per_doc[doc_a].keys()
         for key in sorted(only_a):
-            out.append(_candidate(RULE_MISSING, [per_doc[doc_a][key]], f"STRUCTURE ABSENT FROM {doc_b}", mode))
+            out.append(
+                _candidate(
+                    RULE_MISSING, [per_doc[doc_a][key]], f"STRUCTURE ABSENT FROM {doc_b}", mode
+                )
+            )
         for key in sorted(only_b):
-            out.append(_candidate(RULE_MISSING, [per_doc[doc_b][key]], f"STRUCTURE ABSENT FROM {doc_a}", mode))
+            out.append(
+                _candidate(
+                    RULE_MISSING, [per_doc[doc_b][key]], f"STRUCTURE ABSENT FROM {doc_a}", mode
+                )
+            )
     return out
 
 
@@ -120,7 +143,11 @@ def _counts(claims: tuple[Claim, ...], mode: Mode) -> list[Candidate]:
     anchor = next(c for c in items if _value(c) == majority)
     for claim in items:
         if _value(claim) != majority:
-            out.append(_candidate(RULE_COUNT, [claim, anchor], "STRUCTURE COUNT DIFFERS FROM MAJORITY", mode))
+            out.append(
+                _candidate(
+                    RULE_COUNT, [claim, anchor], "STRUCTURE COUNT DIFFERS FROM MAJORITY", mode
+                )
+            )
     return out
 
 
@@ -134,8 +161,15 @@ def _editions(claims: tuple[Claim, ...], mode: Mode) -> list[Candidate]:
         match_right = _EDITION.match((right.value_text or "").strip().upper())
         if not match_left or not match_right:
             continue
-        if match_left["standard"] == match_right["standard"] and match_left["year"] != match_right["year"]:
-            out.append(_candidate(RULE_EDITION, [left, right], "SAME STANDARD CITED IN DIFFERENT EDITIONS", mode))
+        if (
+            match_left["standard"] == match_right["standard"]
+            and match_left["year"] != match_right["year"]
+        ):
+            out.append(
+                _candidate(
+                    RULE_EDITION, [left, right], "SAME STANDARD CITED IN DIFFERENT EDITIONS", mode
+                )
+            )
     return out
 
 
@@ -154,7 +188,14 @@ def _attribute_drift(claims: tuple[Claim, ...], mode: Mode) -> list[Candidate]:
             if left.anchor.doc_id == right.anchor.doc_id or _basis_differs(left, right):
                 continue
             if _value(left) != _value(right):
-                out.append(_candidate(RULE_DRIFT, [left, right], f"{key[1].upper()} DIFFERS ACROSS DOCUMENTS", mode))
+                out.append(
+                    _candidate(
+                        RULE_DRIFT,
+                        [left, right],
+                        f"{key[1].upper()} DIFFERS ACROSS DOCUMENTS",
+                        mode,
+                    )
+                )
     return out
 
 

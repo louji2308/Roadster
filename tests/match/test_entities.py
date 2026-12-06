@@ -163,9 +163,7 @@ def test_rule_validation(tmp_path, entry, message: str) -> None:
 def test_duplicate_rule_id_is_rejected(tmp_path) -> None:
     entry = {"id": "x", "asset_type": "bridge", "keywords": ["b"], "tolerance_m": 1}
     path = tmp_path / "rules.yaml"
-    path.write_text(
-        yaml.safe_dump({"version": 0, "rules": [entry, dict(entry)]}), encoding="utf-8"
-    )
+    path.write_text(yaml.safe_dump({"version": 0, "rules": [entry, dict(entry)]}), encoding="utf-8")
     with pytest.raises(RuleError, match="duplicate rule id"):
         load_rules(path)
 

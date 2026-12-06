@@ -50,9 +50,7 @@ COLOR_PROPS = {
     "stroke",
 }
 
-CTA_SELECTOR = re.compile(
-    r"(?:^|[^a-z])(?:a|link|cta|btn|button|action)(?:[^a-z]|$)", re.I
-)
+CTA_SELECTOR = re.compile(r"(?:^|[^a-z])(?:a|link|cta|btn|button|action)(?:[^a-z]|$)", re.I)
 GREEN_ALLOWED_SELECTOR = re.compile(
     r"checkmark|sticker--mint|swatch--mint|verdict-verified"
     r"|badge--verdict-verified",
@@ -150,9 +148,7 @@ def scan_css(path: Path, text: str) -> list[Violation]:
         stripped = line.strip()
 
         for match in re.finditer(r"\b(?:linear|radial|conic)-gradient\s*\(", line):
-            found.append(
-                Violation(str(path), lineno, "R1", f"gradient in {match.group(0)}")
-            )
+            found.append(Violation(str(path), lineno, "R1", f"gradient in {match.group(0)}"))
 
         if re.search(r"\bbox-shadow\s*:", line) or re.search(r"boxShadow\s*:", line):
             found.append(Violation(str(path), lineno, "R2", "box-shadow is banned"))
@@ -202,9 +198,7 @@ def scan_css(path: Path, text: str) -> list[Violation]:
                 )
             )
 
-        prop_match = re.match(
-            r"\s*([a-zA-Z-]+)\s*:\s*([^;]+);?", stripped.split("{", 1)[-1]
-        )
+        prop_match = re.match(r"\s*([a-zA-Z-]+)\s*:\s*([^;]+);?", stripped.split("{", 1)[-1])
         if prop_match:
             prop, value = prop_match.group(1).lower(), prop_match.group(2)
             if prop in COLOR_PROPS:
@@ -214,11 +208,7 @@ def scan_css(path: Path, text: str) -> list[Violation]:
                     and not BLUE_ALLOWED_SELECTOR.search(selector)
                     and CTA_SELECTOR.search(selector)
                 ):
-                    found.append(
-                        Violation(
-                            str(path), lineno, "R4", "Electric Blue on a CTA/link"
-                        )
-                    )
+                    found.append(Violation(str(path), lineno, "R4", "Electric Blue on a CTA/link"))
                 is_mint = "#55db9c" in value.lower() or "var(--sticker-mint)" in value
                 if is_mint and not GREEN_ALLOWED_SELECTOR.search(selector):
                     found.append(
@@ -244,37 +234,23 @@ def scan_markup(path: Path, text: str) -> list[Violation]:
     for index, line in enumerate(text.splitlines()):
         lineno = index + 1
         for match in re.finditer(r"\b(?:linear|radial|conic)-gradient\s*\(", line):
-            found.append(
-                Violation(str(path), lineno, "R1", f"gradient in {match.group(0)}")
-            )
+            found.append(Violation(str(path), lineno, "R1", f"gradient in {match.group(0)}"))
         if re.search(r"\bbox-shadow\s*:|\bboxShadow\s*:", line):
             found.append(Violation(str(path), lineno, "R2", "box-shadow is banned"))
         if re.search(r"\bshadow-(?:sm|md|lg|xl|2xl|inner|\[)", line):
             found.append(Violation(str(path), lineno, "R2", "Tailwind shadow utility"))
         if re.search(r"\brounded(?:-(?:sm|md|lg|xl|none)\b|(?=[\"'\s]))", line):
-            found.append(
-                Violation(str(path), lineno, "R3", "Tailwind radius below 16px")
-            )
+            found.append(Violation(str(path), lineno, "R3", "Tailwind radius below 16px"))
         allowed = BLUE_ALLOWED_SELECTOR.search(line) is not None
-        if not allowed and re.search(
-            r"(?:text|bg|border|fill|stroke)-\[#4da2ff\]", line, re.I
-        ):
+        if not allowed and re.search(r"(?:text|bg|border|fill|stroke)-\[#4da2ff\]", line, re.I):
+            found.append(Violation(str(path), lineno, "R4", "Electric Blue on a control/link"))
+        if not allowed and re.search(r"(?:text|bg|border|fill|stroke)-\[#55db9c\]", line, re.I):
             found.append(
-                Violation(str(path), lineno, "R4", "Electric Blue on a control/link")
-            )
-        if not allowed and re.search(
-            r"(?:text|bg|border|fill|stroke)-\[#55db9c\]", line, re.I
-        ):
-            found.append(
-                Violation(
-                    str(path), lineno, "R5", "Mint as a state colour (checkmark only)"
-                )
+                Violation(str(path), lineno, "R5", "Mint as a state colour (checkmark only)")
             )
         if re.search(r"\bleading-\[0\.(?:8[6-9]|9\d*)\]", line):
             found.append(
-                Violation(
-                    str(path), lineno, "R6", "Tailwind display line-height above 0.85"
-                )
+                Violation(str(path), lineno, "R6", "Tailwind display line-height above 0.85")
             )
         max_w = re.search(r"max-w-\[(\d+)px\]", line)
         if max_w and PAGE_SELECTOR.search(line) and int(max_w.group(1)) < 1280:
@@ -361,9 +337,7 @@ def selftest() -> int:
         failures: list[str] = []
         missing = expected - seen
         if missing:
-            failures.append(
-                f"seeded fixture missed rules: {', '.join(sorted(missing))}"
-            )
+            failures.append(f"seeded fixture missed rules: {', '.join(sorted(missing))}")
         if good_found:
             for violation in good_found:
                 failures.append(f"clean fixture false positive: {violation.render()}")
@@ -374,10 +348,7 @@ def selftest() -> int:
             print(f"  - {failure}")
         return 1
 
-    print(
-        "design_lint selftest: PASS "
-        f"({len(expected)} rules detected, clean fixture silent)"
-    )
+    print(f"design_lint selftest: PASS ({len(expected)} rules detected, clean fixture silent)")
     return 0
 
 

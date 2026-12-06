@@ -13,6 +13,7 @@ from decimal import Decimal
 
 from contracts.models import Basis, Candidate, Claim, Mode, PdfLocation
 from contracts.protocols import RunContext, register_engine
+
 from roadster.ledger.chainage import Span, read_span
 
 FAMILY = "chainage_checks"
@@ -81,8 +82,14 @@ def _spans(claims: tuple[Claim, ...], mode: Mode) -> list[Candidate]:
     for doc_id in sorted(by_doc):
         spans = sorted(by_doc[doc_id], key=lambda pair: pair[0].chainage_m or Decimal(0))
         for start, end in spans:
-            if start.chainage_m is not None and end.chainage_m is not None and end.chainage_m < start.chainage_m:
-                out.append(_candidate(RULE_REVERSED, [start.id, end.id], "INTERVAL END < START", mode))
+            if (
+                start.chainage_m is not None
+                and end.chainage_m is not None
+                and end.chainage_m < start.chainage_m
+            ):
+                out.append(
+                    _candidate(RULE_REVERSED, [start.id, end.id], "INTERVAL END < START", mode)
+                )
         for (_, previous_end), (next_start, _) in itertools.pairwise(spans):
             if previous_end.chainage_m is None or next_start.chainage_m is None:
                 continue
@@ -113,7 +120,9 @@ def _row_order(claims: tuple[Claim, ...], mode: Mode) -> list[Candidate]:
                 continue
             if current.chainage_m < previous.chainage_m:
                 out.append(
-                    _candidate(RULE_ORDER, [previous.id, current.id], "CHAINAGE FALLS DOWN THE TABLE", mode)
+                    _candidate(
+                        RULE_ORDER, [previous.id, current.id], "CHAINAGE FALLS DOWN THE TABLE", mode
+                    )
                 )
     return out
 

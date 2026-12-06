@@ -11,6 +11,7 @@ from collections.abc import Iterable
 from hashlib import sha256
 
 from contracts.models import Anchor, Basis, Claim, PdfLocation, SheetLocation
+
 from roadster.extract.pdf import Page
 
 ENTITY_TYPE = "project_identity"

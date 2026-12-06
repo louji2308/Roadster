@@ -9,10 +9,7 @@ def test_boq_seed_values_and_subtotal(package: PackageResult) -> None:
     anchors = package.manifest["anchors"]
 
     def value(key: str, attribute: str) -> Decimal:
-        anchor = next(
-            a for a in anchors
-            if a["entity_key"] == key and a["attribute"] == attribute
-        )
+        anchor = next(a for a in anchors if a["entity_key"] == key and a["attribute"] == attribute)
         return Decimal(str(anchor["value_decimal"]))
 
     assert value("WMM-01#1", "boq_width") == Decimal("7.50")
@@ -26,7 +23,8 @@ def test_boq_seed_values_and_subtotal(package: PackageResult) -> None:
 
 def test_report_bridge_carriageway_anchor_matches_literal(package: PackageResult) -> None:
     anchor = next(
-        a for a in package.manifest["anchors"]
+        a
+        for a in package.manifest["anchors"]
         if a["entity_key"] == "BR-03"
         and a["attribute"] == "carriageway_width"
         and a["literal"] == "10.50"

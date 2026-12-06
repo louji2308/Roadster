@@ -7,6 +7,7 @@ from decimal import Decimal
 from hashlib import sha256
 
 from contracts.models import Anchor, Basis, Claim, SheetLocation
+
 from roadster.extract.workbook import WorkbookCell
 
 ENTITY_TYPE = "workbook_cell"

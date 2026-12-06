@@ -209,9 +209,7 @@ def match_entities(
             Assignment(row_key=row.key, asset_id=asset_id, rule_id=rule.id, delta_m=delta)
         )
 
-    unmatched_assets = tuple(
-        sorted(asset.id for asset in assets if asset.id not in taken)
-    )
+    unmatched_assets = tuple(sorted(asset.id for asset in assets if asset.id not in taken))
     return MatchReport(
         assignments=tuple(assignments),
         unmatched_rows=tuple(unmatched),

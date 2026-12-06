@@ -86,7 +86,9 @@ def owned_patterns(plan_path: Path, lane: str) -> tuple[list[str], list[str]]:
     if len(cells) < 5:
         raise SystemExit(f"ERROR: malformed plan row for {lane}")
     owns = cells[4]
-    patterns = [expanded for raw in re.findall(r"`([^`]+)`", owns) for expanded in expand_braces(raw)]
+    patterns = [
+        expanded for raw in re.findall(r"`([^`]+)`", owns) for expanded in expand_braces(raw)
+    ]
     if not patterns:
         raise SystemExit(f"ERROR: no backticked paths in owns column for {lane}")
 

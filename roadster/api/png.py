@@ -35,7 +35,11 @@ def _rows(width: int, height: int) -> list[bytearray]:
                 colour = BAND
             elif 40 <= y < 96 and 24 <= x < width - 24:
                 colour = HIGHLIGHT
-            elif y in (28, height - 2) or x in (0, width - 1) or (40 <= y < 96 and (x == 24 or x == width - 25)):
+            elif (
+                y in (28, height - 2)
+                or x in (0, width - 1)
+                or (40 <= y < 96 and (x == 24 or x == width - 25))
+            ):
                 colour = INK
             elif 108 <= y < 150 and 24 <= x < width - 24 and (x // 12) % 2 == 0:
                 colour = MUTED

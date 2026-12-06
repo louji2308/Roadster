@@ -12,6 +12,7 @@ from collections.abc import Iterable
 from hashlib import sha256
 
 from contracts.models import Anchor, Basis, Claim, EmptyState, PdfLocation, SheetLocation
+
 from roadster.extract.kmz import Placemark
 from roadster.extract.pdf import Cell, Table
 from roadster.ledger.chainage import ParseProblem, read_chainage

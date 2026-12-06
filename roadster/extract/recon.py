@@ -7,7 +7,9 @@ from openpyxl import load_workbook
 
 
 def inspect_structure(path: Path) -> dict[str, int]:
-    counts = dict.fromkeys(("pdf_pages", "text_pages", "ruled_tables", "sheets", "formulas", "errors"), 0)
+    counts = dict.fromkeys(
+        ("pdf_pages", "text_pages", "ruled_tables", "sheets", "formulas", "errors"), 0
+    )
     if path.suffix.lower() == ".pdf":
         with pdfplumber.open(path) as pdf:
             for page in pdf.pages:

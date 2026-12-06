@@ -9,7 +9,17 @@ from roadster.extract.isolation import recon_document_isolated
 
 def inventory(paths: list[Path]) -> dict[str, int]:
     counts = dict.fromkeys(
-        ("files", "pdf_pages", "text_pages", "ruled_tables", "sheets", "formulas", "errors", "unreadable"), 0
+        (
+            "files",
+            "pdf_pages",
+            "text_pages",
+            "ruled_tables",
+            "sheets",
+            "formulas",
+            "errors",
+            "unreadable",
+        ),
+        0,
     )
     for path in paths:
         counts["files"] += 1

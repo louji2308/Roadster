@@ -43,8 +43,10 @@ def _provision_for(candidate: Candidate, ctx: SkepticContext) -> Provision | Non
     for provision in ctx.provisions:
         if provision.parameter == candidate.family and (
             ctx.bid_date is None
-            or ((provision.effective_from is None or provision.effective_from <= ctx.bid_date)
-            and (provision.effective_to is None or provision.effective_to >= ctx.bid_date))
+            or (
+                (provision.effective_from is None or provision.effective_from <= ctx.bid_date)
+                and (provision.effective_to is None or provision.effective_to >= ctx.bid_date)
+            )
         ):
             return provision
     return None
@@ -110,9 +112,7 @@ def challenge(
         governing_source=provision.citation if provision else None,
         provision_ref=provision.id if provision else None,
         suggested_action=SUGGESTED_ACTION[verdict],
-        refutations=[
-            Refutation(test=c.test, outcome=c.outcome, note=c.note) for c in checks
-        ],
+        refutations=[Refutation(test=c.test, outcome=c.outcome, note=c.note) for c in checks],
         model_stamp=ModelStamp(
             rule_version=f"policy-v{policy.version}",
             engine_version=ENGINE_VERSION,

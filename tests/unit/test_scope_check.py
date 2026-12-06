@@ -20,7 +20,9 @@ def test_lane_ownership_is_parsed_from_the_plan() -> None:
 
 
 def test_out_of_lane_path_is_rejected() -> None:
-    assert scope_check.main(["--lane", "L0A", "--plan", str(PLAN), "--paths", "ui/src/main.tsx"]) == 1
+    assert (
+        scope_check.main(["--lane", "L0A", "--plan", str(PLAN), "--paths", "ui/src/main.tsx"]) == 1
+    )
 
 
 def test_lane_owned_and_common_paths_pass() -> None:
@@ -34,7 +36,10 @@ def test_excluded_path_is_rejected() -> None:
 
 def test_l0a_scaffold_is_allowed() -> None:
     # P0 plan L0A MUST names the FastAPI/CLI hello; `owns` omits these files (ASK sent to O).
-    assert scope_check.main(["--lane", "L0A", "--plan", str(PLAN), "--paths", "roadster/api/app.py"]) == 0
+    assert (
+        scope_check.main(["--lane", "L0A", "--plan", str(PLAN), "--paths", "roadster/api/app.py"])
+        == 0
+    )
 
 
 def test_unknown_lane_errors() -> None:
