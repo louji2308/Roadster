@@ -1,11 +1,11 @@
-# Roadster — local-only developer entry points. Python 3.12 via uv unless noted.
+﻿# Roadster â€” local-only developer entry points. Python 3.12 via uv unless noted.
 UV ?= uv
 LANE ?=
 BASE ?= origin/main
 PHASE ?= 1
 
 .PHONY: help bootstrap envcheck verify-fast verify-lane verify-phase lint format typecheck \
-        test contract-check confidentiality-check licence-check scope-check demo docker-config clean
+        test contract-check confidentiality-check licence-check scope-check demo docker-config clean dev
 
 help:
 	@grep -E '^[a-z-]+:' Makefile | sed 's/:.*//' | sort | tr '\n' ' '; echo
@@ -60,3 +60,12 @@ docker-config:
 
 clean:
 	rm -rf .pytest_cache .mypy_cache .ruff_cache dist build *.egg-info
+
+dev:
+	@echo "Starting API server and UI dev server..."
+	@uv run roadster serve > /tmp/roadster-api.log 2>&1 &
+	@sleep 3
+	@cd ui && pnpm dev > /tmp/roadster-ui.log 2>&1 &
+	@sleep 5
+	@echo "Servers started. API at http://127.0.0.1:8000, UI at http://localhost:5173"
+	@echo "Run Ctrl-C to stop both; individual servers can be killed separately."
