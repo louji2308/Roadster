@@ -10,7 +10,7 @@ const apiBase = `http://127.0.0.1:${apiPort}`;
 
 export default defineConfig({
   testDir: '.',
-  testMatch: ['smoke.spec.ts', 'workbench-core.spec.ts', 'product-pages.spec.ts', 'accuracy.spec.ts', 'route-b.spec.ts', 'route-c.spec.ts', 'route-d.spec.ts', 'route-e.spec.ts'],
+  testMatch: ['route-a.spec.ts', 'route-b.spec.ts', 'route-c.spec.ts', 'route-d.spec.ts', 'route-e.spec.ts'],
   workers: 1,
   use: { baseURL: 'http://127.0.0.1:5173', headless: true },
   webServer: [
