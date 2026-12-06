@@ -207,6 +207,23 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/ScoreboardResponse' }
+  /api/assurance/detail:
+    get:
+      operationId: getAssuranceDetail
+      description: Full recorded assurance run with the server-computed accuracy_state. Same run_id as /api/assurance/scoreboard. Added in contract 1.0.0 as an additive path (owner-assigned, 7 Dec 2026).
+      parameters:
+        - { name: run_id, in: query, required: false, schema: { type: string } }
+      responses:
+        '200':
+          description: The recorded run detail and its accuracy state
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AssuranceDetail' }
+        '409':
+          description: run_id does not match the recorded run
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
   /api/rules:
     get:
       operationId: listRules
@@ -414,6 +431,21 @@ components:
         coverage:
           type: array
           items: { $ref: './schemas/core.schema.json#/$defs/CoverageRecord' }
+    AssuranceDetail:
+      type: object
+      description: The recorded assurance run plus accuracy_state. Extra run keys (overall, families, misses, hard_negatives, inputs) are part of the run file and are allowed.
+      required: [mode, run_id, accuracy_state]
+      additionalProperties: true
+      properties:
+        mode: { type: string, enum: [REAL, SYNTHETIC] }
+        run_id: { type: [string, 'null'] }
+        accuracy_state: { type: string, enum: [SCORED, UNSCORED, STALE, UNDEFINED, INVALID_ARTIFACT] }
+        status: { type: string }
+        accuracy: { type: ['object', 'null'], additionalProperties: true }
+        coverage: { type: array, items: { type: object, additionalProperties: true } }
+        families: { type: array, items: { type: object, additionalProperties: true } }
+        misses: { type: array, items: { type: object, additionalProperties: true } }
+        hard_negatives: { type: ['object', 'null'], additionalProperties: true }
     AccuracyMetrics:
       type: object
       additionalProperties: false
