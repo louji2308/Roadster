@@ -169,8 +169,8 @@ def scan_css(path: Path, text: str) -> list[Violation]:
             )
 
         page_max = re.search(r"max-width\s*:\s*(\d+(?:\.\d+)?)px", line)
-        too_narrow = page_max and float(page_max.group(1)) < 1280
-        if too_narrow and PAGE_SELECTOR.search(selector):
+        on_page = PAGE_SELECTOR.search(selector)
+        if page_max and on_page and float(page_max.group(1)) < 1280:
             found.append(
                 Violation(
                     str(path),
