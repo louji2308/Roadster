@@ -1,0 +1,96 @@
+# Canonical field vocabulary v0 — owned by P1/L1B (plan: header canonical field list).
+# Observed spreadsheet/PDF headers map onto these names; unknown headers stay unmapped
+# and are reported as UnmappedHeader rather than guessed into a field.
+version: 0
+fields:
+  - name: serial_no
+    kind: text
+    synonyms: ["sl no", "s no", "sr no", "serial no", "serial number", "sl", "no", "item no"]
+  - name: item_code
+    kind: text
+    synonyms: ["item code", "code", "boq item", "boq item code", "schedule item", "item ref"]
+  - name: description
+    kind: text
+    synonyms:
+      ["description", "item description", "particulars", "desc", "name of work", "name of item",
+       "description of item", "description of work"]
+  - name: specification
+    kind: text
+    synonyms: ["specification", "spec", "as per morth", "as per irc", "reference", "ref no",
+               "morth spec", "irc spec"]
+  - name: quantity
+    kind: decimal
+    synonyms: ["quantity", "qty", "total quantity", "quantity as per boq", "boq qty", "quantities"]
+  - name: unit
+    kind: unit
+    synonyms: ["unit", "units", "uom", "unit of measurement", "measurement unit"]
+  - name: rate
+    kind: decimal
+    synonyms: ["rate", "unit rate", "rates", "rate per unit", "boq rate", "quoted rate"]
+  - name: amount
+    kind: decimal
+    synonyms:
+      ["amount", "total amount", "value", "total value", "estimated cost", "cost", "total cost"]
+  - name: chainage
+    kind: chainage
+    synonyms: ["chainage", "ch", "chg", "location", "stretch", "chainage location", "at chainage"]
+  - name: chainage_from
+    kind: chainage
+    synonyms: ["chainage from", "ch from", "from chainage", "start chainage", "from km", "from"]
+  - name: chainage_to
+    kind: chainage
+    synonyms: ["chainage to", "ch to", "to chainage", "end chainage", "to km", "to"]
+  - name: length_m
+    kind: decimal
+    synonyms: ["length", "len", "length in m", "length m", "stretch length"]
+  - name: width_m
+    kind: decimal
+    synonyms: ["width", "width m", "breadth"]
+  - name: carriageway_width_m
+    kind: decimal
+    synonyms: ["carriageway width", "cw width", "carriageway", "cw"]
+  - name: lane_width_m
+    kind: decimal
+    synonyms: ["lane width", "traffic lane width", "width of lane"]
+  - name: shoulder_width_m
+    kind: decimal
+    synonyms: ["shoulder width", "earthen shoulder", "paved shoulder", "shoulder"]
+  - name: thickness_mm
+    kind: decimal
+    synonyms: ["thickness", "thk", "thickness mm", "depth", "layer thickness", "compact thickness"]
+  - name: side
+    kind: enum
+    synonyms: ["side", "lhs rhs", "left right", "side l r", "carriageway side"]
+  - name: structure_type
+    kind: enum
+    synonyms: ["structure", "type of structure", "structure type", "bridge type", "culvert type"]
+  - name: span_m
+    kind: decimal
+    synonyms: ["span", "span length", "effective span", "total span"]
+  - name: soil_type
+    kind: text
+    synonyms: ["soil type", "soil classification", "strata", "subgrade soil", "soil"]
+  - name: grade
+    kind: text
+    synonyms: ["grade", "concrete grade", "m grade", "bitumen grade", "vg grade"]
+  - name: compaction_pct
+    kind: decimal
+    synonyms: ["compaction", "compaction %", "degree of compaction", "compaction percent"]
+  - name: cbr_pct
+    kind: decimal
+    synonyms: ["cbr", "cbr %", "cbr value", "soaked cbr"]
+  - name: camber_pct
+    kind: decimal
+    synonyms: ["camber", "cross fall", "cross slope", "superelevation"]
+  - name: item_type
+    kind: enum
+    synonyms: ["item type", "work type", "category", "type of work", "activity"]
+  - name: basis
+    kind: enum
+    synonyms: ["basis", "existing or design", "existing design", "proposal basis"]
+  - name: remarks
+    kind: text
+    synonyms: ["remarks", "remark", "comments", "comment", "note", "notes", "observation"]
+  - name: date
+    kind: text
+    synonyms: ["date", "dated", "month", "period", "as on"]

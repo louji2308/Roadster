@@ -1,0 +1,30 @@
+# Entity matching rules v0 — P1/L1B. Data, not code: a new asset type is a new row here.
+# ``tolerance_m`` is the reading tolerance between a table row's chainage and an asset's
+# chainage, in metres. It is never a scaled-drawing measurement (AGENTS §2.3).
+version: 0
+rules:
+  - id: bridge
+    asset_type: bridge
+    tolerance_m: 25
+    keywords:
+      ["bridge", "minor bridge", "major bridge", "rob", "rub", "flyover", "pup",
+       "pedestrian underpass", "vehicular underpass"]
+  - id: culvert
+    asset_type: culvert
+    tolerance_m: 25
+    keywords:
+      ["culvert", "box culvert", "pipe culvert", "slab culvert", "hpc", "vpc", "cause way"]
+  - id: pavement-layer
+    asset_type: pavement_layer
+    tolerance_m: 500
+    keywords:
+      ["granular sub base", "gsb", "wet mix macadam", "wmm", "dense bituminous macadam",
+       "dbm", "bituminous concrete", "asphalt concrete", "pavement layer"]
+  - id: retaining-structure
+    asset_type: retaining_wall
+    tolerance_m: 50
+    keywords: ["retaining wall", "re wall", "retaining structure", "toe wall"]
+  - id: drain
+    asset_type: drain
+    tolerance_m: 100
+    keywords: ["drain", "side drain", "kerb drain", "lined drain", "catch drain"]
