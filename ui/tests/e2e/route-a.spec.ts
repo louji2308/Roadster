@@ -40,7 +40,7 @@ test('landing shows an API error panel when meta cannot be read', async ({ page 
   await expect(page.getByRole('main').getByText('MODE UNAVAILABLE').first()).toBeVisible();
 });
 
-test('intake walks identify, package, review and reaches the processed run', async ({ page }) => {
+test('intake walks identify, package and review; a new workspace is reported as not read', async ({ page }) => {
   const failures = trackApi(page);
   await page.goto('/intake');
   await expect(page.getByRole('region', { name: 'New workspace · Identify' })).toBeVisible();
@@ -58,9 +58,9 @@ test('intake walks identify, package, review and reaches the processed run', asy
   await page.getByLabel('I understand observations are for officer review.').check();
   await start.click();
 
-  await expect(page.getByRole('region', { name: 'Processing DPR' })).toBeVisible();
-  await expect(page.getByRole('link', { name: /View completed run/ })).toBeVisible({ timeout: 90_000 });
-  await expect(page.getByText('Extraction is complete. Findings are ready for officer review.')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Run paused' })).toBeVisible();
+  await expect(page.getByText(/does not read packages into a new workspace yet/)).toBeVisible();
+  await expect(page.getByRole('link', { name: /View completed run/ })).toHaveCount(0);
   expect(failures).toEqual([]);
 });
 

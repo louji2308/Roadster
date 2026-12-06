@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { getUnmappedHeaders } from '../../api/client';
+import { NOT_RUN_COPY } from '../../api/workspace';
 import type { UnmappedHeader } from '../../api/types';
 import { Button, Card, StampBand, StatePanel } from '../../components/kit';
 import { useProjectResource } from '../coverage/useProjectResource';
@@ -25,6 +26,13 @@ export function UnmappedPage() {
     return (
       <main className="page unmapped-page">
         <StatePanel kind="error" title="Headers unavailable" text={resource.message} actionLabel="Try again" onAction={retry} />
+      </main>
+    );
+  }
+  if (resource.state === 'not-run') {
+    return (
+      <main className="page unmapped-page">
+        <StatePanel kind="empty" title="Not run" text={NOT_RUN_COPY} />
       </main>
     );
   }

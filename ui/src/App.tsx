@@ -4,6 +4,7 @@ import { getMeta, listFindings, listProjects } from './api/client';
 import type { ReactNode } from 'react';
 import { EMPTY_TEMPLATE_DATA, TemplateDataContext, type TemplateData } from './design/templateData';
 import type { ApiMeta } from './api/types';
+import { pickWorkspace } from './api/workspace';
 import { PillNav } from './components/kit';
 import { Kit } from './pages/Kit';
 import { LandingPage } from './pages/landing/LandingPage';
@@ -49,10 +50,13 @@ export function TemplateDataProvider({ children }: { children: ReactNode }) {
     (async () => {
       try {
         const projects = await listProjects();
-        const project = projects.items[0];
+        const project = pickWorkspace(projects.items);
         if (!project) return;
-        const findings = await listFindings(project.id);
-        if (active) setData({ projectCode: project.code, firstFindingId: findings.items[0]?.id ?? null });
+        const firstFindingId = await listFindings(project.id).then(
+          (findings) => findings.items[0]?.id ?? null,
+          () => null,
+        );
+        if (active) setData({ projectCode: project.code, firstFindingId });
       } catch {
         if (active) setData(EMPTY_TEMPLATE_DATA);
       }

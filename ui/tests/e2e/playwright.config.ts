@@ -12,7 +12,7 @@ const uiBase = `http://127.0.0.1:${uiPort}`;
 
 export default defineConfig({
   testDir: '.',
-  testMatch: ['route-a.spec.ts', 'route-b.spec.ts', 'route-c.spec.ts', 'route-d.spec.ts', 'route-e.spec.ts', 'route-f.spec.ts'],
+  testMatch: ['route-a.spec.ts', 'route-b.spec.ts', 'route-c.spec.ts', 'route-d.spec.ts', 'route-e.spec.ts', 'route-f.spec.ts', 'route-g.spec.ts'],
   workers: 1,
   use: { baseURL: uiBase, headless: true },
   webServer: [

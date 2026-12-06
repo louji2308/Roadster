@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { exportUrl, getMeta, listFindings, listProjects } from '../../api/client';
+import { isNotRunMessage, NOT_RUN_COPY, pickWorkspace } from '../../api/workspace';
 import type { Anchor, Finding, Project } from '../../api/types';
 import { StatePanel, Watermark } from '../../components/kit';
 import type { DataMode } from '../../design/tokens';
@@ -20,6 +21,7 @@ interface ExportData {
 type LoadState =
   | { status: 'loading' }
   | { status: 'error'; message: string }
+  | { status: 'not-run' }
   | { status: 'ready'; data: ExportData };
 
 const LAYOUTS: Record<ExportScreen, LayoutScreen> = {
@@ -46,7 +48,7 @@ function useExportData(reloadKey: number): LoadState {
       try {
         const meta = await getMeta();
         const projects = await listProjects();
-        const project = projects.items[0] ?? null;
+        const project = pickWorkspace(projects.items);
         if (!project) {
           if (active) setState({ status: 'ready', data: { project: null, findings: [], total: 0, mode: meta.mode } });
           return;
@@ -60,10 +62,8 @@ function useExportData(reloadKey: number): LoadState {
         }
       } catch (error) {
         if (active) {
-          setState({
-            status: 'error',
-            message: error instanceof Error ? error.message : 'Unable to reach the server.',
-          });
+          const message = error instanceof Error ? error.message : 'Unable to reach the server.';
+          setState(isNotRunMessage(message) ? { status: 'not-run' } : { status: 'error', message });
         }
       }
     })();
@@ -245,6 +245,14 @@ function ExportsScreen({ screen }: { screen: ExportScreen }) {
     return (
       <div className="exports-page">
         <StatePanel kind="loading" title="Loading the export preview" text="Reading the confirmed observations from the server." />
+      </div>
+    );
+  }
+
+  if (state.status === 'not-run') {
+    return (
+      <div className="exports-page">
+        <StatePanel kind="empty" title="Not run" text={NOT_RUN_COPY} />
       </div>
     );
   }

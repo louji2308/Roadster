@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 import { listProjects } from '../../api/client';
+import { isNotRunMessage, pickWorkspace } from '../../api/workspace';
 
 export type ResourceState<T> =
   | { state: 'loading' }
   | { state: 'error'; message: string }
+  | { state: 'not-run' }
   | { state: 'empty' }
   | { state: 'ready'; data: T };
 
@@ -18,7 +20,7 @@ export function useProjectResource<T>(
     setResource({ state: 'loading' });
     listProjects()
       .then(async (projects) => {
-        const project = projects.items[0];
+        const project = pickWorkspace(projects.items);
         if (!project) return { state: 'empty' as const };
         const data = await fetcher(project.id);
         return { state: 'ready' as const, data };
@@ -27,7 +29,9 @@ export function useProjectResource<T>(
         if (active) setResource(next);
       })
       .catch((err: unknown) => {
-        if (active) setResource({ state: 'error', message: err instanceof Error ? err.message : 'Request failed' });
+        if (!active) return;
+        const message = err instanceof Error ? err.message : 'Request failed';
+        setResource(isNotRunMessage(message) ? { state: 'not-run' } : { state: 'error', message });
       });
     return () => {
       active = false;

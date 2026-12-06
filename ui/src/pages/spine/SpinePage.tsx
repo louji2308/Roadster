@@ -1,5 +1,6 @@
 import { Link, useSearchParams } from 'react-router-dom';
 import { getChainageSpine } from '../../api/client';
+import { NOT_RUN_COPY } from '../../api/workspace';
 import type { Asset, ChainageSpineResponse, Claim } from '../../api/types';
 import { StampBand, StatePanel, Watermark } from '../../components/kit';
 import { useProjectResource } from '../coverage/useProjectResource';
@@ -28,6 +29,7 @@ export function SpinePage() {
       {resource.state === 'error' && (
         <StatePanel kind="error" title="Chainage spine could not load" text={resource.message} actionLabel="Retry" onAction={retry} />
       )}
+      {resource.state === 'not-run' && <StatePanel kind="empty" title="Not run" text={NOT_RUN_COPY} />}
       {resource.state === 'empty' && (
         <StatePanel kind="empty" title="No chainage spine yet" text="Import a package to place claims along the chainage." />
       )}

@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { createProject, importProject, runProject } from '../../api/client';
 import type { JobResponse, Project } from '../../api/types';
+import { rememberWorkspace } from '../../api/workspace';
 import { StatePanel } from '../../components/kit';
+import { TemplateDataContext, type TemplateData } from '../../design/templateData';
 import { modeLabel, watermarkMode } from '../landing/template/chrome';
 import { messageOf, useServerMeta } from '../landing/template/serverState';
 import { AddPackageScreen, IdentifyScreen, ReviewScreen } from './IntakeEntryScreens';
@@ -53,6 +55,9 @@ export function IntakePage() {
     ? 'Chainage must read like 0+000 – 5+000.'
     : null;
 
+  // Template sample copy on these screens shows this workspace's code, or an em dash before one exists.
+  const templateData: TemplateData = { projectCode: project?.code ?? null, firstFindingId: null };
+
   async function createWorkspace() {
     if (meta.status !== 'ready' || !chainage.ok || draft.code.trim() === '') return;
     setBusy(true);
@@ -60,6 +65,7 @@ export function IntakePage() {
     try {
       const created = await createProject(buildProject(draft, meta.value.mode, chainage.limits));
       if (!alive.current) return;
+      rememberWorkspace(created.id);
       setProject(created);
       goTo('package');
     } catch (caught) {
@@ -99,77 +105,79 @@ export function IntakePage() {
   const needsWorkspace = (step === 'package' || step === 'review') && project === null;
 
   return (
-    <div className="tpl-stage">
-      {meta.status === 'error' && (
-        <div className="page band--white">
-          <StatePanel kind="error" title="API unreachable" text={meta.message} />
-        </div>
-      )}
-      {needsWorkspace ? (
-        <div className="page band--white">
-          <StatePanel
-            kind="empty"
-            title="No workspace yet"
-            text="Identify the project before adding the package."
-            actionLabel="Start at Identify"
-            onAction={() => goTo('identify')}
+    <TemplateDataContext.Provider value={templateData}>
+      <div className="tpl-stage">
+        {meta.status === 'error' && (
+          <div className="page band--white">
+            <StatePanel kind="error" title="API unreachable" text={meta.message} />
+          </div>
+        )}
+        {needsWorkspace ? (
+          <div className="page band--white">
+            <StatePanel
+              kind="empty"
+              title="No workspace yet"
+              text="Identify the project before adding the package."
+              actionLabel="Start at Identify"
+              onAction={() => goTo('identify')}
+            />
+          </div>
+        ) : step === 'identify' ? (
+          <IdentifyScreen
+            mode={mode}
+            watermark={watermark}
+            draft={draft}
+            onDraft={patch}
+            busy={busy}
+            error={error}
+            chainageError={chainageError}
+            canContinue={meta.status === 'ready' && draft.code.trim() !== '' && chainage.ok && !busy}
+            onContinue={createWorkspace}
           />
-        </div>
-      ) : step === 'identify' ? (
-        <IdentifyScreen
-          mode={mode}
-          watermark={watermark}
-          draft={draft}
-          onDraft={patch}
-          busy={busy}
-          error={error}
-          chainageError={chainageError}
-          canContinue={meta.status === 'ready' && draft.code.trim() !== '' && chainage.ok && !busy}
-          onContinue={createWorkspace}
-        />
-      ) : step === 'package' ? (
-        <AddPackageScreen
-          mode={mode}
-          watermark={watermark}
-          draft={draft}
-          onDraft={patch}
-          busy={busy}
-          error={error}
-          onContinue={() => goTo('review')}
-          onBack={() => goTo('identify')}
-        />
-      ) : step === 'review' ? (
-        <ReviewScreen
-          mode={mode}
-          watermark={watermark}
-          draft={draft}
-          onDraft={patch}
-          busy={busy}
-          error={error}
-          onStart={startReading}
-          onBack={() => goTo('package')}
-        />
-      ) : step === 'processing' ? (
-        <ProcessingScreen
-          mode={mode}
-          watermark={watermark}
-          draft={draft}
-          project={project}
-          job={job}
-          error={error}
-        />
-      ) : (
-        <RunPausedScreen
-          mode={mode}
-          watermark={watermark}
-          draft={draft}
-          project={project}
-          job={job}
-          error={error}
-          busy={busy}
-          onResume={startReading}
-        />
-      )}
-    </div>
+        ) : step === 'package' ? (
+          <AddPackageScreen
+            mode={mode}
+            watermark={watermark}
+            draft={draft}
+            onDraft={patch}
+            busy={busy}
+            error={error}
+            onContinue={() => goTo('review')}
+            onBack={() => goTo('identify')}
+          />
+        ) : step === 'review' ? (
+          <ReviewScreen
+            mode={mode}
+            watermark={watermark}
+            draft={draft}
+            onDraft={patch}
+            busy={busy}
+            error={error}
+            onStart={startReading}
+            onBack={() => goTo('package')}
+          />
+        ) : step === 'processing' ? (
+          <ProcessingScreen
+            mode={mode}
+            watermark={watermark}
+            draft={draft}
+            project={project}
+            job={job}
+            error={error}
+          />
+        ) : (
+          <RunPausedScreen
+            mode={mode}
+            watermark={watermark}
+            draft={draft}
+            project={project}
+            job={job}
+            error={error}
+            busy={busy}
+            onResume={startReading}
+          />
+        )}
+      </div>
+    </TemplateDataContext.Provider>
   );
 }

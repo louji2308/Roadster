@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import os
+from pathlib import Path
 from typing import Literal
 
 from contracts.models import (
@@ -47,7 +48,16 @@ from roadster.assure.scoreboard import contract_view
 from roadster.assure.state import SCORED
 
 MODE_ENV = "ROADSTER_MODE"
-REVIEW_NOTICE = "MACHINE-GENERATED — FOR OFFICER REVIEW"
+REVIEW_NOTICE = "MACHINE-GENERATED \u2014 FOR OFFICER REVIEW"
+DEMO_PROJECT_ID = mock.PROJECT.id
+NOT_RUN_MESSAGE = "no processed run exists for this workspace yet; nothing is shown for it"
+IMPORT_NOT_IMPLEMENTED = (
+    "the API does not read packages into a new workspace yet; nothing was imported "
+    "and no findings were produced"
+)
+RUN_NOT_IMPLEMENTED = (
+    "the API does not run the pipeline for a new workspace yet; no findings were produced"
+)
 
 
 def current_mode() -> str:
@@ -156,16 +166,30 @@ def create_app(store: Store | None = None, jobs: JobRegistry | None = None) -> F
         repo.projects.append(project)
         return _json(project, repo.mode, status_code=201)
 
+    def not_run(project_id: str) -> JSONResponse | None:
+        """Only the seeded demo workspace has a recorded run; any other workspace shows nothing."""
+        if project_id == DEMO_PROJECT_ID:
+            return None
+        return _error(409, "NOT_RUN", NOT_RUN_MESSAGE)
+
     @app.post("/api/projects/{project_id}/import", status_code=202)
     def import_project(project_id: str, request: ImportRequest) -> JSONResponse:
         require_project(project_id)
+        if request.local_path is not None and not Path(request.local_path).is_dir():
+            return _error(422, "PATH_NOT_FOUND", "local_path is not an existing folder")
         job = registry.accept("import", repo.mode)
+        if project_id != DEMO_PROJECT_ID:
+            registry.fail(
+                job.job_id, ApiError(code="IMPORT_NOT_IMPLEMENTED", message=IMPORT_NOT_IMPLEMENTED)
+            )
         return _json(job, repo.mode, status_code=202)
 
     @app.post("/api/projects/{project_id}/run", status_code=202)
     def run_project(project_id: str) -> JSONResponse:
         require_project(project_id)
         job = registry.accept("run", repo.mode)
+        if project_id != DEMO_PROJECT_ID:
+            registry.fail(job.job_id, ApiError(code="RUN_NOT_IMPLEMENTED", message=RUN_NOT_IMPLEMENTED))
         return _json(job, repo.mode, status_code=202)
 
     @app.get("/api/jobs/{job_id}")
@@ -186,6 +210,8 @@ def create_app(store: Store | None = None, jobs: JobRegistry | None = None) -> F
         q: str | None = None,
     ) -> JSONResponse:
         require_project(project_id)
+        if (blocked := not_run(project_id)) is not None:
+            return blocked
         items = repo.list_findings(
             severity=severity, verdict=verdict, rule=rule, status=status, q=q
         )
@@ -246,11 +272,15 @@ def create_app(store: Store | None = None, jobs: JobRegistry | None = None) -> F
     @app.get("/api/projects/{project_id}/coverage")
     def get_coverage(project_id: str) -> JSONResponse:
         require_project(project_id)
+        if (blocked := not_run(project_id)) is not None:
+            return blocked
         return _json(CoverageResponse(mode=repo.mode, records=repo.coverage), repo.mode)
 
     @app.get("/api/projects/{project_id}/chainage-spine")
     def get_chainage_spine(project_id: str) -> JSONResponse:
         require_project(project_id)
+        if (blocked := not_run(project_id)) is not None:
+            return blocked
         return _json(
             ChainageSpineResponse(mode=repo.mode, assets=repo.assets, claims=repo.claims),
             repo.mode,
@@ -259,12 +289,16 @@ def create_app(store: Store | None = None, jobs: JobRegistry | None = None) -> F
     @app.get("/api/projects/{project_id}/unmapped-headers")
     def get_unmapped_headers(project_id: str) -> JSONResponse:
         require_project(project_id)
+        if (blocked := not_run(project_id)) is not None:
+            return blocked
         items = [UnmappedHeader.model_validate(item) for item in repo.unmapped_headers]
         return _json(UnmappedHeadersResponse(mode=repo.mode, items=items), repo.mode)
 
     @app.post("/api/projects/{project_id}/unmapped-headers/map")
     def map_unmapped_header(project_id: str, request: HeaderMapRequest) -> JSONResponse:
         require_project(project_id)
+        if (blocked := not_run(project_id)) is not None:
+            return blocked
         repo.map_header(request.observed_header, request.canonical_field)
         return _json(
             HeaderMapResponse(
@@ -301,6 +335,8 @@ def create_app(store: Store | None = None, jobs: JobRegistry | None = None) -> F
         project_id: str, kind: Literal["letter", "workbook"] = Query(...)
     ) -> Response:
         project = require_project(project_id)
+        if (blocked := not_run(project_id)) is not None:
+            return blocked
         body = (
             f"{REVIEW_NOTICE}\n"
             f"SYNTHETIC export placeholder ({kind}) for {project.code}\n"
