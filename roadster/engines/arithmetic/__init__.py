@@ -92,6 +92,9 @@ def _line_amounts(rows: dict[tuple[str, str], dict[str, Claim]], mode: Mode) -> 
     out: list[Candidate] = []
     for key in sorted(rows):
         row = rows[key]
+        code = row.get("boq_item_code")
+        if code is not None and code.value_text in _TOTAL_CODES:
+            continue
         needed = [row.get("boq_quantity"), row.get("boq_rate"), row.get("boq_amount")]
         if any(claim is None or claim.value_decimal is None for claim in needed):
             continue
@@ -100,7 +103,7 @@ def _line_amounts(rows: dict[tuple[str, str], dict[str, Claim]], mode: Mode) -> 
         expected = q2(quantity.value_decimal * rate.value_decimal)  # type: ignore[operator]
         if expected != q2(amount.value_decimal):  # type: ignore[arg-type]
             out.append(
-                _candidate(RULE_LINE, [quantity, rate, amount], "AMOUNT != QUANTITY x RATE", mode)
+                _candidate(RULE_LINE, [amount, quantity, rate], "AMOUNT != QUANTITY x RATE", mode)
             )
     return out
 

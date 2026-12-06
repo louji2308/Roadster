@@ -56,6 +56,22 @@ def _show(claim: Claim) -> str:
     return f"{claim.literal} {claim.unit}" if claim.unit else claim.literal
 
 
+def _reading(claim: Claim) -> tuple[object, str]:
+    value: object = claim.chainage_m if claim.chainage_m is not None else claim.value_decimal
+    if value is None:
+        value = " ".join((claim.value_text or claim.literal).split()).lower()
+    return value, claim.unit or ""
+
+
+def _first_difference(group: list[Claim]) -> tuple[Claim, Claim] | None:
+    """The first two claims whose readings differ; None when every reading is identical."""
+    for index, first in enumerate(group):
+        for second in group[index + 1 :]:
+            if _reading(first) != _reading(second):
+                return first, second
+    return None
+
+
 def challenge(
     candidate: Candidate,
     index: Mapping[str, Claim],
@@ -71,10 +87,12 @@ def challenge(
                 if derived_id in index:
                     resolved.setdefault(derived_id, index[derived_id])
     group = list(resolved.values())
-    if not group:
+    if len(group) < 2:
+        # One reading cannot be compared with anything, and a Finding needs two anchors.
         return None
-    pair = group[:2] if len(group) >= 2 else group * 2
-    complete = not missing and len(group) >= 2
+    difference = _first_difference(group)
+    pair = difference if difference is not None else (group[0], group[1])
+    complete = not missing and difference is not None
 
     checks = run_checks(candidate, group, ctx)
     verdict = assign_verdict(candidate, checks, complete=complete)

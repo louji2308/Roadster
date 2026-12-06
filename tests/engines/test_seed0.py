@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+from contracts.models import Verdict
 from roadster.engines.arithmetic import engine as arithmetic
 from roadster.engines.boq import engine as boq
 from roadster.engines.chainage_checks import engine as chainage_checks
 from roadster.engines.consistency import engine as consistency
 from roadster.engines.precedence import engine as precedence
+from roadster.ml.calibrate import Calibrator
+from roadster.skeptic import run as skeptic_run
 
 from tests.engines.conftest import SeedContext, rule_counts
 
@@ -99,3 +102,19 @@ def test_every_candidate_is_synthetic_and_has_claims(seed0: SeedContext) -> None
     for candidate in _all(seed0):
         assert candidate.claim_ids
         assert candidate.mode.value == "SYNTHETIC"
+
+
+def _reading(value) -> tuple[object, str | None]:  # type: ignore[no-untyped-def]
+    key = value.normalized_decimal if value.normalized_decimal is not None else value.literal
+    return (key if not isinstance(key, str) else key.strip().lower(), value.unit)
+
+
+def test_no_finding_pairs_a_claim_with_itself_or_a_conflict_with_identical_readings(
+    seed0: SeedContext,
+) -> None:
+    findings = skeptic_run(_all(seed0), seed0.claims, calibrator=Calibrator())
+    assert findings
+    for finding in findings:
+        assert len({value.claim_id for value in finding.values}) == 2, finding.rule_id
+        if finding.verdict is Verdict.CONFLICT:
+            assert len({_reading(value) for value in finding.values}) == 2, finding.rule_id

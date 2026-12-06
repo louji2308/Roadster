@@ -185,6 +185,7 @@ def build_scoreboard(
         out_rows.append(
             {
                 **row,
+                "mapped": len(raw),
                 "raised": k,
                 "unanchored": len(raw) - k,
                 "detected": detected,
@@ -220,6 +221,7 @@ def build_scoreboard(
         "raised": total_raised,
         "mapped_raised": mapped_raised,
         "anchored_raised": anchored_total,
+        "duplicate_anchored": anchored_total - detected_total,
         "precision": _rate(anchored_total, mapped_raised),
         "recall": _rate(detected_total, expected_total),
         "unmatched_raised": false_positives,
