@@ -1,0 +1,45 @@
+"""Read workbook cells without evaluating formulas or running macros."""
+
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+from openpyxl import load_workbook
+
+
+@dataclass(frozen=True)
+class WorkbookCell:
+    sheet: str
+    cell: str
+    value: Any
+    formula: str | None
+    cached_value: Any
+    is_error: bool
+
+
+def extract_workbook(path: Path) -> tuple[WorkbookCell, ...]:
+    formulas = load_workbook(path, data_only=False, read_only=True, keep_links=False)
+    cached = load_workbook(path, data_only=True, read_only=True, keep_links=False)
+    try:
+        results = []
+        for sheet in formulas:
+            cache_sheet = cached[sheet.title]
+            for row in sheet.iter_rows():
+                for cell in row:
+                    if cell.value is None:
+                        continue
+                    formula = cell.value if cell.data_type == "f" else None
+                    results.append(
+                        WorkbookCell(
+                            sheet=sheet.title,
+                            cell=cell.coordinate,
+                            value=None if formula else cell.value,
+                            formula=formula,
+                            cached_value=cache_sheet[cell.coordinate].value if formula else None,
+                            is_error=cell.data_type == "e",
+                        )
+                    )
+        return tuple(results)
+    finally:
+        formulas.close()
+        cached.close()
