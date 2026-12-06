@@ -13,6 +13,7 @@ pnpm install
 pnpm build        # tsc --noEmit && vite build
 pnpm typecheck
 pnpm lint:design  # python ../tools/design_lint.py .
+pnpm test:design  # black-box tests for tools/design_lint.py
 pnpm screenshot   # writes screenshots/kit.png locally (gitignored, needs Chrome)
 ```
 
