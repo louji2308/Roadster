@@ -133,7 +133,7 @@ def create_app(store: Store | None = None, jobs: JobRegistry | None = None) -> F
     # -- meta and projects ----------------------------------------------
     @app.get("/api/meta")
     def get_meta() -> JSONResponse:
-        mode = Mode(current_mode())
+        mode = repo.mode if repo.pipeline_findings else Mode(current_mode())
         payload = {"contract_version": CONTRACTS_VERSION, "mode": mode.value}
         return _json(payload, mode)
 

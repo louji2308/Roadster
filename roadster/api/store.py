@@ -14,6 +14,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from contracts.models import (
+    Finding,
     Mode,
     Review,
     ReviewStatus,
@@ -26,6 +27,7 @@ from roadster.api import mock
 REVIEW_FILE = "reviews.json"
 HEADER_MAP_FILE = "header-map.json"
 RULE_STATE_FILE = "rule-state.json"
+FINDINGS_FILE = REPO_ROOT / "artifacts" / "e2e" / "findings.json"
 
 
 def default_data_dir() -> Path:
@@ -71,7 +73,15 @@ class Store:
         self.coverage = list(mock.COVERAGE)
         self.rules = list(mock.RULES)
         self.unmapped_headers = [dict(item) for item in mock.UNMAPPED_HEADERS]
-        self.findings = {finding.id: finding for finding in mock.FINDINGS}
+        self.pipeline_findings = FINDINGS_FILE.is_file()
+        if self.pipeline_findings:
+            payload = json.loads(FINDINGS_FILE.read_text(encoding="utf-8-sig"))
+            findings = [Finding.model_validate(item) for item in payload["findings"]]
+            if any(finding.mode != Mode.SYNTHETIC for finding in findings):
+                raise ValueError("Pipeline findings must be synthetic")
+        else:
+            findings = mock.FINDINGS
+        self.findings = {finding.id: finding for finding in findings}
         self.reviews: dict[str, Review] = {}
         self._header_map: dict[str, str] = {}
         self._rule_state: dict[str, str] = {}
