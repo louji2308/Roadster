@@ -174,6 +174,8 @@ def create_app(store: Store | None = None, jobs: JobRegistry | None = None) -> F
 
     @app.post("/api/projects/{project_id}/import", status_code=202)
     def import_project(project_id: str, request: ImportRequest) -> JSONResponse:
+        if is_deployed():
+            return _error(403, "DEPLOY_READ_ONLY", "uploads and imports are disabled in the deployed demo")
         require_project(project_id)
         if request.local_path is not None and not Path(request.local_path).is_dir():
             return _error(422, "PATH_NOT_FOUND", "local_path is not an existing folder")

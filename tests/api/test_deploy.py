@@ -126,6 +126,18 @@ def test_deployed_meta_is_synthetic(monkeypatch, tmp_path) -> None:
     assert default_data_dir() == state
 
 
+def test_deployed_import_is_refused_before_any_path_check(monkeypatch, tmp_path) -> None:
+    monkeypatch.setenv("ROADSTER_DEPLOY", "1")
+    monkeypatch.setenv("ROADSTER_DATA_DIR", str(tmp_path / "state"))
+    client = TestClient(create_app())
+    response = client.post(
+        "/api/projects/SYN-PROJECT-01/import",
+        json={"local_path": str(tmp_path / "does-not-exist")},
+    )
+    assert response.status_code == 403
+    assert response.json()["code"] == "DEPLOY_READ_ONLY"
+
+
 def test_deployed_default_state_is_temp_dir(monkeypatch) -> None:
     monkeypatch.setenv("ROADSTER_DEPLOY", "1")
     monkeypatch.delenv("ROADSTER_DATA_DIR", raising=False)
