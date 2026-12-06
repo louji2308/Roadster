@@ -219,7 +219,7 @@ chan_cmd() {
   fi
   [[ "$action" == post && $# -eq 4 ]] || fail 'Usage: chan post <TO> <TYPE> "message"'
   target="$2"; kind="$3"; message="$4"
-  case "$kind" in ASK|ANSWER|BLOCKED|CONTRACT-REQ|CONFLICT|FYI|READY|BOUNCE|VERIFIED|MAIN-ADVANCED|PHASE-START|CLAIMS-CLOSED|PHASE-CLOSED|HUMAN-ASK|LANE-DONE|DECISION) ;; *) fail 'Invalid channel type';; esac
+  case "$kind" in ASK|ANSWER|BLOCKED|CONTRACT-REQ|CONFLICT|FYI|READY|BOUNCE|VERIFIED|MAIN-ADVANCED|PHASE-START|CLAIMS-CLOSED|PHASE-CLOSED|HUMAN-ASK|LANE-DONE|DECISION|REPORT-DRAFT|REPORT-APPROVED) ;; *) fail 'Invalid channel type';; esac
   [[ "$message" != *$'\n'* ]] || fail 'Channel message must be one line'
   stamp="$(ist_stamp)"
   sync_comms
