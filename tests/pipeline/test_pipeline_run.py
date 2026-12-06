@@ -28,9 +28,13 @@ def test_first_run_ingests_and_extracts_seed_zero(
     assert first.counts["documents"] == 11
     assert first.counts["documents_read"] + first.counts["documents_abstained"] == 11
     assert first.counts["claims"] > 0
-    assert first.counts["candidates"] > 0
+    assert first.counts["candidates"] >= 15
     assert first.counts["findings"] >= 0
     assert not any("failed" in note for note in first.notes)
+    candidates = json.loads((first.findings_path.parent / "candidates.json").read_text())
+    assert {"chainage_checks", "arithmetic", "consistency"} <= {
+        candidate["family"] for candidate in candidates
+    }
     assert first.steps == {
         "ingest": "ran",
         "extract": "ran",
@@ -74,6 +78,27 @@ def test_claims_are_written_under_the_out_directory_only(
     assert not (SEED_0 / "run.json").exists()
 
 
+def test_claims_include_source_anchored_engine_shapes(
+    first_and_second: tuple[RunResult, RunResult, Path],
+) -> None:
+    _, _, out = first_and_second
+    claims = json.loads((out / "claims.json").read_text(encoding="utf-8"))["claims"]
+    attributes = {claim["attribute"] for claim in claims}
+    assert {
+        "chainage",
+        "chainage_limits",
+        "tcs_from",
+        "tcs_to",
+        "project_length_km",
+        "span_arrangement",
+        "carriageway_width",
+        "boq_item_code",
+        "boq_amount",
+    } <= attributes
+    assert len({claim["id"] for claim in claims}) == len(claims)
+    assert all(claim["anchor"]["doc_id"] for claim in claims)
+
+
 def test_missing_package_is_an_error(tmp_path: Path) -> None:
     with pytest.raises(FileNotFoundError):
         run_pipeline(seed=99, package=tmp_path, out=tmp_path / "out")
@@ -84,6 +109,7 @@ def test_engine_candidates_flow_into_findings_file(
 ) -> None:
     class _Engine:
         def run(self, ctx: RunContext) -> list[Candidate]:
+            assert ctx.document_types["SCH_B"] == "SCHEDULE_B"
             return [
                 Candidate(
                     rule_id="TEST-R1",

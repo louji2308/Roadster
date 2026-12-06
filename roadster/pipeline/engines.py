@@ -27,6 +27,7 @@ class RunContext:
     provisions: tuple[Provision, ...] = ()
     project_code: str = ""
     bid_date: date | None = None
+    document_types: dict[str, str] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
