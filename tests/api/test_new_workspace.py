@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 from pathlib import Path
 
 import pytest
@@ -30,7 +31,12 @@ def client(tmp_path: Path) -> TestClient:
 
 
 def _wait(client: TestClient, job_id: str) -> dict:
-    return client.get(f"/api/jobs/{job_id}").json()
+    deadline = time.monotonic() + 60
+    while True:
+        job = client.get(f"/api/jobs/{job_id}").json()
+        if job["status"] in ("COMPLETED", "FAILED") or time.monotonic() > deadline:
+            return job
+        time.sleep(0.05)
 
 
 def test_new_workspace_is_listed_beside_the_demo(client: TestClient) -> None:
@@ -85,16 +91,18 @@ def test_import_rejects_a_missing_local_folder(client: TestClient, tmp_path: Pat
     assert response.json()["code"] == "PATH_NOT_FOUND"
 
 
-def test_import_of_an_existing_folder_fails_honestly(client: TestClient, tmp_path: Path) -> None:
+def test_import_of_an_empty_folder_fails_honestly(client: TestClient, tmp_path: Path) -> None:
     client.post("/api/projects", json=NEW_PROJECT)
+    empty = tmp_path / "empty"
+    empty.mkdir()
     response = client.post(
         f"/api/projects/{NEW_PROJECT['id']}/import",
-        json={"local_path": str(tmp_path)},
+        json={"local_path": str(empty)},
     )
     assert response.status_code == 202
     job = _wait(client, response.json()["job_id"])
     assert job["status"] == "FAILED"
-    assert job["error"]["code"] == "IMPORT_NOT_IMPLEMENTED"
+    assert job["error"]["code"] == "PACKAGE_EMPTY"
 
 
 def test_import_of_a_synthetic_seed_fails_for_a_new_workspace(client: TestClient) -> None:
@@ -106,13 +114,13 @@ def test_import_of_a_synthetic_seed_fails_for_a_new_workspace(client: TestClient
     assert _wait(client, response.json()["job_id"])["status"] == "FAILED"
 
 
-def test_run_of_a_new_workspace_fails_honestly(client: TestClient) -> None:
+def test_run_of_a_new_workspace_without_a_package_fails_honestly(client: TestClient) -> None:
     client.post("/api/projects", json=NEW_PROJECT)
     response = client.post(f"/api/projects/{NEW_PROJECT['id']}/run")
     assert response.status_code == 202
     job = _wait(client, response.json()["job_id"])
     assert job["status"] == "FAILED"
-    assert job["error"]["code"] == "RUN_NOT_IMPLEMENTED"
+    assert job["error"]["code"] == "NO_PACKAGE"
 
 
 def test_demo_run_is_not_marked_failed(client: TestClient) -> None:

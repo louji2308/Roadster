@@ -10,7 +10,9 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from fastapi import APIRouter, HTTPException, Response
+from fastapi import APIRouter, HTTPException, Request, Response
+from roadster.api import mock
+from roadster.api.gate import blocked
 from roadster.assure.paths import guard_path
 from roadster.assure.runner import DEFAULT_FINDINGS, DEFAULT_MANIFEST, DEFAULT_OUT, SCOREBOARD_FILE
 from roadster.assure.state import INVALID_ARTIFACT, UNSCORED, accuracy_state
@@ -53,9 +55,23 @@ def read_detail() -> dict[str, Any]:
 
 
 @router.get("/api/assurance/detail")
-def get_scoreboard_detail(response: Response, run_id: str | None = None) -> dict[str, Any]:
+def get_scoreboard_detail(
+    request: Request,
+    response: Response,
+    run_id: str | None = None,
+    project_id: str | None = None,
+) -> Any:
     response.headers["X-Roadster-Mode"] = "SYNTHETIC"
-    detail = read_detail()
+    if project_id is not None and project_id != mock.PROJECT.id:
+        repo = request.app.state.store
+        if repo.project(project_id) is None:
+            raise HTTPException(status_code=404, detail=f"unknown project {project_id}")
+        refused = blocked(repo, request.app.state.jobs, project_id)
+        if refused is not None:
+            return refused
+        detail = repo.workspace_view(project_id).assurance
+    else:
+        detail = read_detail()
     if run_id is not None and detail.get("run_id") != run_id:
         raise HTTPException(status_code=409, detail="Inconsistent assurance run_id")
     return detail

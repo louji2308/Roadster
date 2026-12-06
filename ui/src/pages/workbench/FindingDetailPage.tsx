@@ -4,6 +4,7 @@ import { exportUrl } from '../../api/client';
 import type { Finding } from '../../api/types';
 import type { ReviewStatus } from '../../design/tokens';
 import { StatePanel, Watermark } from '../../components/kit';
+import { EvidenceCrop } from '../../components/evidence/EvidenceCrop';
 import { loadFindingScreen, saveReview } from './findingData';
 import type { FindingScreenData } from './findingData';
 import { TemplateSheet } from './route-b/TemplateSheet';
@@ -155,6 +156,16 @@ export function FindingDetailPage({ findingId }: FindingDetailPageProps) {
         overlay={result.overlay}
         onAction={act}
       />
+
+      <section className="rb-evidence" aria-label="Evidence pages">
+        <h2>Evidence pages</h2>
+        {finding.values.map((value, index) => (
+          <figure key={`${value.claim_id}-${index}`} className="rb-evidence__figure">
+            <figcaption>{value.literal}</figcaption>
+            <EvidenceCrop claimId={value.claim_id} label={value.literal} />
+          </figure>
+        ))}
+      </section>
 
       <div className="rb-review" role="group" aria-label="Review controls">
         <label>

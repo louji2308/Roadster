@@ -8,10 +8,11 @@ finding: engines emit candidates, the Skeptic challenges them, severity comes fr
 from __future__ import annotations
 
 import importlib
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
-from contracts.models import Candidate, Claim, Document, Finding
+from contracts.models import Candidate, Claim, Document, Finding, UnmappedHeader
 
 from roadster import REPO_ROOT, REVIEW_NOTICE
 from roadster.ledger.repository import Repository
@@ -41,6 +42,7 @@ from roadster.pipeline.extract import (
     load_claims,
     project_from,
     read_manifest,
+    unmapped_rows,
     write_ledger,
 )
 
@@ -48,6 +50,7 @@ ENGINES_VERSION = "2"
 SKEPTIC_VERSION = "2"
 DEFAULT_OUT = REPO_ROOT / "artifacts" / "e2e"
 EXTRACTION_FILE = "extraction.json"
+STEPS = ("ingest", "extract", "ledger", "engines", "skeptic")
 
 
 @dataclass(frozen=True)
@@ -60,7 +63,11 @@ class RunResult:
 
 
 def run_pipeline(
-    seed: int = 0, *, package: Path | None = None, out: Path | None = None
+    seed: int = 0,
+    *,
+    package: Path | None = None,
+    out: Path | None = None,
+    progress: Callable[[str], None] | None = None,
 ) -> RunResult:
     package = (
         package if package is not None else REPO_ROOT / "fixtures" / "synthetic" / f"seed-{seed}"
@@ -73,6 +80,11 @@ def run_pipeline(
     steps: dict[str, str] = {}
     notes: list[str] = []
 
+    def report(step: str) -> None:
+        if progress is not None:
+            progress(step)
+
+    report("ingest")
     manifest = read_manifest(package)
     project = project_from(manifest)
     documents = ingest(package, manifest)
@@ -81,6 +93,7 @@ def run_pipeline(
     steps["ingest"] = "ran"
     ingest_key = key_for("ingest", INGEST_VERSION, sha256_file(ingest_path))
 
+    report("extract")
     claims_path = out / "claims.json"
     extract_key = key_for("extract", EXTRACT_VERSION, ingest_key)
     extraction_path = out / EXTRACTION_FILE
@@ -88,14 +101,21 @@ def run_pipeline(
         payload = read_json(claims_path)
         statuses, claims = load_claims(payload)
         records = payload["records"]
+        unmapped_data = list(payload.get("unmapped", []))
         steps["extract"] = "cached"
     else:
-        statuses, claims, records = extract_package(documents)
-        write_json(claims_path, claims_payload(statuses, claims, records))
+        unmapped_items: list[UnmappedHeader] = []
+        statuses, claims, records = extract_package(documents, unmapped_items)
+        unmapped_data = unmapped_rows(unmapped_items)
+        write_json(claims_path, claims_payload(statuses, claims, records, unmapped_data))
         cache.record("extract", extract_key, claims_path)
         steps["extract"] = "ran"
-    write_json(extraction_path, {"mode": manifest["mode"], "seed": seed, "records": records})
+    write_json(
+        extraction_path,
+        {"mode": manifest["mode"], "seed": seed, "records": records, "unmapped": unmapped_data},
+    )
 
+    report("ledger")
     ledger_path = out / "ledger.sqlite"
     ledger_key = key_for("ledger", LEDGER_VERSION, extract_key)
     if cache.cached("ledger", ledger_key, ledger_path, check_content=False):
@@ -105,6 +125,7 @@ def run_pipeline(
         cache.record("ledger", ledger_key, ledger_path, check_content=False)
         steps["ledger"] = "ran"
 
+    report("engines")
     discovery = discover_engines()
     notes.extend(discovery.notes)
     engine_sources = [
@@ -132,6 +153,7 @@ def run_pipeline(
             cache.record("engines", engines_key, candidates_path)
         steps["engines"] = "ran"
 
+    report("skeptic")
     findings_path = out / "findings.json"
     source = skeptic_source()
     skeptic_state = "absent" if source is None else sha256_file(source)

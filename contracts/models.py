@@ -296,6 +296,26 @@ class ImportRequest(ContractModel):
         return self
 
 
+class PackageFile(ContractModel):
+    path: str
+    size: int = Field(ge=0)
+    sha256: str = Field(pattern=r"^[a-fA-F0-9]{64}$")
+    extension: str
+    document_type: DocType | None = None
+    status: Literal["READABLE", "UNSUPPORTED_FORMAT", "NOT_A_DOCUMENT", "PACKAGE_MANIFEST"]
+    reason: str | None = None
+    page_count: int | None = Field(default=None, ge=0)
+
+
+class PackageManifest(ContractModel):
+    project_id: str
+    mode: Mode
+    source: Literal["ZIP", "LOCAL_FOLDER", "SYNTHETIC_SEED"]
+    files: list[PackageFile]
+    readable: int = Field(ge=0)
+    not_read: int = Field(ge=0)
+
+
 class JobAccepted(ContractModel):
     job_id: str
     status: Literal["QUEUED"]
@@ -340,9 +360,19 @@ class EvidenceCellsResponse(ContractModel):
     cells: list[EvidenceCell]
 
 
+class CoverageUnit(ContractModel):
+    doc_id: str
+    unit: Literal["page", "sheet", "document"]
+    ref: int | str | None = None
+    status: Literal["read", "abstained"]
+    claims: int = Field(ge=0)
+    reason: str | None = None
+
+
 class CoverageResponse(ContractModel):
     mode: Mode
     records: list[CoverageRecord]
+    units: list[CoverageUnit] = Field(default_factory=list)
 
 
 class ChainageSpineResponse(ContractModel):

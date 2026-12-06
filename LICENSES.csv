@@ -52,3 +52,4 @@ sqlalchemy,2.1.10,MIT,https://pypi.org/project/SQLAlchemy/,runtime (ledger persi
 hypothesis,6.170.29,MPL-2.0,https://pypi.org/project/hypothesis/,dev (property tests; MPL-2.0 reviewed, test-only)
 sortedcontainers,2.4.0,Apache-2.0,https://pypi.org/project/sortedcontainers/,dev (transitive of hypothesis)
 Lilita One (local TTF from Google Fonts download),regular,OFL-1.1,https://fonts.google.com/specimen/Lilita+One,runtime (landing hero font; file ui/src/design/fonts/LilitaOne-Regular.ttf)
+python-multipart,>=0.0.20,Apache-2.0,https://pypi.org/project/python-multipart/,runtime (multipart upload of workspace zip packages)

@@ -8,6 +8,7 @@ import type {
   FindingListResponse,
   JobAccepted,
   JobResponse,
+  PackageManifest,
   Project,
   ProjectListResponse,
   Review,
@@ -21,26 +22,31 @@ import type {
 
 const API_BASE = import.meta.env.VITE_API_BASE ?? 'http://127.0.0.1:8000';
 
+async function errorFrom(response: Response): Promise<Error> {
+  let detail: ApiError = {
+    code: 'HTTP_ERROR',
+    message: `Request failed with ${response.status}`,
+    detail: null,
+  };
+  try {
+    detail = (await response.json()) as ApiError;
+  } catch {
+    // Response was not JSON; keep the fallback.
+  }
+  return new Error(`${detail.code}: ${detail.message}`);
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const isForm = init?.body instanceof FormData;
   const response = await fetch(`${API_BASE}${path}`, {
     ...init,
     headers: {
-      'Content-Type': 'application/json',
+      ...(isForm ? {} : { 'Content-Type': 'application/json' }),
       ...(init?.headers ?? {}),
     },
   });
   if (!response.ok) {
-    let detail: ApiError = {
-      code: 'HTTP_ERROR',
-      message: `Request failed with ${response.status}`,
-      detail: null,
-    };
-    try {
-      detail = (await response.json()) as ApiError;
-    } catch {
-      // Response was not JSON; keep the fallback.
-    }
-    throw new Error(`${detail.code}: ${detail.message}`);
+    throw await errorFrom(response);
   }
   if (response.status === 204) {
     return undefined as T;
@@ -70,6 +76,16 @@ export async function importProject(
   return request<JobAccepted>(`/api/projects/${encodeURIComponent(projectId)}/import`, {
     method: 'POST',
     body: JSON.stringify(body),
+  });
+}
+
+/** Uploads one zip of a DPR package for the workspace; refusals come back as `CODE: reason`. */
+export async function uploadPackage(projectId: string, file: File): Promise<PackageManifest> {
+  const body = new FormData();
+  body.append('file', file, file.name);
+  return request<PackageManifest>(`/api/projects/${encodeURIComponent(projectId)}/package`, {
+    method: 'POST',
+    body,
   });
 }
 
@@ -122,6 +138,15 @@ export function evidenceCropUrl(claimId: string): string {
   return `${API_BASE}/api/evidence/${encodeURIComponent(claimId)}/crop`;
 }
 
+/** The cited page region as an image. A refusal carries the API's reason. */
+export async function fetchEvidenceCrop(claimId: string): Promise<Blob> {
+  const response = await fetch(evidenceCropUrl(claimId));
+  if (!response.ok) {
+    throw await errorFrom(response);
+  }
+  return response.blob();
+}
+
 export async function getEvidenceCells(claimId: string): Promise<EvidenceCellsResponse> {
   return request<EvidenceCellsResponse>(`/api/evidence/${encodeURIComponent(claimId)}/cells`);
 }
@@ -159,8 +184,9 @@ export async function mapUnmappedHeader(
   );
 }
 
-export async function getScoreboard(): Promise<ScoreboardResponse> {
-  return request<ScoreboardResponse>('/api/assurance/scoreboard');
+export async function getScoreboard(projectId?: string): Promise<ScoreboardResponse> {
+  const suffix = projectId ? `?project_id=${encodeURIComponent(projectId)}` : '';
+  return request<ScoreboardResponse>(`/api/assurance/scoreboard${suffix}`);
 }
 
 export async function listRules(): Promise<RuleListResponse> {

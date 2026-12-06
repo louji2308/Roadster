@@ -122,6 +122,7 @@ export function IdentifyScreen({
 interface AddPackageProps extends EntryProps {
   onContinue: () => void;
   onBack: () => void;
+  onZipFile: (file: File | null) => void;
 }
 
 export function AddPackageScreen({
@@ -133,22 +134,24 @@ export function AddPackageScreen({
   error,
   onContinue,
   onBack,
+  onZipFile,
 }: AddPackageProps) {
   const synthetic = draft.source === 'synthetic';
-  const missingPath = !synthetic && draft.localPath.trim() === '';
+  const missingPackage = !synthetic && draft.zipName === '' && draft.localPath.trim() === '';
   const text: TextOverrides = {
     ...chromeOverrides(addPackage, mode, codeOf(draft) || 'No project yet'),
     t13: 'Choose the DPR package',
+    t14: 'Choose a zip of the DPR package, or enter a local folder path.',
     t16: titleOf(draft),
     t17: `Project      ${codeOf(draft) || '—'}`,
     t18: null,
     t19: null,
     t20: limitsRow(draft),
     t21: modeRow(mode),
-    t26: packageDescription(draft) || 'No folder entered',
-    t27: 'Listed after the import job runs.',
+    t26: packageDescription(draft) || 'No package chosen',
+    t27: draft.source === 'zip' ? 'Uploaded and checked when reading starts.' : 'Listed after the import job runs.',
     t29: (
-      <button type="button" onClick={onContinue} disabled={busy || missingPath}>
+      <button type="button" onClick={onContinue} disabled={busy || missingPackage}>
         Continue   →
       </button>
     ),
@@ -172,16 +175,34 @@ export function AddPackageScreen({
       </label>
       {!synthetic && (
         <input
+          type="file"
+          className="tpl-field"
+          accept=".zip,application/zip"
+          aria-label="Zip package"
+          onChange={(event) => {
+            const file = event.target.files?.[0] ?? null;
+            onZipFile(file);
+            onDraft(
+              file
+                ? { source: 'zip', zipName: file.name }
+                : { zipName: '', source: draft.localPath.trim() ? 'local' : 'zip' },
+            );
+          }}
+          style={{ left: 113, top: 500, width: 392, height: 28, fontWeight: 400 }}
+        />
+      )}
+      {!synthetic && (
+        <input
           className="tpl-field"
           aria-label="Local folder path"
           placeholder="C:\\path\\to\\package"
           value={draft.localPath}
-          onChange={(event) => onDraft({ localPath: event.target.value })}
-          style={{ left: 113, top: 500, width: 392, height: 30, fontWeight: 400 }}
+          onChange={(event) => onDraft({ localPath: event.target.value, source: 'local' })}
+          style={{ left: 113, top: 534, width: 392, height: 26, fontWeight: 400 }}
         />
       )}
       <AlertLine
-        error={error ?? (missingPath ? 'Enter a local folder path, or use the synthetic package.' : null)}
+        error={error ?? (missingPackage ? 'Choose a zip package, or enter a local folder path, or use the synthetic package.' : null)}
         top={760}
       />
     </TemplateScreen>

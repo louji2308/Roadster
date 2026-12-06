@@ -116,6 +116,36 @@ export interface Anchor {
 export interface CoverageResponse {
   mode: "REAL" | "SYNTHETIC";
   records: CoverageRecord[];
+  units?: CoverageUnit[];
+}
+
+export interface CoverageUnit {
+  doc_id: string;
+  unit: "page" | "sheet" | "document";
+  ref?: number | string | null;
+  status: "read" | "abstained";
+  claims: number;
+  reason?: string | null;
+}
+
+export interface PackageManifest {
+  project_id: string;
+  mode: "REAL" | "SYNTHETIC";
+  source: "ZIP" | "LOCAL_FOLDER" | "SYNTHETIC_SEED";
+  files: PackageFile[];
+  readable: number;
+  not_read: number;
+}
+
+export interface PackageFile {
+  path: string;
+  size: number;
+  sha256: string;
+  extension: string;
+  document_type?: string | null;
+  status: "READABLE" | "UNSUPPORTED_FORMAT" | "NOT_A_DOCUMENT" | "PACKAGE_MANIFEST";
+  reason?: string | null;
+  page_count?: number | null;
 }
 
 export interface ChainageSpineResponse {
