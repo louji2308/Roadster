@@ -21,6 +21,8 @@ class Cell:
     column: int
     text: str
     bbox: tuple[float, float, float, float]
+    row_span: int
+    column_span: int
 
 
 @dataclass(frozen=True)
@@ -34,6 +36,7 @@ class Page:
     words: tuple[Word, ...]
     kind: str
     tables: tuple[Table, ...]
+    characters: tuple[Word, ...]
 
 
 @dataclass(frozen=True)
@@ -64,7 +67,9 @@ def extract_pdf(path: Path) -> PdfResult:
                     unreadable.append(number)
             except Exception:
                 unreadable.append(number)
-                pages.append(Page(number=number, words=(), kind="unreadable", tables=()))
+                pages.append(
+                    Page(number=number, words=(), kind="unreadable", tables=(), characters=())
+                )
     return PdfResult(
         pages=tuple(pages),
         coverage=CoverageRecord(
@@ -79,6 +84,14 @@ def extract_pdf(path: Path) -> PdfResult:
 
 
 def _extract_page(page, number: int) -> Page:
+    characters = tuple(
+        Word(
+            text=char["text"],
+            page=number,
+            bbox=(char["x0"], char["top"], char["x1"], char["bottom"]),
+        )
+        for char in page.chars
+    )
     words = tuple(
         Word(
             text=word["text"],
@@ -92,16 +105,20 @@ def _extract_page(page, number: int) -> Page:
     for table in page.find_tables():
         extracted = table.extract()
         cells = []
+        xs = sorted({coordinate for cell in table.cells for coordinate in (cell[0], cell[2])})
+        ys = sorted({coordinate for cell in table.cells for coordinate in (cell[1], cell[3])})
         for row_index, row in enumerate(table.rows):
             for col_index, bbox in enumerate(row.cells):
                 if bbox is not None:
                     cells.append(
                         Cell(
-                            row=row_index,
-                            column=col_index,
+                            row=ys.index(bbox[1]),
+                            column=xs.index(bbox[0]),
                             text=extracted[row_index][col_index] or "",
                             bbox=bbox,
+                            row_span=ys.index(bbox[3]) - ys.index(bbox[1]),
+                            column_span=xs.index(bbox[2]) - xs.index(bbox[0]),
                         )
                     )
         tables.append(Table(cells=tuple(cells)))
-    return Page(number=number, words=words, kind=kind, tables=tuple(tables))
+    return Page(number=number, words=words, kind=kind, tables=tuple(tables), characters=characters)
