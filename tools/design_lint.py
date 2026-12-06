@@ -159,12 +159,12 @@ def scan_css(path: Path, text: str) -> list[Violation]:
         if prop_match:
             prop, value = prop_match.group(1).lower(), prop_match.group(2)
             if prop in COLOR_PROPS:
-                if "#4da2ff" in value.lower() or "var(--sticker-blue)" in value:
-                    if not BLUE_ALLOWED_SELECTOR.search(selector) and CTA_SELECTOR.search(selector):
-                        found.append(Violation(str(path), lineno, "R4", "Electric Blue on a CTA/link"))
-                if "#55db9c" in value.lower() or "var(--sticker-mint)" in value:
-                    if not GREEN_ALLOWED_SELECTOR.search(selector):
-                        found.append(Violation(str(path), lineno, "R5", "Mint as a state colour (checkmark only)"))
+                is_blue = "#4da2ff" in value.lower() or "var(--sticker-blue)" in value
+                if is_blue and not BLUE_ALLOWED_SELECTOR.search(selector) and CTA_SELECTOR.search(selector):
+                    found.append(Violation(str(path), lineno, "R4", "Electric Blue on a CTA/link"))
+                is_mint = "#55db9c" in value.lower() or "var(--sticker-mint)" in value
+                if is_mint and not GREEN_ALLOWED_SELECTOR.search(selector):
+                    found.append(Violation(str(path), lineno, "R5", "Mint as a state colour (checkmark only)"))
 
         if re.search(r"@import\s+url\(\s*['\"]?https?:", line) or re.search(r"url\(\s*['\"]?https?:", line):
             found.append(Violation(str(path), lineno, "R8", "remote asset/font URL"))

@@ -61,3 +61,70 @@ export const STICKERS = [
   'scales',
 ] as const;
 export type StickerName = (typeof STICKERS)[number];
+
+/*
+ * Typed token maps. Values are CSS variable references, not literals, so
+ * tokens.css stays the single source of truth.
+ */
+export const COLOR_TOKENS = {
+  ink: 'var(--ink)',
+  paper: 'var(--paper)',
+  charcoal: 'var(--charcoal)',
+  bandSky: 'var(--band-sky)',
+  bandWhite: 'var(--band-white)',
+  bandGray: 'var(--band-gray)',
+  stickerBlue: 'var(--sticker-blue)',
+  stickerMint: 'var(--sticker-mint)',
+  stickerLavender: 'var(--sticker-lavender)',
+  stickerEmber: 'var(--sticker-ember)',
+  stickerSunburst: 'var(--sticker-sunburst)',
+  stickerViolet: 'var(--sticker-violet)',
+} as const;
+
+export const SPACE_TOKENS = {
+  s1: 'var(--space-1)',
+  s2: 'var(--space-2)',
+  s3: 'var(--space-3)',
+  s4: 'var(--space-4)',
+  s5: 'var(--space-5)',
+  s6: 'var(--space-6)',
+  s7: 'var(--space-7)',
+  s8: 'var(--space-8)',
+  s9: 'var(--space-9)',
+  s10: 'var(--space-10)',
+} as const;
+
+export const RADIUS_TOKENS = {
+  cardSm: 'var(--radius-card-sm)',
+  card: 'var(--radius-card)',
+  cardLg: 'var(--radius-card-lg)',
+  pill: 'var(--radius-pill)',
+  circle: 'var(--radius-circle)',
+} as const;
+
+export const FONT_TOKENS = {
+  display: 'var(--font-display)',
+  body: 'var(--font-body)',
+} as const;
+
+export const TYPE_TOKENS = {
+  display: 'var(--text-display)',
+  displayXl: 'var(--text-display-xl)',
+  h1: 'var(--text-h1)',
+  h2: 'var(--text-h2)',
+  h3: 'var(--text-h3)',
+  body: 'var(--text-body)',
+  dense: 'var(--text-dense)',
+  label: 'var(--text-label)',
+} as const;
+
+export const LEADING_TOKENS = {
+  display: 'var(--leading-display)',
+  tight: 'var(--leading-tight)',
+  body: 'var(--leading-body)',
+} as const;
+
+export const CONTROL_TOKENS = {
+  height: 'var(--control-height)',
+  pageMaxWidth: 'var(--page-max-width)',
+} as const;
