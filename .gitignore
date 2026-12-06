@@ -30,3 +30,6 @@ artifacts/demo/
 
 # Human-supplied documents (Strict Mode S); never committed
 docs/sample/
+
+# Visual review captures (synthetic, local only)
+artifacts/ui-review/
