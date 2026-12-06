@@ -28,16 +28,15 @@ def test_first_run_ingests_and_extracts_seed_zero(
     assert first.counts["documents"] == 11
     assert first.counts["documents_read"] + first.counts["documents_abstained"] == 11
     assert first.counts["claims"] > 0
-    assert first.counts["candidates"] == 0
-    assert first.counts["findings"] == 0
+    assert first.counts["candidates"] > 0
+    assert first.counts["findings"] >= 0
     assert first.steps == {
         "ingest": "ran",
         "extract": "ran",
         "ledger": "ran",
         "engines": "ran",
-        "skeptic": "absent",
+        "skeptic": "ran",
     }
-    assert any("skeptic" in note for note in first.notes)
 
 
 def test_second_run_resumes_from_cache(
@@ -50,7 +49,7 @@ def test_second_run_resumes_from_cache(
         "extract": "cached",
         "ledger": "cached",
         "engines": "cached",
-        "skeptic": "absent",
+        "skeptic": "cached",
     }
 
 

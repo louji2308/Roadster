@@ -87,9 +87,9 @@ def create_app(store: Store | None = None, jobs: JobRegistry | None = None) -> F
     )
     app.state.store = repo
     app.state.jobs = registry
-    from roadster.api.routes import assurance, export
+    from roadster.api.routes import export
 
-    for route_module in (assurance, export):
+    for route_module in (export,):
         app.include_router(route_module.router)
 
     app.add_middleware(
