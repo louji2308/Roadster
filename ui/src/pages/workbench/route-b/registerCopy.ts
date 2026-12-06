@@ -1,7 +1,9 @@
+import type { ReactNode } from 'react';
 import type { CopyMap, Hotspot } from './TemplateSheet';
 import { TEMPLATE_SHEETS } from './templateSheets';
 import type { WorkbenchData } from '../findingData';
-import { findingChainage, formatChainage, reviewLabel, severityLabel, shortId } from './format';
+import { findingChainage, formatChainage, pageList, reviewLabel, severityLabel, shortId, unreadPagesOf } from './format';
+import { funnelOverlay, unreadPagesOverlay } from './overlays';
 import type { Finding } from '../../../api/types';
 
 export const PAGE_SIZE = 5;
@@ -99,7 +101,7 @@ export function registerSheet(d: WorkbenchData, page: number): { copy: CopyMap; 
   return { copy, hotspots };
 }
 
-export function overviewSheet(d: WorkbenchData): { copy: CopyMap; hotspots: Hotspot[] } {
+export function overviewSheet(d: WorkbenchData): { copy: CopyMap; hotspots: Hotspot[]; overlay: ReactNode } {
   const copy: CopyMap = {};
   const hotspots: Hotspot[] = [];
   const rev = revisionOf(d.all);
@@ -108,7 +110,7 @@ export function overviewSheet(d: WorkbenchData): { copy: CopyMap; hotspots: Hots
   const confirmed = d.all.filter((f) => d.statusById.get(f.id) === 'CONFIRMED').length;
   const followUp = d.all.filter((f) => d.statusById.get(f.id) === 'FOLLOW_UP').length;
   const checked = d.coverage.reduce((sum, record) => sum + record.checked, 0);
-  const unread = new Set(d.coverage.flatMap((record) => record.unreadable_pages ?? [])).size;
+  const unread = unreadPagesOf(d.coverage).length;
   const range = d.chainageRange;
   const first = d.all[0];
 
@@ -118,7 +120,7 @@ export function overviewSheet(d: WorkbenchData): { copy: CopyMap; hotspots: Hots
     ? `Design chainage ${formatChainage(range.min)}–${formatChainage(range.max)}`
     : 'Design chainage not reported by the API';
   copy['84,526'] = '—';
-  copy['87,582'] = `${unread} unread pages`;
+  copy['87,582'] = `${unread} ${unread === 1 ? 'unread page' : 'unread pages'}`;
   copy['418,526'] = pad2(total);
   copy['752,526'] = `${reviewed} / ${total}`;
   copy['755,582'] = `${confirmed} confirmed · ${followUp} follow-up`;
@@ -152,10 +154,14 @@ export function overviewSheet(d: WorkbenchData): { copy: CopyMap; hotspots: Hots
     to: first ? `/findings/${encodeURIComponent(first.id)}` : undefined,
     disabled: !first,
   });
-  return { copy, hotspots };
+  return {
+    copy,
+    hotspots,
+    overlay: funnelOverlay({ candidates: checked, survived: null, raised: total, confirmed }),
+  };
 }
 
-export function documentSheet(d: WorkbenchData): { copy: CopyMap; hotspots: Hotspot[] } {
+export function documentSheet(d: WorkbenchData): { copy: CopyMap; hotspots: Hotspot[]; overlay: ReactNode } {
   const copy: CopyMap = {};
   const rev = revisionOf(d.all);
   const docs = new Map<string, { revision: string; count: number }>();
@@ -167,9 +173,14 @@ export function documentSheet(d: WorkbenchData): { copy: CopyMap; hotspots: Hots
     }
   }
   const rows = [...docs.entries()].slice(0, 6);
-  const unread = new Set(d.coverage.flatMap((record) => record.unreadable_pages ?? [])).size;
+  const unread = unreadPagesOf(d.coverage);
   copy['64,156'] = `PACKAGE   /   REVISION ${rev}`;
-  copy['65,257'] = `${docs.size} documents. ${unread} pages need a manual read.`;
+  copy['65,257'] = unread.length === 0
+    ? `${docs.size} documents. No page needs a manual read.`
+    : `${docs.size} documents. ${unread.length} ${unread.length === 1 ? 'page needs' : 'pages need'} a manual read.`;
+  copy['90,977'] = unread.length === 0
+    ? 'No page is unread.'
+    : `${unread.length === 1 ? 'Page' : 'Pages'} ${pageList(unread)} ${unread.length === 1 ? 'is' : 'are'} unread. Listed in Coverage.`;
   copy['90,866'] = null;
   const rowY = [457, 506, 555, 604, 653, 702];
   rowY.forEach((y, index) => {
@@ -191,5 +202,5 @@ export function documentSheet(d: WorkbenchData): { copy: CopyMap; hotspots: Hots
     ? { text: `"${header.observed_header}" needs a field match.`, width: 480 }
     : 'All column headers are mapped.';
   copy['924,893'] = null;
-  return { copy, hotspots: [] };
+  return { copy, hotspots: [], overlay: unreadPagesOverlay(unread) };
 }

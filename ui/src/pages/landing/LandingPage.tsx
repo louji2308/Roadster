@@ -41,7 +41,9 @@ export function LandingPage() {
           spec={draftingTable}
           text={drafting}
           mode={watermark}
-        />
+        >
+          <div aria-hidden="true" style={{ position: 'absolute', left: 732, top: 129, width: 648, height: 558, background: '#faf8f3' }} />
+        </TemplateScreen>
         <TemplateScreen
           id="how-a-dpr-is-read"
           label="How a DPR is read"

@@ -1,0 +1,80 @@
+/* Unmapped headers: kit tokens only. Table colours follow the template's document register. */
+.unmapped-page {
+  padding-top: var(--space-6);
+  padding-bottom: var(--space-8);
+}
+
+.unmapped-page h1 {
+  margin: var(--space-6) 0 var(--space-3);
+  font-family: var(--font-display);
+  font-size: var(--text-h1);
+  font-weight: 400;
+  line-height: 1;
+  color: var(--ink);
+}
+
+.unmapped-page__intro {
+  margin: 0 0 var(--space-6);
+  font-family: var(--font-body);
+  font-size: var(--text-body);
+  line-height: 1.5;
+  color: #50605a;
+}
+
+.unmapped-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-body);
+  font-size: var(--text-dense);
+  color: var(--ink);
+}
+
+.unmapped-table th {
+  padding: var(--space-3) var(--space-4);
+  background: #eef2ed;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-align: left;
+  text-transform: uppercase;
+  color: #50605a;
+}
+
+.unmapped-table td {
+  padding: var(--space-4);
+  border-top: 1px solid #bdccc6;
+  vertical-align: middle;
+}
+
+.unmapped-table th:first-child,
+.unmapped-table td:first-child {
+  padding-left: var(--space-4);
+}
+
+.unmapped-table .tnum {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.unmapped-table select {
+  min-width: 220px;
+  padding: var(--space-2) var(--space-3);
+  border: var(--outline);
+  border-radius: var(--radius-pill);
+  background: var(--paper);
+  font: inherit;
+  color: var(--ink);
+}
+
+.staged-list {
+  margin: var(--space-5) 0 0;
+  padding-left: var(--space-5);
+  font-family: var(--font-mono);
+  font-size: var(--text-dense);
+  color: var(--ink);
+}
+
+.staged-list li + li {
+  margin-top: var(--space-2);
+}

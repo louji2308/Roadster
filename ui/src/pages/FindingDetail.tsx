@@ -84,7 +84,7 @@ export function FindingDetail({ mode }: FindingDetailProps) {
         </div>
         <div className="detail-right">
           <VerdictBadge verdict={finding.verdict} />
-          <StampBand text="MACHINE-GENERATED - FOR OFFICER REVIEW" />
+          <StampBand text="MACHINE-GENERATED — FOR OFFICER REVIEW" />
         </div>
         <div className="detail-observation">{finding.observation_text}</div>
         {notUseful && <p>Review status: Not useful</p>}

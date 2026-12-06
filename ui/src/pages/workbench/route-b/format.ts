@@ -1,9 +1,19 @@
-import type { Claim, Finding, Review } from '../../../api/types';
+import type { Claim, CoverageRecord, Finding, Review } from '../../../api/types';
 import type { ReviewStatus } from '../../../design/tokens';
 
 export type ReasonCode = NonNullable<Review['reason_code']>;
 
 export const MACHINE_GENERATED_BAND = 'MACHINE-GENERATED \u2014 FOR OFFICER REVIEW';
+
+/** Distinct unreadable page numbers across all coverage records, ascending. Same source as Coverage. */
+export function unreadPagesOf(records: CoverageRecord[]): number[] {
+  return [...new Set(records.flatMap((record) => record.unreadable_pages ?? []))].sort((a, b) => a - b);
+}
+
+export function pageList(pages: number[]): string {
+  if (pages.length <= 1) return String(pages[0] ?? '');
+  return `${pages.slice(0, -1).join(', ')} and ${pages[pages.length - 1]}`;
+}
 
 export const REASON_OPTIONS: { code: ReasonCode; label: string }[] = [
   { code: 'WRONG_VALUE_READ', label: 'Wrong value read' },

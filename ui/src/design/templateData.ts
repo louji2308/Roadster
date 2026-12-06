@@ -26,5 +26,6 @@ export function bindSampleCopy(text: string, data: TemplateData): string {
   if (/REV 02|Revision 02|rev 02/i.test(out)) out = out.replace(/REV 02|Revision 02|rev 02/gi, 'REV ' + UNKNOWN);
   if (/\d+\s*\/\s*120\b|\b120 pages|\bof 120\b|\b120 classified/i.test(out)) out = UNKNOWN;
   if (/0173/.test(out)) out = out.replace(/0173/g, data.firstFindingId ? data.firstFindingId.slice(0, 4) : UNKNOWN);
+  out = out.replace(/MACHINE-GENERATED\s*\/\s*FOR OFFICER REVIEW/g, 'MACHINE-GENERATED \u2014 FOR OFFICER REVIEW');
   return out;
 }
