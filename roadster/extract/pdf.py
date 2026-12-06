@@ -17,6 +17,7 @@ class Word:
 class Page:
     number: int
     words: tuple[Word, ...]
+    kind: str
 
 
 @dataclass(frozen=True)
@@ -36,5 +37,6 @@ def extract_pdf(path: Path) -> PdfResult:
                 )
                 for word in page.extract_words()
             )
-            pages.append(Page(number=number, words=words))
+            kind = "text" if words else "raster" if page.images else "unreadable"
+            pages.append(Page(number=number, words=words, kind=kind))
     return PdfResult(pages=tuple(pages))
