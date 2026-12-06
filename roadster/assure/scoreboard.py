@@ -13,6 +13,19 @@ from roadster.assure.wilson import wilson_interval
 RAISED_VERDICTS = frozenset({"CONFLICT", "NON_COMPLIANT"})
 NOT_RUN = "not run"
 SCORED = "scored"
+ACCURACY_KEYS = ("sample_size", "precision", "recall", "false_positives", "false_negatives")
+COVERAGE_KEYS = ("rule_id", "eligible", "checked", "unassessed", "reviewed", "unreadable_pages")
+
+
+def contract_view(detail: dict[str, Any]) -> dict[str, Any]:
+    """Project the detail scoreboard onto the API contract's ScoreboardResponse keys."""
+    accuracy = detail.get("accuracy")
+    return {
+        "mode": detail["mode"],
+        "run_id": detail.get("run_id"),
+        "accuracy": None if accuracy is None else {k: accuracy[k] for k in ACCURACY_KEYS},
+        "coverage": [{k: row[k] for k in COVERAGE_KEYS} for row in detail.get("coverage", [])],
+    }
 
 
 def _ratio(numerator: int, denominator: int) -> float | None:
