@@ -1,0 +1,35 @@
+# P3 / L3C — pages: export, rules routes, circuit breaker, DOCX · worker report (DRAFT)
+Worker: Claude Haiku subagent, tier T2 · branch p3/L3C-pages · PR #not run · final commit a53af6b
+Status: pushed, awaiting V and H approval
+
+## 1. What the lane had to deliver
+Draft drafted from commit metadata only. The MUST/SHOULD/COULD list is in `orchestration/plans/P3.plan.md`, not read for this draft; O to confirm. Commit subject on the branch is `chore(lint): ruff format and import order`, which suggests this branch's final commit is a lint pass; the feature scope of the lane is taken from the file list.
+
+## 2. Delivered
+Files changed by commit a53af6b (`git show --name-only`):
+- `roadster/api/routes/export.py`, `roadster/api/routes/rules.py`
+- `roadster/circuit/breaker.py`
+- `roadster/export/docx.py`, `roadster/export/rows.py`
+
+Commit stat: 5 files changed, 19 insertions(+), 6 deletions(-). No tests in this commit. No `docs/modules/` page on the branch.
+
+## 3. Verification evidence
+| command | measured result |
+|---|---|
+| `git show --stat a53af6b` | 5 files changed, 19 insertions(+), 6 deletions(-) |
+| `ruff check roadster/export roadster/api roadster/circuit` | not run |
+| `ruff format --check` on the same paths | not run |
+| `make verify-lane LANE=L3C` | not run |
+
+## 4. Decisions taken inside the lane
+Not verifiable from the branch in this draft. O to fill from `orch.sh decide` entries.
+
+## 5. Gaps, deviations and follow-ups
+- Commit contains only lint/format changes; the feature history of this lane is not in this commit and was not traced further.
+- No tests added in the final commit; test coverage for DOCX export and rules route not verified.
+- No `docs/modules/` page on the branch.
+
+## 6. Compliance notes
+- Strict Mode S: no sample content opened. Only commit metadata and file paths read.
+- DOCX export carries the MACHINE-GENERATED banner requirement (AGENTS §2.3); not verified here.
+- Licences: not checked (`not run`).
