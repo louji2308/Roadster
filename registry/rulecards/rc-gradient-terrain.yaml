@@ -1,0 +1,9 @@
+# Pending sourcing: no primary threshold read yet. Stays DISABLED until sources.md has a row.
+id: RC-GRADIENT-TERRAIN
+title: Gradient limits by terrain
+parameter: max_gradient
+provision_ids:
+  - PROV-PENDING-GRADIENT-TERRAIN
+provenance: C
+status: DISABLED
+owner: null

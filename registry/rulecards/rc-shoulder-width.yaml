@@ -1,0 +1,9 @@
+id: RC-SHOULDER-WIDTH
+title: Paved shoulder width, open country, with edition timeline
+parameter: paved_shoulder_width
+provision_ids:
+  - PROV-SHOULDER-PAVED-OPEN-MORTH-2015
+  - PROV-SHOULDER-PAVED-OPEN-SP73-2018
+provenance: C
+status: ADVISORY_ONLY
+owner: null

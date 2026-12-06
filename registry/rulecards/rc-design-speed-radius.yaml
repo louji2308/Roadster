@@ -1,0 +1,9 @@
+# Pending sourcing: no primary threshold read yet. Stays DISABLED until sources.md has a row.
+id: RC-DESIGN-SPEED-RADIUS
+title: Design speed versus minimum horizontal radius (cross-check R = V^2 / (127(e+f)))
+parameter: min_horizontal_radius
+provision_ids:
+  - PROV-PENDING-MIN-RADIUS
+provenance: C
+status: DISABLED
+owner: null
