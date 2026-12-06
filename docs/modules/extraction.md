@@ -1,0 +1,23 @@
+# Extraction and ingest
+
+The extraction utilities read locally supplied PDF, XLSX, KMZ and PPTX files.
+`inspect_document` records the SHA-256 of the bytes and a format inferred from
+the extension; it does not infer a contractual document type.
+
+`extract_pdf` returns page-numbered character and word bounding boxes, ruled
+table cells and inferred cell spans, plus an extraction `CoverageRecord`.
+Pages without a text layer and pages whose extraction fails are unassessed.
+An unreadable PDF produces an explicit error rather than an empty success.
+`PdfReadCache` holds up to 16 content-addressed results in memory and accepts an
+optional independent reader; it does not assert that two reads agree.
+
+Workbook extraction retains sheet/cell references, formulas, available cached
+formula values and error flags; formulas are never evaluated. KMZ extraction
+reads local KML placemarks only, rejects document type declarations and limits
+individual KML members. Slide extraction returns text with slide numbers.
+Evidence helpers render PDF crops and workbook neighbourhoods. `tools/recon.py`
+prints aggregate structural counts, not document text or file names.
+
+Limits: OCR, drawing classification, Docling fallback, contract `Claim` emission,
+parser sandboxing/timeouts and manifest-based recall verification are not yet
+implemented. Results are provisional and must not be treated as findings.
