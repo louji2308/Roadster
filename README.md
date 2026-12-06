@@ -1,24 +1,50 @@
-﻿# Roadster
+# Roadster
 
-Roadster is a local-first prototype for evidence-backed validation of Detailed Project Reports.
-It builds source-anchored claims on a chainage spine, compares documents under their contract
-precedence rules, challenges candidate findings, and leaves decisions to the reviewing officer.
-It is not a chatbot and does not auto-approve or take action.
+Roadster is a local-first prototype for evidence-backed validation of highway Detailed Project
+Reports. It extracts source-anchored claims, compares them using deterministic validation
+engines, and challenges candidate findings before presenting them for officer review. It assists
+reviewers; it does not approve documents or take decisions on their behalf.
 
-## Trust and data handling
+## Synthetic demo
 
-- Machine findings are for officer review; synthetic results are labelled `SYNTHETIC`.
-- Values and chainages use exact decimal arithmetic; models do not decide compliance, severity,
-  arithmetic, or precedence.
-- Sample material stays outside the repository and is never sent to hosted services or used for
-  training. This prototype confers no right or preference in any NHAI procurement.
+Install Python 3.12, [uv](https://docs.astral.sh/uv/), Node.js, pnpm and GNU make. From the
+repository root, bootstrap once, then run the synthetic end-to-end check and start the workbench:
 
-## Project status
+```sh
+make bootstrap
+cd ui && pnpm install && cd ..
+make e2e
+make dev
+```
 
-This checkout is at P0 bootstrap. Contracts and orchestration tooling are being established.
-The `make demo` and verification targets (`make verify-fast`) are available.
-See [AGENTS.md](AGENTS.md) and the [P0/P1 phase plans](orchestration/plans/) for working rules
-and current scope. The implementation-plan source is not yet included in this public checkout
-because it still needs a Strict Mode S review.
+Open http://localhost:5173. The API is at http://127.0.0.1:8000. `make e2e` checks and runs
+the seed-0 synthetic package; its artifacts are written to `artifacts/e2e/`. The workbench API
+currently uses a synthetic mock repository, not the pipeline's generated findings.
+Alternatively, `make demo` starts the API and prints its mode and contract version.
 
-Module docs: [tooling](docs/modules/tooling.md) · phase reports: [P0](docs/reports/P0/).
+## Layout
+
+- `roadster/` — ingestion, extraction, ledger, validation, API and assurance code.
+- `ui/` — React officer workbench.
+- `tests/` — automated tests.
+- `registry/` — provision and source registry data.
+- `fixtures/synthetic/` — synthetic demo fixtures.
+- `docs/` — module and [submission documentation](docs/submission/README.md).
+
+## Verification
+
+```sh
+make verify-fast
+make verify-lane LANE=<id> PHASE=<n>
+```
+
+The lane check also checks changed-file scope against the selected phase plan.
+
+## Data and review
+
+Strict Mode S: agents never read the sample. The human runs sample commands locally; sample
+material and sample-derived outputs must remain outside Git and must not be sent to hosted
+services. Synthetic results carry the **SYNTHETIC** watermark and must not be mixed with real
+results. Machine-generated findings are for officer review.
+
+Prototype; confers no right or preference in any NHAI procurement.
