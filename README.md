@@ -40,6 +40,23 @@ make verify-lane LANE=<id> PHASE=<n>
 
 The lane check also checks changed-file scope against the selected phase plan.
 
+## Status
+
+Synthetic seed-0 recall is 14 of 23 expected defects (60.87%). Automated scorer
+precision is 16 of 21 mapped raised findings (76.19%), using a limited page-level
+anchor method. Source-validated precision is 1 of 66 raised findings (1.52%),
+with 42 of 66 evaluated (63.64%); inconclusive findings remain in the denominator.
+See [precision](docs/submission/precision.md) for the methods and breakdown.
+H05 is not silent: an `EDITION-CITATION` finding shares its anchor. D02, D05,
+D08 and D09 were not detected; D16, D17 and D19 are not implemented (see
+[undetected families](docs/submission/undetected-families.md)). Calibration is
+not shipped; raw confidence is retained. The audit found NEEDS WORK because raw
+scores are all 0 or 1, calibrated ECE is degenerate, and labels depend on verdict.
+Real-document benchmarking is pending the human's written waiver. Only the human
+produces sample outputs on the human's machine with `make sample-run`,
+`make sample-summary` and `make sample-export`; outputs are not committed.
+The submission deadline is 7 Dec 2026, 11:00 AM IST, per the official Notice.
+
 ## Data and review
 
 Strict Mode S: agents never read the sample. The human runs sample commands locally; sample
