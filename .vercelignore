@@ -1,0 +1,9 @@
+# Second layer behind git tracking: never upload sample, private or generated material.
+Demo/
+docs/sample/
+.private/
+data/public/
+artifacts/
+submission/private-outputs/
+tests/
+node_modules/

@@ -105,14 +105,17 @@ test('workspace dashboard renders the projects, counts and observations from the
   await expect(screen.getByText('SYNTHETIC DEMONSTRATION').first()).toBeVisible();
   await expect(screen.getByText('02', { exact: true })).toBeVisible();
   await expect(screen.getByText('Synthetic projects', { exact: true })).toBeVisible();
-  await expect(screen.getByText('4 / 7', { exact: true })).toBeVisible();
+  await expect(screen.getByText('Raised in the shared run')).toBeVisible();
+  await expect(screen.getByText('One shared run covers all projects')).toBeVisible();
+  await expect(screen.getByText('3 / 5', { exact: true })).toBeVisible();
   await expect(screen.getByText('ROUTE-F-A', { exact: true }).first()).toBeVisible();
   await expect(screen.getByText('ROUTE-F-B', { exact: true }).first()).toBeVisible();
-  await expect(screen.getByText('5 observations · 3 reviewed')).toBeVisible();
-  await expect(screen.getByText('2 observations · 1 reviewed')).toBeVisible();
+  await expect(screen.getByText('Status: Synthetic')).toHaveCount(2);
+  await expect(screen.getByText(/observations ·/)).toHaveCount(0);
   await expect(screen.getByText('Bid date 2026-02-12')).toBeVisible();
   await expect(screen.getByText('Bid date not recorded')).toBeVisible();
-  await expect(screen.getByText('Preview not available')).toHaveCount(3);
+  await expect(screen.locator('img.extra-preview')).toHaveCount(3);
+  await expect(screen.getByRole('img', { name: 'Concrete bridge over a valley' })).toBeVisible();
   await expect(screen.getByText('Eastbank corridor')).toHaveCount(0);
   await expect(page.locator('.watermark')).toHaveText('SYNTHETIC');
 });
@@ -178,7 +181,8 @@ test('valley summary shows the selected project, its counts and the recorded ass
   await expect(screen.getByText('Bid date not recorded')).toBeVisible();
   await expect(screen.getByText('Assurance run ROUTE-F-RUN')).toBeVisible();
   await expect(screen.getByText('Precision 80.0%, recall 50.0%, 1 false positive, 2 misses.')).toBeVisible();
-  await expect(screen.getByText('Preview not available')).toHaveCount(1);
+  await expect(screen.locator('img.extra-preview')).toHaveCount(1);
+  await expect(screen.getByRole('img', { name: 'Road cut between slopes beside a river' })).toBeVisible();
   await expect(screen.getByText('Valley approach', { exact: true })).toHaveCount(0);
 });
 

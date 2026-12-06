@@ -39,6 +39,7 @@ from fastapi.responses import JSONResponse
 
 from roadster import CONTRACTS_VERSION
 from roadster.api import mock
+from roadster.api.deploy import check_deployed_config, is_deployed
 from roadster.api.jobs import JobRegistry
 from roadster.api.png import evidence_png
 from roadster.api.store import Store
@@ -50,7 +51,9 @@ REVIEW_NOTICE = "MACHINE-GENERATED — FOR OFFICER REVIEW"
 
 
 def current_mode() -> str:
-    """Return the explicitly configured data mode. Defaults to SYNTHETIC."""
+    """Return the data mode: from config, defaulting to SYNTHETIC; always SYNTHETIC when deployed."""
+    if is_deployed():
+        return "SYNTHETIC"
     mode = os.environ.get(MODE_ENV, "SYNTHETIC").upper()
     return mode if mode in {"REAL", "SYNTHETIC"} else "SYNTHETIC"
 
@@ -79,6 +82,7 @@ def _error(status: int, code: str, message: str) -> JSONResponse:
 
 
 def create_app(store: Store | None = None, jobs: JobRegistry | None = None) -> FastAPI:
+    check_deployed_config()
     repo = store or Store()
     registry = jobs or JobRegistry()
 

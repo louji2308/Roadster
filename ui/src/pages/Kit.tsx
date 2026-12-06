@@ -22,22 +22,16 @@ import {
   VERDICTS,
   type StickerTone,
 } from '../design/tokens';
-import type { Refutation } from '../components/kit';
+import type { EvidenceReading } from '../components/kit';
+import { getMeta, listFindings, listProjects } from '../api/client';
+import type { Anchor, ApiMeta, Finding } from '../api/types';
+import { useLoad } from './extra/data';
+import type { Loadable } from './landing/template/serverState';
 
 const NAV_ITEMS = [
   { to: '/kit', label: 'Kit' },
   { to: '/kit#tokens', label: 'Tokens' },
   { to: '/kit#workbench', label: 'Workbench' },
-];
-
-const REFUTATIONS: Refutation[] = [
-  { test: 'T1', outcome: 'CLEARED', note: 'No unit mismatch after normalisation' },
-  { test: 'T2', outcome: 'CLEARED' },
-  { test: 'T3', outcome: 'DOWNGRADED', note: 'Second read disagreed on one digit' },
-  { test: 'T4', outcome: 'NOT_APPLICABLE' },
-  { test: 'T5', outcome: 'CLEARED' },
-  { test: 'T6', outcome: 'RECLASSIFIED' },
-  { test: 'T7', outcome: 'CLEARED' },
 ];
 
 const SWATCHES: { label: string; token: string; className: string }[] = [
@@ -56,7 +50,67 @@ function toneFor(index: number): StickerTone {
   return STICKER_TONES[index % STICKER_TONES.length];
 }
 
+interface KitFinding {
+  meta: ApiMeta;
+  finding: Finding | null;
+}
+
+async function loadFirstFinding(): Promise<KitFinding> {
+  const [meta, projects] = await Promise.all([getMeta(), listProjects()]);
+  const project = projects.items[0];
+  if (!project) return { meta, finding: null };
+  const findings = await listFindings(project.id);
+  return { meta, finding: findings.items[0] ?? null };
+}
+
+function readingFor(anchor: Anchor | undefined, value: string | undefined, normalised: string | undefined): EvidenceReading {
+  if (!anchor) return { document: '—', locator: '—', value: '—' };
+  const location = 'page' in anchor.location ? `p. ${anchor.location.page}` : `sheet ${anchor.location.sheet}, cell ${anchor.location.cell}`;
+  return { document: anchor.doc_id, locator: location, value: value ?? '—', normalised: normalised ?? undefined };
+}
+
+/** The first finding of the first project from the API; every field is an em dash until it loads or when none exists. */
+function KitFindingCard({ state }: { state: Loadable<KitFinding> }) {
+  const finding = state.status === 'ready' ? state.value.finding : null;
+  const pending = state.status === 'loading' ? '…' : '—';
+  const synthetic = state.status === 'ready' && state.value.meta.mode === 'SYNTHETIC';
+  const refutations = finding?.refutations ?? [];
+  const applicable = refutations.filter((refutation) => refutation.outcome !== 'NOT_APPLICABLE');
+  const survived = applicable.filter((refutation) => refutation.outcome === 'CLEARED').length;
+  const [left, right] = [finding?.evidence_pair[0], finding?.evidence_pair[1]];
+  return (
+    <div className="kit-stack watermark-host">
+      <StampBand />
+      <Watermark mode={synthetic ? 'SYNTHETIC' : 'REAL'} />
+      <Card
+        title={finding?.observation_text ?? pending}
+        eyebrow={synthetic ? 'Synthetic demo - not a measured result' : 'First finding of the first project'}
+      >
+        <div className="kit-stack">
+          <div className="kit-row">
+            {finding ? <SeverityBadge severity={finding.severity} /> : <span className="muted">{pending}</span>}
+            {finding && <VerdictBadge verdict={finding.verdict} />}
+            <span className="muted tnum">confidence {finding ? finding.confidence.toFixed(2) : pending}</span>
+          </div>
+          <EvidencePair
+            left={readingFor(left, finding?.values[0]?.literal, finding?.values[0]?.normalized_decimal ?? undefined)}
+            right={readingFor(right, finding?.values[1]?.literal, finding?.values[1]?.normalized_decimal ?? undefined)}
+          />
+          <p className="muted">{finding?.suggested_action ?? pending}</p>
+          <div className="kit-stack">
+            <span className="eyebrow">
+              {finding ? `Skeptic - survived ${survived} of ${applicable.length} applicable` : `Skeptic - ${pending}`}
+            </span>
+            <SkepticChips refutations={refutations} />
+          </div>
+        </div>
+      </Card>
+    </div>
+  );
+}
+
 export function Kit() {
+  const firstFinding = useLoad(loadFirstFinding, []);
   return (
     <>
       <section className="band band--sky" aria-labelledby="kit-title">
@@ -144,7 +198,7 @@ export function Kit() {
             </Card>
             <Card size="sm">
               <span className="eyebrow">Body / Inter 16</span>
-              <p>Officer-readable body text with tabular figures: 3,500 / 3.500 / 12.40.</p>
+              <p>Officer-readable body text, set with tabular figures.</p>
               <p className="tnum">0123456789</p>
             </Card>
           </div>
@@ -208,46 +262,7 @@ export function Kit() {
           <h2 id="workbench-title" className="kit-section__title">
             Workbench pieces
           </h2>
-          <div className="kit-stack watermark-host">
-            <StampBand />
-            <Watermark mode="SYNTHETIC" />
-            <Card
-              title="Shoulder width differs between Schedule B and Chapter 6"
-              eyebrow="Synthetic demo - not a measured result"
-            >
-              <div className="kit-stack">
-                <div className="kit-row">
-                  <SeverityBadge severity="MAJOR" />
-                  <VerdictBadge verdict="CONFLICT" />
-                  <span className="muted tnum">confidence 0.82</span>
-                </div>
-                <EvidencePair
-                  left={{
-                    document: 'Schedule B',
-                    locator: 'sheet 1, row 4',
-                    value: '3,500 mm',
-                    normalised: '3.500 m',
-                    basis: 'EXISTING',
-                  }}
-                  right={{
-                    document: 'Chapter 6',
-                    locator: 'p. 2, clause 6.3',
-                    value: '3.5 m',
-                    normalised: '3.500 m',
-                    basis: 'DESIGN',
-                  }}
-                />
-                <p className="muted">
-                  Schedule B states 3,500 mm; Chapter 6 states 3.5 m. The difference is shown, not
-                  hidden.
-                </p>
-                <div className="kit-stack">
-                  <span className="eyebrow">Skeptic - survived 5 of 7 applicable</span>
-                  <SkepticChips refutations={REFUTATIONS} />
-                </div>
-              </div>
-            </Card>
-          </div>
+          <KitFindingCard state={firstFinding} />
           <LadderDiagram activeKey="B" />
         </section>
 

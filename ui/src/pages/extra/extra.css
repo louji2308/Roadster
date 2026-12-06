@@ -1,14 +1,9 @@
 /* Extra template screens: placeholder for a withheld preview image and one line of live copy. */
-.extra-placeholder {
+.extra-preview {
   position: absolute;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  display: block;
   border: 1px solid #202722;
   border-radius: 20px;
-  background: #dceeff;
-  color: #50605a;
-  font: 500 13px 'IBM Plex Mono', monospace;
   pointer-events: none;
 }
 
