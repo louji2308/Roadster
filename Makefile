@@ -11,7 +11,7 @@ help:
 
 bootstrap:
 	$(UV) sync --python 3.12
-	@echo "bootstrap ok — $(UV) run pytest"
+	@echo "bootstrap ok - next: make verify-fast"
 
 envcheck:
 	bash tools/envcheck.sh
@@ -43,8 +43,10 @@ scope-check:
 
 verify-fast: lint typecheck test contract-check confidentiality-check licence-check
 
+# Avoid recursive make: $(MAKE) breaks when the make path contains a space.
 verify-lane: verify-fast
-	@if [ -n "$(LANE)" ]; then $(MAKE) scope-check LANE=$(LANE); fi
+	@if [ -z "$(LANE)" ]; then echo "usage: make verify-lane LANE=L1A"; exit 2; fi
+	$(UV) run python tools/scope_check.py --lane $(LANE) --base $(BASE)
 
 verify-phase:
 	$(MAKE) verify-fast

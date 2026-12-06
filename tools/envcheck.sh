@@ -24,6 +24,8 @@ printf '%-12s' 'docker:'; have docker && docker --version || echo missing
 printf '%-12s' 'memory:'
 if have free; then free -h | awk '/^Mem:/ {print $2" total, "$7" available"}'
 elif have wmic; then wmic OS get TotalVisibleMemorySize /value 2>/dev/null | tr -d '\r' | awk -F= '/TotalVisible/ {printf "%.1f GiB\n", $2/1048576}'
+elif have powershell; then
+  powershell -NoProfile -Command "'{0:N1} GiB' -f ((Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory/1GB)" 2>/dev/null | tr -d '\r'
 else echo 'unknown'; fi
 
 printf '%-12s' 'disk:'; df -h "$ROOT" 2>/dev/null | awk 'NR==2 {print $4" free"}' || echo unknown
