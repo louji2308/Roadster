@@ -1,13 +1,15 @@
-from roadster.ml.calibrate import Calibrator
+﻿from roadster.ml.calibrate import Calibrator
 from roadster.ml.training import labels_for_findings
 from roadster.skeptic import run
 from tests.skeptic.factories import candidate, claim
 
 
-def test_artifact_is_fitted_and_probabilities_bounded() -> None:
+def test_no_artifact_means_raw_confidence_identity() -> None:
+    # Owner decision: calibration is not shipped; raw confidence is kept.
     model = Calibrator.load()
-    assert model.fitted
-    assert all(0 <= model.predict(x) <= 1 for x in (0, 0.1, 0.9, 1))
+    assert not model.fitted
+    assert model.version == "identity"
+    assert all(model.predict(x) == x for x in (0, 0.1, 0.9, 1))
 
 
 def test_labels_use_families_and_anchor_matching() -> None:
@@ -31,7 +33,7 @@ def test_skeptic_loads_artifact_without_changing_severity() -> None:
     claims = [claim("a", "10.00"), claim("b", "12.00")]
     [raw] = run(candidates, claims, calibrator=Calibrator())
     [calibrated] = run(candidates, claims)
-    assert calibrated.model_stamp.model_version == Calibrator.load().version
+    assert calibrated.model_stamp.model_version == Calibrator.load().version == "identity"
     assert calibrated.severity == raw.severity
     assert calibrated.verdict == raw.verdict
     assert 0 <= calibrated.confidence <= 1
