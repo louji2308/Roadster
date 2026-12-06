@@ -8,6 +8,7 @@ error — those are the failure modes that silently corrupt extraction downstrea
 
 from __future__ import annotations
 
+import difflib
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -24,6 +25,12 @@ from roadster.match.normalise import (
 DEFAULT_PATH = Path(__file__).resolve().parent / "canonical_fields.yaml"
 
 KINDS = frozenset({"text", "decimal", "integer", "unit", "chainage", "span", "enum"})
+
+# A typo-tolerant fallback is allowed only above this similarity, and only for headers
+# long enough that a near-match is meaningful. Below the threshold the field stays
+# unmapped: an officer mapping a column is cheap, a wrong column is not (AGENTS §2.2).
+SIMILARITY_THRESHOLD = 0.9
+MIN_SIMILARITY_LENGTH = 6
 
 
 class VocabularyError(ValueError):
@@ -95,8 +102,30 @@ class CanonicalVocabulary:
         if name is None:
             name = self._by_tokens(tokens(cored))
         if name is None:
+            name = self._by_similarity(cored)
+        if name is None:
             return None
         return HeaderMatch(observed, self.field(name), unit, normalised)
+
+    def _by_similarity(self, observed: str) -> str | None:
+        """Typo fallback: the single field above the threshold, else abstain."""
+
+        if len(observed) < MIN_SIMILARITY_LENGTH:
+            return None
+        best = 0.0
+        winners: set[str] = set()
+        for key, name in self._index.items():
+            if len(key) < MIN_SIMILARITY_LENGTH:
+                continue
+            score = difflib.SequenceMatcher(None, observed, key).ratio()
+            if score < SIMILARITY_THRESHOLD:
+                continue
+            if score > best:
+                best, winners = score, {name}
+            elif score == best:
+                winners.add(name)
+        # Two fields fitting equally well is ambiguity, not a coin toss.
+        return winners.pop() if len(winners) == 1 else None
 
     def _by_tokens(self, observed: tuple[str, ...]) -> str | None:
         candidates: list[tuple[int, str]] = []
