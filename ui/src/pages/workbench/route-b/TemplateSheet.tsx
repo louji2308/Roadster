@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import { bindSampleCopy, useTemplateData } from '../../../design/templateData';
 import { TEMPLATE_SHEETS } from './templateSheets';
 import type { TemplateSpan } from './templateSheets';
 import './route-b.css';
@@ -88,8 +89,10 @@ export function TemplateSheet({ sheet, copy = {}, hotspots = [], onAction, child
 }
 
 function SheetText({ span, copy }: { span: TemplateSpan; copy: CopyValue | undefined }) {
+  const templateData = useTemplateData();
   if (copy === null) return null;
-  const [x, y, , h, family, size, weight, color, text] = span;
+  const [x, y, , h, family, size, weight, color, rawText] = span;
+  const text = bindSampleCopy(rawText, templateData);
   const style: CSSProperties = {
     left: x,
     top: y,
