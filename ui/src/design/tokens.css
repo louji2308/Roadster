@@ -1,0 +1,106 @@
+/*
+ * Roadster design tokens (C5 / AGENTS 11)
+ * Single source of truth for colour, type, spacing, radii, borders and controls.
+ * Components must consume these variables; no one-off values in component CSS.
+ */
+:root {
+  /* Ink and paper */
+  --ink: #000000;
+  --paper: #ffffff;
+  --charcoal: #1a1a1a;
+  --paper-muted: #fbf8f1;
+
+  /* Constitution section bands */
+  --band-sky: #dceeff;
+  --band-white: #ffffff;
+  --band-gray: #cccccc;
+
+  /* Six-colour sticker palette - always used together */
+  --sticker-blue: #4da2ff;
+  --sticker-mint: #55db9c;
+  --sticker-lavender: #e9ccff;
+  --sticker-ember: #fb4903;
+  --sticker-sunburst: #ffd731;
+  --sticker-violet: #5c4ade;
+
+  /* Semantic aliases (C5 colour map) */
+  --severity-critical: var(--sticker-ember);
+  --severity-major: var(--sticker-sunburst);
+  --severity-minor: var(--sticker-lavender);
+  --severity-advisory: var(--band-sky);
+  --verdict-conflict: var(--sticker-ember);
+  --verdict-non-compliant: var(--sticker-ember);
+  --verdict-legitimate: var(--sticker-lavender);
+  --verdict-inconclusive: var(--band-gray);
+  --verdict-authority-conflict: var(--sticker-violet);
+  --verdict-verified: var(--sticker-mint);
+
+  /* Typography - substitute faces, bundled locally via @fontsource */
+  --font-display: 'Antonio', 'Arial Narrow', system-ui, sans-serif;
+  --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --text-display: 200px;
+  --text-display-xl: 320px;
+  --text-h1: 48px;
+  --text-h2: 32px;
+  --text-h3: 22px;
+  --text-body: 16px;
+  --text-dense: 14px;
+  --text-label: 14px;
+
+  --leading-display: 0.78;
+  --leading-tight: 1.15;
+  --leading-body: 1.5;
+
+  /* Spacing scale */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+  --space-9: 96px;
+  --space-10: 128px;
+
+  /* Radii */
+  --radius-card-sm: 20px;
+  --radius-card: 28px;
+  --radius-card-lg: 40px;
+  --radius-pill: 1600px;
+  --radius-circle: 50%;
+
+  /* Controls and layout */
+  --control-height: 44px;
+  --page-max-width: 1440px;
+  --outline: 1px solid var(--ink);
+  --outline-width: 1px;
+
+  /* Focus ring: 3px ink + 2px Sunburst inner offset (no shadow) */
+  --focus-ring: 3px solid var(--ink);
+  --focus-offset: 3px;
+  --focus-inner: var(--sticker-sunburst);
+}
+
+/* Tailwind v4 theme bridge: token-named utilities (e.g. bg-band-sky). */
+@theme {
+  --color-ink: #000000;
+  --color-paper: #ffffff;
+  --color-charcoal: #1a1a1a;
+  --color-band-sky: #dceeff;
+  --color-band-white: #ffffff;
+  --color-band-gray: #cccccc;
+  --color-sticker-blue: #4da2ff;
+  --color-sticker-mint: #55db9c;
+  --color-sticker-lavender: #e9ccff;
+  --color-sticker-ember: #fb4903;
+  --color-sticker-sunburst: #ffd731;
+  --color-sticker-violet: #5c4ade;
+  --font-display: 'Antonio', 'Arial Narrow', system-ui, sans-serif;
+  --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --radius-card-sm: 20px;
+  --radius-card: 28px;
+  --radius-card-lg: 40px;
+  --radius-pill: 1600px;
+}
