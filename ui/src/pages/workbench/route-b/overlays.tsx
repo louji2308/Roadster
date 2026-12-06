@@ -18,10 +18,10 @@ export interface FunnelValues {
  */
 export function funnelOverlay(values: FunnelValues): ReactNode {
   const rows = [
-    { y: 737, color: '#dceeff', value: values.candidates },
-    { y: 773, color: '#e9dcff', value: values.survived },
-    { y: 809, color: '#ffe078', value: values.raised },
-    { y: 845, color: '#202722', value: values.confirmed },
+    { stage: 'candidates', y: 737, color: '#dceeff', value: values.candidates },
+    { stage: 'survived', y: 773, color: '#e9dcff', value: values.survived },
+    { stage: 'raised', y: 809, color: '#ffe078', value: values.raised },
+    { stage: 'confirmed', y: 845, color: '#202722', value: values.confirmed },
   ];
   const max = Math.max(0, ...rows.map((row) => row.value ?? 0));
   return (
@@ -32,6 +32,7 @@ export function funnelOverlay(values: FunnelValues): ReactNode {
         return (
           <div
             key={row.y}
+            data-stage={row.stage}
             aria-hidden="true"
             style={{
               position: 'absolute',

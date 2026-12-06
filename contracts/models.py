@@ -325,6 +325,7 @@ class FindingListResponse(ContractModel):
     items: list[Finding]
     total: int = Field(ge=0)
     mode: Mode
+    candidates: int | None = Field(default=None, ge=0)
 
 
 class EvidenceCell(ContractModel):

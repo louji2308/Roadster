@@ -47,6 +47,7 @@ type Detail = {
     precision: Rate;
     mapped_raised?: number;
     anchored_raised?: number;
+    unmatched_raised?: number;
     duplicate_anchored?: number;
   } | null;
 };
@@ -173,18 +174,19 @@ export function AccuracyPage() {
   }
 
   const stateCopy = detail && !figures ? STATE_TEXT[detail.accuracy_state] : undefined;
-  const precision = detail?.overall?.precision ?? null;
-  const falsePositives = detail?.accuracy?.false_positives ?? 0;
+  const overall = detail?.overall ?? null;
+  const precision = overall?.precision ?? null;
+  const mappedRaised = overall?.mapped_raised ?? 0;
+  const matchedRaised = overall?.anchored_raised ?? 0;
+  const falsePositives = overall?.unmatched_raised ?? 0;
+  const repeats = overall?.duplicate_anchored ?? 0;
   const runText = detail?.run_id
     ? `${detail.run_id.toUpperCase()}   /   SEED ${detail.manifest_seed ?? 'not recorded'}`
     : 'NO RECORDED RUN';
-  const benchmarkBody = figures
-    ? `${found} of ${planted} planted defects found. With ${falsePositives} false positives, ${
-        precision
-          ? `precision is ${precision.numerator}/${precision.denominator} (${pct(precision.value)})`
-          : 'precision is not defined (denominator is zero)'
-      }.`
-    : '';
+  const precisionText = precision
+    ? `Precision: ${precision.numerator} of ${precision.denominator} raised findings map to a planted defect (${pct(precision.value)}).`
+    : 'Precision is not defined: no raised finding maps to a planted defect.';
+  const benchmarkBody = figures ? `${found} of ${planted} planted defects found. ${precisionText}` : '';
 
   return (
     <div className="ac-screen" data-testid="accuracy-screen" style={{ height: footerY + 60 }}>
@@ -281,9 +283,9 @@ export function AccuracyPage() {
               </div>
             );
           })}
-          {defects.length > 0 && detail?.overall?.mapped_raised !== undefined && (
+          {defects.length > 0 && overall?.mapped_raised !== undefined && (
             <Abs x={806} y={357 + ROW_B * defects.length + 10} w={547} className="ac-small">
-              {`Mapped raised ${detail.overall.mapped_raised} · matched ${detail.overall.anchored_raised ?? 0} · false positives ${falsePositives} · ${detail.overall.duplicate_anchored ?? 0} matches repeat a defect already found`}
+              {`Mapped raised ${mappedRaised} = ${matchedRaised} matched + ${falsePositives} false positives · ${repeats} matches repeat a defect already found`}
             </Abs>
           )}
 

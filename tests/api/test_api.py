@@ -52,6 +52,25 @@ def test_pipeline_findings_replace_mock_when_present(tmp_path: Path) -> None:
     assert payload["mode"] == "SYNTHETIC"
 
 
+def test_findings_list_reports_the_run_candidate_count(tmp_path: Path) -> None:
+    findings = [item.model_dump(mode="json") for item in mock.FINDINGS[:2]]
+    store_module.FINDINGS_FILE.write_text(
+        json.dumps({"counts": {"candidates": 74}, "findings": findings}), encoding="utf-8"
+    )
+    client = TestClient(create_app(store=Store(data_dir=tmp_path)))
+    payload = client.get("/api/projects/SYN-PROJECT-01/findings").json()
+    validate(payload, component("FindingListResponse"))
+    assert payload["candidates"] == 74
+    assert payload["total"] == len(findings)
+
+
+def test_findings_list_candidate_count_is_null_without_a_recorded_run(tmp_path: Path) -> None:
+    client = TestClient(create_app(store=Store(data_dir=tmp_path)))
+    payload = client.get("/api/projects/SYN-PROJECT-01/findings").json()
+    validate(payload, component("FindingListResponse"))
+    assert payload["candidates"] is None
+
+
 def _rewrite(schema: object) -> object:
     """Point relative file refs at the schema's absolute $id so the registry resolves them."""
     if isinstance(schema, dict):

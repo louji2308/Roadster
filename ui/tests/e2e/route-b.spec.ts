@@ -79,3 +79,33 @@ test('filters narrow the list and an empty result shows the empty state', async 
   await page.getByLabel('Search').fill('zz-no-such-value-zz');
   await expect(page.getByText('No findings match')).toBeVisible();
 });
+
+test('the funnel shows the pipeline stages from the API on one scale, with an em dash for a missing value', async ({ page, request }) => {
+  const list = await (await request.get(`${API}/api/projects/${await projectId(request)}/findings`)).json();
+  const confirmed = await (await request.get(`${API}/api/projects/${await projectId(request)}/findings?status=CONFIRMED`)).json();
+  const survived = list.items.filter((item: { verdict: string; severity: string }) =>
+    (item.verdict === 'CONFLICT' || item.verdict === 'INCONCLUSIVE') && item.severity !== 'ADVISORY').length;
+  const stages: { stage: string; label: string; labelY: number; valueY: number; value: number | null }[] = [
+    { stage: 'candidates', label: 'Candidates', labelY: 733, valueY: 729, value: list.candidates ?? null },
+    { stage: 'survived', label: 'Survived challenge', labelY: 769, valueY: 765, value: survived },
+    { stage: 'raised', label: 'Raised', labelY: 805, valueY: 801, value: list.total },
+    { stage: 'confirmed', label: 'Confirmed', labelY: 841, valueY: 837, value: confirmed.total },
+  ];
+  const max = Math.max(0, ...stages.map((row) => row.value ?? 0));
+
+  await page.goto('/workbench');
+  const sheet = page.locator('[data-sheet]').filter({ hasText: 'How observations survived' });
+  for (const row of stages) {
+    await expect(sheet.locator(`span.rb-text[style*="left: 88px"][style*="top: ${row.labelY}px"]`)).toHaveText(row.label);
+    await expect(sheet.locator(`span.rb-text[style*="left: 641px"][style*="top: ${row.valueY}px"]`))
+      .toHaveText(row.value === null ? '—' : String(row.value));
+    const bar = sheet.locator(`[data-stage="${row.stage}"]`);
+    if (row.value === null || row.value <= 0 || max === 0) {
+      await expect(bar).toHaveCount(0);
+    } else {
+      await expect(bar).toHaveCount(1);
+      const width = await bar.evaluate((element) => parseFloat(getComputedStyle(element).width));
+      expect(Math.abs(width - (344 * row.value) / max)).toBeLessThan(1);
+    }
+  }
+});

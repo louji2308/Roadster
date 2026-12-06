@@ -38,6 +38,12 @@ def default_data_dir() -> Path:
     return REPO_ROOT / ".private" / "api-data"
 
 
+def _candidate_count(payload: object) -> int | None:
+    counts = payload.get("counts") if isinstance(payload, dict) else None
+    value = counts.get("candidates") if isinstance(counts, dict) else None
+    return value if isinstance(value, int) and not isinstance(value, bool) and value >= 0 else None
+
+
 def _atomic_write(path: Path, payload: object) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     serialised = json.dumps(payload, indent=2, sort_keys=True, ensure_ascii=False)
@@ -74,11 +80,13 @@ class Store:
         self.rules = list(mock.RULES)
         self.unmapped_headers = [dict(item) for item in mock.UNMAPPED_HEADERS]
         self.pipeline_findings = FINDINGS_FILE.is_file()
+        self.candidates: int | None = None
         if self.pipeline_findings:
             payload = json.loads(FINDINGS_FILE.read_text(encoding="utf-8-sig"))
             findings = [Finding.model_validate(item) for item in payload["findings"]]
             if any(finding.mode != Mode.SYNTHETIC for finding in findings):
                 raise ValueError("Pipeline findings must be synthetic")
+            self.candidates = _candidate_count(payload)
         else:
             findings = mock.FINDINGS
         self.findings = {finding.id: finding for finding in findings}

@@ -185,7 +185,12 @@ def create_app(store: Store | None = None, jobs: JobRegistry | None = None) -> F
         items = repo.list_findings(
             severity=severity, verdict=verdict, rule=rule, status=status, q=q
         )
-        return _json(FindingListResponse(items=items, total=len(items), mode=repo.mode), repo.mode)
+        return _json(
+            FindingListResponse(
+                items=items, total=len(items), mode=repo.mode, candidates=repo.candidates
+            ),
+            repo.mode,
+        )
 
     @app.get("/api/findings/{finding_id}")
     def get_finding(finding_id: str) -> JSONResponse:

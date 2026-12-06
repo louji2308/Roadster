@@ -174,6 +174,22 @@ test.describe('accuracy: assurance and misses', () => {
     }));
     await page.goto('/accuracy');
     await expect(page.getByText(/accuracy_state\s+UNDEFINED/)).toBeVisible();
-    await expect(page.getByText(/precision is not defined \(denominator is zero\)/)).toBeVisible();
+    await expect(page.getByText('Precision is not defined: no raised finding maps to a planted defect.')).toBeVisible();
+  });
+
+  test('the precision card and the table read the same mapped and matched figures', async ({ page }) => {
+    await mockAssurance(page, detail({
+      accuracy: { sample_size: 2, precision: 0.8421, recall: 0.6087, false_positives: 3, false_negatives: 9 },
+      overall: {
+        precision: { value: 0.8421, numerator: 16, denominator: 19, wilson95: [0.6, 0.9] },
+        mapped_raised: 19,
+        anchored_raised: 16,
+        unmatched_raised: 3,
+        duplicate_anchored: 2,
+      },
+    }));
+    await page.goto('/accuracy');
+    await expect(page.getByText('Precision: 16 of 19 raised findings map to a planted defect (84%).')).toBeVisible();
+    await expect(page.getByText('Mapped raised 19 = 16 matched + 3 false positives · 2 matches repeat a defect already found')).toBeVisible();
   });
 });

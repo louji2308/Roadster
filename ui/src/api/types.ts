@@ -84,6 +84,7 @@ export interface FindingListResponse {
   items: Finding[];
   total: number;
   mode: "REAL" | "SYNTHETIC";
+  candidates?: number | null;
 }
 
 export interface EvidenceCellsResponse {

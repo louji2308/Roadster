@@ -336,6 +336,10 @@ components:
           items: { $ref: '#/components/schemas/Finding' }
         total: { type: integer, minimum: 0 }
         mode: { enum: [REAL, SYNTHETIC] }
+        candidates:
+          description: Engine candidates in the recorded run that produced these findings (findings file counts.candidates); null when no run is recorded. Added in contract 1.0.0 as an additive field (owner-assigned, 7 Dec 2026).
+          type: [integer, 'null']
+          minimum: 0
     EvidenceCellsResponse:
       type: object
       additionalProperties: false

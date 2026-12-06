@@ -26,6 +26,8 @@ export interface WorkbenchData {
   all: Finding[];
   /** Findings matching the current filter. */
   items: Finding[];
+  /** Engine candidates in the recorded run; null when no run is recorded. */
+  candidates: number | null;
   statusById: Map<string, ReviewStatus>;
   claimsById: Map<string, Claim>;
   coverage: CoverageRecord[];
@@ -81,6 +83,7 @@ export async function loadWorkbench(filter: FindingFilter): Promise<WorkbenchDat
     mode: all.mode,
     all: all.items,
     items: items.items,
+    candidates: all.candidates ?? null,
     statusById,
     claimsById: new Map(spine.claims.map((claim) => [claim.id, claim])),
     coverage: coverage.records,
