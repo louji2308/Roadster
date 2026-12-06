@@ -18,12 +18,15 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 
-# Paths any worker may touch: tests for own logic and the one-page module doc.
+# Paths any worker may touch: tests for own logic, the one-page module doc, and the
+# lockfiles that regenerate from whichever dependency manifest the lane owns.
 COMMON_PATHS = (
     "tests/**",
     "docs/modules/**",
     "LICENSES.csv",
     "README.md",
+    "uv.lock",
+    "pnpm-lock.yaml",
 )
 
 # P0 plan, L0A MUST: "FastAPI/pytest hello, CLI stub". The scaffold files implementing
