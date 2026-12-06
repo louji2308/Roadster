@@ -1,81 +1,166 @@
-import { useState } from 'react';
-import { Button, Card, SeverityBadge, StampBand, Watermark } from '../../components/kit';
-import { SEVERITIES, type Severity } from '../../design/tokens';
-import {
-  DEMOTE_AFTER,
-  effectiveTier,
-  markNotUseful,
-  queueCounts,
-  restoreRule,
-  type RuleState,
-} from './circuit';
+﻿import { useEffect, useState, type ReactNode } from 'react';
+import { listRules, restoreRule } from '../../api/client';
+import type { RuleCard, RuleListResponse } from '../../api/types';
+import './rules.css';
 
-export const SYNTHETIC_RULES: RuleState[] = [
-  { id: 'SYN-UI-RULE-01', title: 'Schedule value matches chapter statement', baseTier: 'MAJOR', open: 4, notUseful: 0, demoted: false, log: [] },
-  { id: 'SYN-UI-RULE-02', title: 'Clause 1.3 arithmetic on quantities', baseTier: 'CRITICAL', open: 2, notUseful: 0, demoted: false, log: [] },
-  { id: 'SYN-UI-RULE-03', title: 'Numerals against words', baseTier: 'MINOR', open: 3, notUseful: 0, demoted: false, log: [] },
-  { id: 'SYN-UI-RULE-04', title: 'Chainage span grammar', baseTier: 'ADVISORY', open: 1, notUseful: 0, demoted: false, log: [] },
-];
+// Positions are the template's Y coordinates minus 95px; the app shell draws the band and nav above.
+const BASE_ROWS = 4;
+const ROW_PITCH = 52;
+const CARD_HEIGHT = 344;
+const STATUS_TEXT: Record<RuleCard['status'], string> = {
+  ACTIVE: 'Active',
+  ADVISORY_ONLY: 'Demoted',
+  DISABLED: 'Disabled',
+};
 
-function stamp(): string {
-  return new Date().toISOString().slice(11, 19);
+type LoadState =
+  | { kind: 'loading' }
+  | { kind: 'error'; message: string }
+  | { kind: 'loaded'; data: RuleListResponse };
+
+function errorText(error: unknown): string {
+  return error instanceof Error ? error.message : 'Network error';
+}
+
+function Abs({ x, y, w, className, title, children }: {
+  x: number;
+  y: number;
+  w?: number;
+  className: string;
+  title?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className={`rg-abs ${className}`} style={{ left: x, top: y, width: w }} title={title}>
+      {children}
+    </div>
+  );
 }
 
 export function RulesPage() {
-  const [rules, setRules] = useState<RuleState[]>(SYNTHETIC_RULES);
-  const counts = queueCounts(rules);
+  const [state, setState] = useState<LoadState>({ kind: 'loading' });
+  const [busy, setBusy] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+
+  async function load() {
+    try {
+      setState({ kind: 'loaded', data: await listRules() });
+    } catch (error) {
+      setState({ kind: 'error', message: errorText(error) });
+    }
+  }
+
+  useEffect(() => {
+    void load();
+  }, []);
+
+  async function restore(id: string) {
+    setBusy(id);
+    setActionError(null);
+    try {
+      await restoreRule(id);
+      await load();
+    } catch (error) {
+      setActionError(errorText(error));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  const items = state.kind === 'loaded' ? state.data.items : [];
+  const mode = state.kind === 'loaded' ? state.data.mode : null;
+  const demoted = items.filter((rule) => rule.status === 'ADVISORY_ONLY');
+  const extra = Math.max(0, items.length - BASE_ROWS) * ROW_PITCH;
+  const footerY = 916 + extra;
+  const panelHeight = Math.max(279, 170 + 84 * demoted.length);
 
   return (
-    <main className="rules-page">
-      <StampBand />
-      <h1 className="display-title">Rules</h1>
-      <p>
-        A rule that officers mark not useful {DEMOTE_AFTER} times is demoted to ADVISORY automatically. Every change is logged.
-      </p>
-      <Watermark mode="SYNTHETIC" />
-      <p className="tnum" data-testid="queue-counts">
-        Queue: {SEVERITIES.map((s: Severity) => `${s} ${counts[s]}`).join(' · ')}
-      </p>
-      {rules.map((rule) => (
-        <Card
-          key={rule.id}
-          eyebrow={rule.id}
-          title={rule.title}
-          tone={rule.demoted ? 'gray' : 'paper'}
-          size="sm"
-          footnote={`Not useful: ${rule.notUseful} of ${DEMOTE_AFTER}`}
-        >
-          <div className="kit-stack" data-rule={rule.id} data-demoted={rule.demoted ? 'true' : 'false'}>
-            <span>
-              Base <SeverityBadge severity={rule.baseTier} /> · Effective{' '}
-              <SeverityBadge severity={effectiveTier(rule)} />
-            </span>
-            <span className="tnum">Open findings: {rule.open}</span>
-            <div className="kit-row">
-              <Button
-                variant="ghost"
-                size="sm"
-                disabled={rule.demoted}
-                onClick={() => setRules((prev) => markNotUseful(prev, rule.id, stamp()))}
-              >
-                Not useful
-              </Button>
-              {rule.demoted && (
-                <Button size="sm" onClick={() => setRules((prev) => restoreRule(prev, rule.id, stamp()))}>
-                  Restore
-                </Button>
-              )}
-            </div>
-            {rule.log.length > 0 && (
-              <ol className="rule-log">
-                {rule.log.map((line, index) => (
-                  <li key={`${rule.id}-${index}`}>{line}</li>
-                ))}
-              </ol>
-            )}
+    <div className="rg-screen" data-testid="rules-screen" style={{ height: footerY + 60 }}>
+      <Abs x={64} y={61} className="rg-eyebrow rg-pre">RULES   /   GOVERNANCE</Abs>
+      <Abs x={62} y={86} className="rg-display">Rule registry</Abs>
+      <Abs x={65} y={162} className="rg-intro">
+        Inspect each rule’s source, severity cap and officer feedback before using its result.
+      </Abs>
+      {mode === 'SYNTHETIC' && <div className="rg-synthetic" style={{ left: 1276, top: 24 }}>SYNTHETIC</div>}
+
+      {actionError && (
+        <div role="alert" className="rg-alert" style={{ left: 64, top: 200 }}>
+          Restore failed. {actionError}
+        </div>
+      )}
+
+      <div className="rg-card" style={{ left: 64, top: 226, width: 1312, height: CARD_HEIGHT + extra }} />
+      <Abs x={90} y={251} className="rg-section">Registered checks</Abs>
+      <div className="rg-band" style={{ left: 86, top: 303, width: 1268, height: 38 }} />
+      <Abs x={98} y={313} className="rg-th">RULE</Abs>
+      <Abs x={398} y={313} className="rg-th">PARAMETER</Abs>
+      <Abs x={582} y={313} className="rg-th">PROVENANCE</Abs>
+      <Abs x={997} y={313} className="rg-th">STATUS</Abs>
+
+      {items.map((rule, index) => {
+        const top = 341 + ROW_PITCH * index;
+        const label = `${rule.id} · ${rule.title}`;
+        const isDemoted = rule.status === 'ADVISORY_ONLY';
+        return (
+          <div key={rule.id} data-rule={rule.id} data-status={rule.status}>
+            <Abs x={98} y={top + 16} w={280} className="rg-cell rg-clip" title={label}>{label}</Abs>
+            <Abs x={398} y={top + 16} w={170} className="rg-cell rg-clip" title={rule.parameter}>{rule.parameter}</Abs>
+            <Abs x={582} y={top + 16} w={80} className="rg-cell">{rule.provenance}</Abs>
+            <Abs x={997} y={top + 16} w={110} className={isDemoted ? 'rg-mono' : 'rg-cell'}>{STATUS_TEXT[rule.status]}</Abs>
+            <div className="rg-rule-line" style={{ left: 86, top: 393 + ROW_PITCH * index, width: 1268 }} />
           </div>
-        </Card>
-      ))}
-    </main>
+        );
+      })}
+
+      {state.kind === 'loading' && <Abs x={98} y={357} className="rg-body">Loading rules…</Abs>}
+      {state.kind === 'error' && (
+        <Abs x={98} y={357} className="rg-alert" w={1100}>
+          <span role="alert">Rules could not be loaded. {state.message}</span>
+        </Abs>
+      )}
+      {state.kind === 'loaded' && items.length === 0 && (
+        <Abs x={98} y={357} className="rg-body">No rules are registered.</Abs>
+      )}
+
+      {demoted.length > 0 && (
+        <>
+          <div className="rg-panel" style={{ left: 759, top: 592, width: 617, height: panelHeight }} />
+          <Abs x={782} y={614} className="rg-eyebrow rg-pre">
+            {demoted.length === 1 ? `CIRCUIT BREAKER   /   ${demoted[0].id}` : 'CIRCUIT BREAKER'}
+          </Abs>
+          <Abs x={782} y={651} className="rg-section">
+            {demoted.length === 1 ? 'Rule demoted to Advisory' : 'Rules demoted to Advisory'}
+          </Abs>
+          <div className="rg-panel-text" style={{ left: 782, top: 703, width: 560 }}>
+            The circuit breaker recorded its demotion. An officer can restore it.
+          </div>
+          {demoted.map((rule, index) => {
+            const top = 757 + 84 * index;
+            return (
+              <div key={rule.id}>
+                <Abs x={782} y={top} w={560} className="rg-cell rg-clip" title={rule.title}>
+                  {rule.id} · {rule.title}
+                </Abs>
+                <button
+                  type="button"
+                  className="rg-restore"
+                  style={{ left: 782, top: top + 40 }}
+                  disabled={busy !== null}
+                  onClick={() => void restore(rule.id)}
+                >
+                  {busy === rule.id ? 'Restoring…' : 'Restore rule'}
+                </button>
+              </div>
+            );
+          })}
+        </>
+      )}
+
+      <div className="rg-rule-line" style={{ left: 64, top: footerY, width: 1312 }} />
+      <Abs x={64} y={footerY + 23} className="rg-footnote">
+        Prototype built for the NHAI Innovation Hackathon. Confers no right or preference in any NHAI procurement.
+      </Abs>
+      <Abs x={933} y={footerY + 37} className="rg-sign">Drawn by Roadster   ·   Checked by officer  __________</Abs>
+    </div>
   );
 }

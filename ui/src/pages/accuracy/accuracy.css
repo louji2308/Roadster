@@ -1,0 +1,181 @@
+.ac-screen {
+  position: relative;
+  width: 1440px;
+  margin: 0 auto;
+  color: #202722;
+  font-family: 'Hanken Grotesk', Arial, sans-serif;
+  line-height: 1.24;
+}
+
+.ac-abs {
+  position: absolute;
+  line-height: 1.24;
+  white-space: nowrap;
+}
+
+.ac-pre {
+  white-space: pre;
+}
+
+.ac-clip {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ac-eyebrow {
+  font-family: 'IBM Plex Mono', monospace;
+  font-weight: 500;
+  font-size: 13px;
+  color: #50605a;
+}
+
+.ac-alert {
+  color: #ae351d;
+}
+
+.ac-display {
+  font-family: 'Lilita One', 'Bowlby One', sans-serif;
+  font-weight: 400;
+  font-size: 54px;
+  color: #202722;
+}
+
+.ac-section {
+  font-family: 'Happy Monkey', sans-serif;
+  font-weight: 400;
+  font-size: 25px;
+  color: #202722;
+}
+
+.ac-intro {
+  font-size: 20px;
+  color: #50605a;
+}
+
+.ac-th {
+  font-family: 'IBM Plex Mono', monospace;
+  font-weight: 500;
+  font-size: 13px;
+  color: #50605a;
+}
+
+.ac-cell {
+  font-size: 16px;
+  color: #202722;
+}
+
+.ac-count {
+  font-family: 'IBM Plex Mono', monospace;
+  font-weight: 500;
+  font-size: 15px;
+  color: #202722;
+}
+
+.ac-small {
+  font-family: 'IBM Plex Mono', monospace;
+  font-weight: 500;
+  font-size: 11px;
+  color: #50605a;
+}
+
+.ac-run {
+  font-family: 'IBM Plex Mono', monospace;
+  font-weight: 500;
+  font-size: 17px;
+  color: #202722;
+}
+
+.ac-body {
+  font-size: 16px;
+  color: #50605a;
+}
+
+.ac-panel-text {
+  position: absolute;
+  font-size: 18px;
+  line-height: 23px;
+  color: #50605a;
+}
+
+.ac-footnote {
+  font-size: 14px;
+  color: #50605a;
+}
+
+.ac-state {
+  position: absolute;
+  padding: 3px 10px;
+  border: 1px solid #202722;
+  border-radius: 1600px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-weight: 500;
+  font-size: 13px;
+  line-height: 1.24;
+  white-space: pre;
+}
+
+.ac-synthetic {
+  position: absolute;
+  padding: 4px 10px;
+  border-radius: 1600px;
+  background: #322c27;
+  color: #ffffff;
+  font-family: 'IBM Plex Mono', monospace;
+  font-weight: 500;
+  font-size: 12px;
+  line-height: 1.24;
+}
+
+.ac-card,
+.ac-panel {
+  position: absolute;
+  box-sizing: border-box;
+  border: 1px solid #bdccc6;
+  border-radius: 18px;
+}
+
+.ac-card {
+  background: #ffffff;
+}
+
+.ac-panel {
+  background: #dceeff;
+}
+
+.ac-band {
+  position: absolute;
+  background: #eef2ed;
+}
+
+.ac-rule-line {
+  position: absolute;
+  height: 1px;
+  background: #bdccc6;
+}
+
+.ac-grid {
+  position: absolute;
+  width: 1px;
+  background: #bdccc6;
+}
+
+.ac-bar {
+  position: absolute;
+  height: 2px;
+  background: #202722;
+}
+
+.ac-cap {
+  position: absolute;
+  width: 1px;
+  height: 13px;
+  background: #202722;
+}
+
+.ac-dot {
+  position: absolute;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: #493574;
+}

@@ -1,0 +1,159 @@
+.rg-screen {
+  position: relative;
+  width: 1440px;
+  margin: 0 auto;
+  color: #202722;
+  font-family: 'Hanken Grotesk', Arial, sans-serif;
+  line-height: 1.24;
+}
+
+.rg-abs {
+  position: absolute;
+  line-height: 1.24;
+  white-space: nowrap;
+}
+
+.rg-pre {
+  white-space: pre;
+}
+
+.rg-clip {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rg-eyebrow {
+  font-family: 'IBM Plex Mono', monospace;
+  font-weight: 500;
+  font-size: 13px;
+  color: #50605a;
+}
+
+.rg-display {
+  font-family: 'Lilita One', 'Bowlby One', sans-serif;
+  font-weight: 400;
+  font-size: 54px;
+  color: #202722;
+}
+
+.rg-section {
+  font-family: 'Happy Monkey', sans-serif;
+  font-weight: 400;
+  font-size: 25px;
+  color: #202722;
+}
+
+.rg-intro {
+  font-size: 20px;
+  color: #50605a;
+}
+
+.rg-th {
+  font-family: 'IBM Plex Mono', monospace;
+  font-weight: 500;
+  font-size: 13px;
+  color: #50605a;
+}
+
+.rg-cell {
+  font-size: 16px;
+  color: #202722;
+}
+
+.rg-mono {
+  font-family: 'IBM Plex Mono', monospace;
+  font-weight: 500;
+  font-size: 16px;
+  color: #202722;
+}
+
+.rg-body {
+  font-size: 16px;
+  color: #50605a;
+}
+
+.rg-alert {
+  font-size: 16px;
+  color: #ae351d;
+}
+
+.rg-footnote {
+  font-size: 14px;
+  color: #50605a;
+}
+
+.rg-sign {
+  font-size: 13px;
+  font-weight: 500;
+  color: #50605a;
+}
+
+.rg-panel-text {
+  position: absolute;
+  font-size: 18px;
+  line-height: 23px;
+  color: #50605a;
+}
+
+.rg-card,
+.rg-panel {
+  position: absolute;
+  box-sizing: border-box;
+  border: 1px solid #bdccc6;
+  border-radius: 18px;
+}
+
+.rg-card {
+  background: #ffffff;
+}
+
+.rg-panel {
+  background: #ffe1d5;
+}
+
+.rg-band {
+  position: absolute;
+  background: #eef2ed;
+}
+
+.rg-rule-line {
+  position: absolute;
+  height: 1px;
+  background: #bdccc6;
+}
+
+.rg-synthetic {
+  position: absolute;
+  padding: 4px 10px;
+  border-radius: 1600px;
+  background: #322c27;
+  color: #ffffff;
+  font-family: 'IBM Plex Mono', monospace;
+  font-weight: 500;
+  font-size: 12px;
+  line-height: 1.24;
+}
+
+.rg-restore {
+  position: absolute;
+  height: 42px;
+  padding: 0 16px;
+  border: 1px solid #202722;
+  border-radius: 21px;
+  background: #ffffff;
+  color: #202722;
+  font-family: 'Hanken Grotesk', Arial, sans-serif;
+  font-weight: 700;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.rg-restore:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.rg-restore:focus-visible {
+  outline: 3px solid #b04929;
+  outline-offset: 2px;
+}
