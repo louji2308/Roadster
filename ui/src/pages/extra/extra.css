@@ -1,0 +1,29 @@
+/* Extra template screens: placeholder for a withheld preview image and one line of live copy. */
+.extra-placeholder {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #202722;
+  border-radius: 20px;
+  background: #dceeff;
+  color: #50605a;
+  font: 500 13px 'IBM Plex Mono', monospace;
+  pointer-events: none;
+}
+
+/* Template text spans are single-line (white-space: pre); this lets a long line wrap inside its card. */
+.extra-wrap {
+  display: block;
+  width: 1000px;
+  white-space: normal;
+}
+
+.extra-line {
+  position: absolute;
+  margin: 0;
+  font: 400 21px 'Hanken Grotesk', Arial, sans-serif;
+  color: #50605a;
+  white-space: pre;
+  pointer-events: none;
+}
