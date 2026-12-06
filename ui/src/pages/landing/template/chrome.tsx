@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import type { Loadable } from './serverState';
-import type { ApiMeta } from '../../../api/types';
+import type { ApiMeta, Project } from '../../../api/types';
+import { pickWorkspace } from '../../../api/workspace';
 import type { TemplateSpec, TextOverrides } from './types';
 
 export const MACHINE_LINE = 'MACHINE-GENERATED — FOR OFFICER REVIEW';
@@ -65,8 +66,8 @@ export function watermarkMode(meta: Loadable<ApiMeta>): 'SYNTHETIC' | undefined 
   return meta.status === 'ready' && meta.value.mode === 'SYNTHETIC' ? 'SYNTHETIC' : undefined;
 }
 
-export function projectText(items: Loadable<{ code: string }[]>): string {
+export function projectText(items: Loadable<Project[]>): string {
   if (items.status === 'loading') return 'Loading';
   if (items.status === 'error') return 'Unavailable';
-  return items.value[0]?.code ?? 'No project yet';
+  return pickWorkspace(items.value)?.code ?? 'No project yet';
 }

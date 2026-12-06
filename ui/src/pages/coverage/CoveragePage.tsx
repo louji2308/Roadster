@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { getCoverage } from '../../api/client';
+import { NOT_RUN_COPY } from '../../api/workspace';
 import type { CoverageRecord, CoverageResponse } from '../../api/types';
 import { StampBand, StatePanel, Watermark } from '../../components/kit';
 import { plural, useProjectResource } from './useProjectResource';
@@ -21,6 +22,7 @@ export function CoveragePage() {
       {resource.state === 'error' && (
         <StatePanel kind="error" title="Coverage could not load" text={resource.message} actionLabel="Retry" onAction={retry} />
       )}
+      {resource.state === 'not-run' && <StatePanel kind="empty" title="Not run" text={NOT_RUN_COPY} />}
       {resource.state === 'empty' && (
         <StatePanel kind="empty" title="No coverage yet" text="Import a package to produce a coverage record." />
       )}

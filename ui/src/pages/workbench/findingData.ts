@@ -8,6 +8,7 @@ import {
   reviewFinding,
 } from '../../api/client';
 import type { FindingFilter } from '../../api/client';
+import { pickWorkspace } from '../../api/workspace';
 import type { Claim, CoverageRecord, Finding, Project, ReviewResponse, UnmappedHeader } from '../../api/types';
 import type { DataMode, ReviewStatus } from '../../design/tokens';
 import type { ReasonCode } from './route-b/format';
@@ -45,7 +46,7 @@ export interface FindingScreenData {
 
 async function loadProject(): Promise<Project | null> {
   const { items } = await listProjects();
-  return items[0] ?? null;
+  return pickWorkspace(items);
 }
 
 async function loadStatuses(projectId: string): Promise<Map<string, ReviewStatus>> {

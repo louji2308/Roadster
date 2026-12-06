@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { FindingFilter } from '../../api/client';
+import { isNotRunMessage, NOT_RUN_COPY } from '../../api/workspace';
 import { SEVERITIES, VERDICTS, VERDICT_LABEL } from '../../design/tokens';
 import { StatePanel, Watermark } from '../../components/kit';
 import { loadWorkbench } from './findingData';
@@ -16,6 +17,13 @@ export function FindingsWorkbenchPage() {
   const data = state.data;
 
   if (data === undefined) {
+    if (isNotRunMessage(state.error)) {
+      return (
+        <section className="rb-page">
+          <StatePanel kind="empty" title="Not run" text={NOT_RUN_COPY} />
+        </section>
+      );
+    }
     if (state.error) {
       return (
         <section className="rb-page">
