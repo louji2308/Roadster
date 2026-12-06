@@ -1,5 +1,5 @@
 # P1 / L1E — UI fixtures · worker report
-Worker: copilot, tier T3 · branch p1/L1E-ui-fixtures · PR #5 · final commit 9b5f378
+Worker: copilot, tier T3 · branch p1/L1E-ui-fixtures · PR #5 · final commit d754689
 Status: blocked — awaiting V
 
 ## 1. What the lane had to deliver
@@ -15,9 +15,9 @@ Generate at least 25 deterministic, SYNTHETIC workbench fixture JSON files for f
 - `uv run --no-sync python tools/contract_check.py` | all 5 checks passed.
 - `uv run --no-sync ruff check tools/make_ui_fixtures.py tests/ui_fixtures/test_make_ui_fixtures.py` | passed.
 - `uv run --no-sync mypy tools/make_ui_fixtures.py tests/ui_fixtures/test_make_ui_fixtures.py` | no issues.
-- `uv run --no-sync python tools/scope_check.py --lane L1E --base origin/main` | 84 paths within L1E.
-- `make verify-lane LANE=L1E` | 10 passed, 4 failed: existing L0A scope tests look for L0A in the active P1 plan.
-- Design lint / licence check | not run (no UI styling changes or added dependencies).
+- `uv run --no-sync python tools/scope_check.py --lane L1E --base origin/main` | 86 total changed paths: 85 implementation/module paths and the approved report.
+- `make verify-lane LANE=L1E` | exit 0; 14 passed; scope ok: 86 path(s) within L1E.
+- Design lint | not run (no UI styling changes). Licence check via lane verification | 27 dependency records; warning to review lightningcss (MPL-2.0).
 
 ## 4. Decisions taken inside the lane
 1. Generate all verdict/severity combinations from the synthetic contract seed; align VERIFIED values/refutations and LEGITIMATE_DIFFERENCE basis/refutation data.
@@ -25,7 +25,7 @@ Generate at least 25 deterministic, SYNTHETIC workbench fixture JSON files for f
 3. Keep all changes within L1E-owned paths; ask O for scope guidance on the required module document.
 
 ## 5. Gaps, deviations and follow-ups
-Full lane verification remains red on the four L0A/P1-plan tests and needs O-owned resolution. `docs/modules/make_ui_fixtures.md` remains outstanding pending O's scope direction. Await V verification.
+Full lane verification passes after the main sync. Await V verification.
 
 ## 6. Compliance notes
 Only synthetic contract fixtures were used; no sample or sample-derived content was accessed. No dependencies were added and no protected paths were changed.
