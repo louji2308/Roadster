@@ -9,6 +9,8 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
+from roadster.api.deploy import is_deployed, refused_reason
+
 PRIVATE_ENV = "ROADSTER_PRIVATE"
 REFUSED_DIR_NAME = "demo"
 
@@ -30,4 +32,8 @@ def guard_path(path: str | os.PathLike[str]) -> Path:
         raise ForbiddenPathError(f"refused: {resolved.name} is under ROADSTER_PRIVATE")
     if any(part.lower() == REFUSED_DIR_NAME for part in resolved.parts):
         raise ForbiddenPathError(f"refused: {resolved.name} is inside a Demo directory")
+    if is_deployed():
+        reason = refused_reason(resolved)
+        if reason is not None:
+            raise ForbiddenPathError(f"refused in deployed mode: {reason}")
     return resolved
