@@ -1,4 +1,4 @@
-# P1 / L1C — Synthetic package · worker report
+﻿# P1 / L1C — Synthetic package · worker report
 
 Worker: opencode, tier 2 · branch p1/L1C-synthetic-package · PR #6 · final commit 0eceb73
 Status: lane complete — report approved by H; awaiting V's verdict on PR #6
@@ -44,7 +44,7 @@ and the `roadster synth` CLI. SHOULD: metamorphic transforms. COULD: drawing-lit
 | read-back of seed 7 | 329 anchors checked, 0 problems |
 | `make verify-lane LANE=L1C` | green: lint, types, 49 tests, contracts, confidentiality, 44 licence records, `scope ok: 37 path(s) within L1C` |
 | fresh local clone -> `uv sync` -> `roadster synth --seed 0 --check` | `synth check OK` (committed fixture reproduces byte for byte outside the worktree) |
-| seed-0 build | 0.27 s, 12 files, 279 KiB (11 documents, 15 pages, 10 sheets, 18 table segments, 19 defect families, 7 hard negatives) |
+| seed-0 build | 0.27 s, 12 files, 448,096 bytes (11 documents, 15 pages, 10 sheets, 18 table segments, 19 defect families, 7 hard negatives) |
 
 The seed-0 numbers above are structure-only (counts, hashes, page numbers); no document
 text or value is reproduced here. V's independent verdict was still pending when this report
