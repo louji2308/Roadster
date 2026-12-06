@@ -1,4 +1,4 @@
-"""FastAPI application for the local-only Roadster officer workbench API.
+﻿"""FastAPI application for the local-only Roadster officer workbench API.
 
 Implements the frozen C3 surface in ``contracts/openapi.yaml`` against a synthetic mock
 repository. Every response is serialised through the Pydantic contract models (decimals
@@ -99,6 +99,8 @@ def create_app(store: Store | None = None, jobs: JobRegistry | None = None) -> F
         allow_origins=[
             "http://localhost:5173",
             "http://127.0.0.1:5173",
+            "http://localhost:5174",
+            "http://127.0.0.1:5174",
             "http://localhost:4173",
             "http://127.0.0.1:4173",
         ],
