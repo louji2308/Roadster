@@ -19,7 +19,6 @@ from contracts.models import (
     EvidenceCellsResponse,
     Finding,
     Mode,
-    PdfLocation,
     ScoreboardResponse,
     Severity,
     SheetLocation,
@@ -48,8 +47,25 @@ def _finding_fixtures() -> dict[str, Finding]:
     fixtures: dict[str, Finding] = {}
     for index, (verdict, severity) in enumerate(product(Verdict, Severity), start=1):
         payload = seed.model_dump(mode="json")
+        finding_id = f"SYN-UI-FINDING-{index:02d}"
+        values = payload["values"]
+        claim_ids = [f"{finding_id}-CLAIM-A", f"{finding_id}-CLAIM-B"]
+        for value, claim_id in zip(values, claim_ids, strict=True):
+            value["claim_id"] = claim_id
+        if verdict == Verdict.VERIFIED:
+            values[1]["literal"] = values[0]["literal"]
+            values[1]["normalized_decimal"] = values[0]["normalized_decimal"]
+            values[1]["unit"] = values[0]["unit"]
+            for refutation in payload["refutations"]:
+                refutation["outcome"] = "CLEARED"
+                refutation["note"] = "Synthetic refutation check cleared."
+        elif verdict == Verdict.LEGITIMATE_DIFFERENCE:
+            payload["refutations"][0]["outcome"] = "RECLASSIFIED"
+            payload["refutations"][0]["note"] = (
+                "Synthetic basis difference explains the source readings."
+            )
         payload.update(
-            id=f"SYN-UI-FINDING-{index:02d}",
+            id=finding_id,
             rule_id=f"SYN-UI-RULE-{index:02d}",
             family=f"SYN-UI-FAMILY-{index:02d}",
             verdict=verdict.value,
@@ -62,13 +78,41 @@ def _finding_fixtures() -> dict[str, Finding]:
     return fixtures
 
 
+def _finding_claim_fixtures(findings: dict[str, Finding]) -> dict[str, Claim]:
+    fixtures: dict[str, Claim] = {}
+    for finding in findings.values():
+        for index, (value, anchor) in enumerate(
+            zip(finding.values, finding.evidence_pair, strict=True)
+        ):
+            claim_id = value.claim_id
+            fixtures[f"claim-{claim_id.lower()}.json"] = Claim(
+                id=claim_id,
+                entity_type="ROAD_SEGMENT",
+                entity_key=f"SYN-ROAD-SEGMENT-{finding.id[-2:]}",
+                attribute="carriageway_width"
+                if value.normalized_decimal is not None
+                else "surface_type",
+                literal=value.literal,
+                value_decimal=value.normalized_decimal,
+                value_text=value.literal if value.normalized_decimal is None else None,
+                unit=value.unit,
+                basis=(
+                    Basis.DESIGN
+                    if finding.verdict == Verdict.LEGITIMATE_DIFFERENCE and index == 1
+                    else Basis.EXISTING
+                ),
+                anchor=anchor,
+            )
+    return fixtures
+
+
 def _claim_fixtures() -> dict[str, Claim]:
     return {
         "claim-decimal.json": Claim(
             id="SYN-UI-CLAIM-DECIMAL",
             entity_type="ROAD_SEGMENT",
             entity_key="SYN-ROAD-SEGMENT-01",
-            attribute="surface_type",
+            attribute="carriageway_width",
             literal="1.25 m",
             value_decimal=Decimal("1.25"),
             unit="m",
@@ -110,20 +154,8 @@ def _claim_fixtures() -> dict[str, Claim]:
 
 
 def _evidence_fixtures() -> dict[str, EvidenceCellsResponse]:
-    pdf_anchor = Anchor(
-        doc_id="SYN-DOC-REPORT",
-        revision="SYN-REV-1",
-        location=PdfLocation(page=1, bbox=(10, 20, 100, 40)),
-        extractor="synthetic-fixture",
-        confidence=1,
-    )
     sheet_anchor = _anchor()
     return {
-        "evidence-pdf.json": EvidenceCellsResponse(
-            mode=Mode.SYNTHETIC,
-            anchor=pdf_anchor,
-            cells=[EvidenceCell(cell="p. 1", literal="synthetic reading")],
-        ),
         "evidence-sheet.json": EvidenceCellsResponse(
             mode=Mode.SYNTHETIC,
             anchor=sheet_anchor,
@@ -190,8 +222,10 @@ def _scoreboard_fixtures() -> dict[str, ScoreboardResponse]:
 
 def build_fixtures() -> dict[str, BaseModel]:
     fixtures: dict[str, BaseModel] = {}
+    findings = _finding_fixtures()
     for group in (
-        _finding_fixtures(),
+        findings,
+        _finding_claim_fixtures(findings),
         _claim_fixtures(),
         _evidence_fixtures(),
         _coverage_fixtures(),
@@ -246,14 +280,27 @@ def render_files() -> dict[str, str]:
 
 
 def generate_fixtures(output_dir: Path = FIXTURE_DIR) -> None:
+    rendered = render_files()
     output_dir.mkdir(parents=True, exist_ok=True)
-    for name, contents in render_files().items():
+    expected_names = set(rendered)
+    for path in output_dir.glob("*.json"):
+        if path.name not in expected_names:
+            path.unlink()
+    for name, contents in rendered.items():
         (output_dir / name).write_text(contents, encoding="utf-8", newline="\n")
 
 
 def check_fixtures(output_dir: Path = FIXTURE_DIR) -> bool:
     expected = render_files()
-    actual_names = {path.name for path in output_dir.iterdir()} if output_dir.exists() else set()
+    actual_names = (
+        {
+            path.name
+            for path in output_dir.iterdir()
+            if path.suffix == ".json" or path.name == "index.ts"
+        }
+        if output_dir.exists()
+        else set()
+    )
     if actual_names != set(expected):
         return False
     return all(

@@ -87,13 +87,13 @@
     "suggested_action": "Officer reviews both synthetic source anchors.",
     "values": [
       {
-        "claim_id": "SYN-CLAIM-A-001",
+        "claim_id": "SYN-UI-FINDING-03-CLAIM-A",
         "literal": "1.25 m",
         "normalized_decimal": "1.25",
         "unit": "m"
       },
       {
-        "claim_id": "SYN-CLAIM-B-001",
+        "claim_id": "SYN-UI-FINDING-03-CLAIM-B",
         "literal": "1.50 m",
         "normalized_decimal": "1.50",
         "unit": "m"

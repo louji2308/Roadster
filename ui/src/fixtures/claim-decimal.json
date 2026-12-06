@@ -11,7 +11,7 @@
       },
       "revision": "SYN-REV-1"
     },
-    "attribute": "surface_type",
+    "attribute": "carriageway_width",
     "basis": "EXISTING",
     "chainage_m": "1000.00",
     "derived_from": [],
