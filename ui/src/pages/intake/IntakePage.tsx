@@ -1,120 +1,175 @@
-import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { getJob, importProject, listProjects, runProject } from '../../api/client';
+import { useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { createProject, importProject, runProject } from '../../api/client';
 import type { JobResponse, Project } from '../../api/types';
-import { Button, StampBand, StatePanel } from '../../components/kit';
+import { StatePanel } from '../../components/kit';
+import { modeLabel, watermarkMode } from '../landing/template/chrome';
+import { messageOf, useServerMeta } from '../landing/template/serverState';
+import { AddPackageScreen, IdentifyScreen, ReviewScreen } from './IntakeEntryScreens';
+import { ProcessingScreen, RunPausedScreen } from './IntakeRunScreens';
+import {
+  EMPTY_DRAFT,
+  buildProject,
+  importBody,
+  parseChainage,
+  waitForJob,
+  type IntakeDraft,
+} from './intakeModel';
 
-function waitForJob(jobId: string, onUpdate: (job: JobResponse) => void): Promise<JobResponse> {
-  return new Promise((resolve, reject) => {
-    const tick = () => {
-      getJob(jobId)
-        .then((job) => {
-          onUpdate(job);
-          if (job.status === 'COMPLETED') resolve(job);
-          else if (job.status === 'FAILED') reject(new Error(job.error?.message ?? 'Job failed'));
-          else window.setTimeout(tick, 800);
-        })
-        .catch(reject);
-    };
-    tick();
-  });
+type Step = 'identify' | 'package' | 'review' | 'processing' | 'paused';
+
+const STEPS: readonly Step[] = ['identify', 'package', 'review', 'processing', 'paused'];
+
+function parseStep(value: string | null): Step {
+  return STEPS.find((step) => step === value) ?? 'identify';
 }
 
 export function IntakePage() {
+  const [params, setParams] = useSearchParams();
+  const step = parseStep(params.get('step'));
+  const meta = useServerMeta();
+  const mode = modeLabel(meta);
+  const watermark = watermarkMode(meta);
+
+  const [draft, setDraft] = useState<IntakeDraft>(EMPTY_DRAFT);
   const [project, setProject] = useState<Project | null>(null);
-  const [loadingProject, setLoadingProject] = useState(true);
   const [job, setJob] = useState<JobResponse | null>(null);
-  const [running, setRunning] = useState(false);
-  const [done, setDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const alive = useRef(true);
 
   useEffect(() => {
-    listProjects()
-      .then((resp) => setProject(resp.items[0] ?? null))
-      .catch((e: unknown) => setError(e instanceof Error ? e.message : 'API unreachable'))
-      .finally(() => setLoadingProject(false));
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
   }, []);
 
-  async function start() {
-    if (!project) return;
+  const goTo = (next: Step) => setParams({ step: next });
+  const patch = (next: Partial<IntakeDraft>) => setDraft((current) => ({ ...current, ...next }));
+
+  const chainage = parseChainage(draft.chainage);
+  const chainageError = draft.chainage.trim() !== '' && !chainage.ok
+    ? 'Chainage must read like 0+000 – 5+000.'
+    : null;
+
+  async function createWorkspace() {
+    if (meta.status !== 'ready' || !chainage.ok || draft.code.trim() === '') return;
+    setBusy(true);
     setError(null);
-    setDone(false);
-    setRunning(true);
     try {
-      const imported = await importProject(project.id, { synthetic_seed: 0 });
-      await waitForJob(imported.job_id, setJob);
-      const run = await runProject(project.id);
-      await waitForJob(run.job_id, setJob);
-      setDone(true);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Run failed');
+      const created = await createProject(buildProject(draft, meta.value.mode, chainage.limits));
+      if (!alive.current) return;
+      setProject(created);
+      goTo('package');
+    } catch (caught) {
+      if (alive.current) setError(messageOf(caught));
     } finally {
-      setRunning(false);
+      if (alive.current) setBusy(false);
     }
   }
 
-  if (loadingProject) {
-    return (
-      <section className="page band--white">
-        <div className="page__inner">
-          <StatePanel kind="loading" title="Connecting" text="Looking for a project on the API." />
-        </div>
-      </section>
-    );
+  async function startReading() {
+    if (!project) {
+      setError('Create the workspace before starting a reading.');
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      const imported = await importProject(project.id, importBody(draft));
+      if (!alive.current) return;
+      setJob(null);
+      goTo('processing');
+      const importJob = await waitForJob(imported.job_id, setJob, () => alive.current);
+      if (!importJob || importJob.status === 'FAILED') {
+        if (importJob) goTo('paused');
+        return;
+      }
+      const run = await runProject(project.id);
+      const runJob = await waitForJob(run.job_id, setJob, () => alive.current);
+      if (runJob?.status === 'FAILED') goTo('paused');
+    } catch (caught) {
+      if (alive.current) setError(messageOf(caught));
+    } finally {
+      if (alive.current) setBusy(false);
+    }
   }
 
-  if (!project) {
-    return (
-      <section className="page band--white">
-        <div className="page__inner">
-          <StatePanel
-            kind={error ? 'error' : 'empty'}
-            title={error ? 'API unreachable' : 'No project yet'}
-            text={error ?? 'Create a project before starting a run.'}
-          />
-        </div>
-      </section>
-    );
-  }
+  const needsWorkspace = (step === 'package' || step === 'review') && project === null;
 
   return (
-    <section className="page band--white" aria-labelledby="intake-title">
-      <div className="page__inner">
-        <header>
-          <h1 id="intake-title" className="section-title">Intake</h1>
-          <p className="muted">
-            Project {project.code} · synthetic seed 0. Local document import is not available in this view.
-          </p>
-        </header>
-
-        <div className="workbench-actions">
-          <Button disabled={running} onClick={start}>
-            {running ? 'Running' : 'Start synthetic run'}
-          </Button>
+    <div className="tpl-stage">
+      {meta.status === 'error' && (
+        <div className="page band--white">
+          <StatePanel kind="error" title="API unreachable" text={meta.message} />
         </div>
-
-        {job && (
-          <section aria-live="polite" aria-label="Run progress">
-            <p>
-              Stage: {job.progress.stage} · {job.progress.percent}%
-            </p>
-            <progress max={100} value={job.progress.percent}>{job.progress.percent}%</progress>
-          </section>
-        )}
-
-        {error && <StatePanel kind="error" title="Run did not finish" text={error} />}
-
-        {done && (
-          <section>
-            <p>Run complete. Findings are ready for officer review.</p>
-            <Link to="/workbench">Open workbench</Link>
-          </section>
-        )}
-
-        <StampBand />
-      </div>
-    </section>
+      )}
+      {needsWorkspace ? (
+        <div className="page band--white">
+          <StatePanel
+            kind="empty"
+            title="No workspace yet"
+            text="Identify the project before adding the package."
+            actionLabel="Start at Identify"
+            onAction={() => goTo('identify')}
+          />
+        </div>
+      ) : step === 'identify' ? (
+        <IdentifyScreen
+          mode={mode}
+          watermark={watermark}
+          draft={draft}
+          onDraft={patch}
+          busy={busy}
+          error={error}
+          chainageError={chainageError}
+          canContinue={meta.status === 'ready' && draft.code.trim() !== '' && chainage.ok && !busy}
+          onContinue={createWorkspace}
+        />
+      ) : step === 'package' ? (
+        <AddPackageScreen
+          mode={mode}
+          watermark={watermark}
+          draft={draft}
+          onDraft={patch}
+          busy={busy}
+          error={error}
+          onContinue={() => goTo('review')}
+          onBack={() => goTo('identify')}
+        />
+      ) : step === 'review' ? (
+        <ReviewScreen
+          mode={mode}
+          watermark={watermark}
+          draft={draft}
+          onDraft={patch}
+          busy={busy}
+          error={error}
+          onStart={startReading}
+          onBack={() => goTo('package')}
+        />
+      ) : step === 'processing' ? (
+        <ProcessingScreen
+          mode={mode}
+          watermark={watermark}
+          draft={draft}
+          project={project}
+          job={job}
+          error={error}
+        />
+      ) : (
+        <RunPausedScreen
+          mode={mode}
+          watermark={watermark}
+          draft={draft}
+          project={project}
+          job={job}
+          error={error}
+          busy={busy}
+          onResume={startReading}
+        />
+      )}
+    </div>
   );
 }
-
-export default IntakePage;
