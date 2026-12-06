@@ -1,10 +1,10 @@
 Roadster source archive — sanitisation scan (names and sizes only)
 archive: submission/roadster-source.zip
-source_commit: f09863e
-archive_bytes: 2519917
-archive_sha256: 4d61ffa68951fa435855b8893afccd6a246c7c271435f956ecd34e9e9b96f01b
+source_commit: 4299ece
+archive_bytes: 3449925
+archive_sha256: 9412657b54617605ef6ab8ca7d75cf2a6ff70ad6185e0cae36c551c24e152151
 entries: 545
-uncompressed_bytes: 4197547
+uncompressed_bytes: 5127603
 excluded_prefixes: orchestration, docs/source, docs/Architecture*.md, .private, Demo, data/public, artifacts, ui/node_modules, ui/dist, .venv
 checks: NH[0-9] names, Demo/ paths, .private/ paths, data/public/ paths, entries > 5 MB
 findings: 0
