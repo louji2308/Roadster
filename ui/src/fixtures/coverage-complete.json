@@ -1,16 +1,18 @@
-{
-  "mode": "SYNTHETIC",
-  "payload": {
-    "mode": "SYNTHETIC",
-    "records": [
-      {
-        "checked": 10,
-        "eligible": 10,
-        "reviewed": 0,
-        "rule_id": "SYN-UI-RULE-COMPLETE",
-        "unassessed": 0,
-        "unreadable_pages": []
-      }
-    ]
-  }
+﻿{
+    "mode":  "SYNTHETIC",
+    "payload":  {
+                    "mode":  "SYNTHETIC",
+                    "coverage":  [
+                                     {
+                                         "checked":  10,
+                                         "eligible":  10,
+                                         "reviewed":  0,
+                                         "rule_id":  "SYN-UI-RULE-COMPLETE",
+                                         "unassessed":  0,
+                                         "unreadable_pages":  [
+
+                                                              ]
+                                     }
+                                 ]
+                }
 }
