@@ -22,6 +22,18 @@ the seed-0 synthetic package; its artifacts are written to `artifacts/e2e/`. The
 currently uses a synthetic mock repository, not the pipeline's generated findings.
 Alternatively, `make demo` starts the API and prints its mode and contract version.
 
+## Benchmarks
+
+Two benchmarks are used. They are reported separately and never mixed.
+
+**1. Synthetic benchmark (published here).** Generated seed-0 package with 23 injected defects and 7 hard negatives, labelled `SYNTHETIC`. Measured on `main`:
+- Recall: 14 of 23 expected defects detected (60.87%).
+- Automated scorer precision: 16 of 21 mapped raised findings (76.19%). This uses a page-level anchor match and is an upper bound.
+- Source-validated precision: 1 of 66 raised findings confirmed against the source values (1.52%); 42 of 66 findings decided (63.64% coverage). Detail in `docs/submission/precision.md`.
+- Known failure: hard negative H05 is not silent (one edition-citation finding shares its anchor). Kept as a documented failure.
+
+**2. Public real-document benchmark (method published here, results not).** The official sample material supplied for the Hackathon is used only under the human-authored waiver `DP-06-WAIVER` in `orchestration/decisions.md`. Its files are never committed. Its results are sample-derived, so they are reported only in the portal submission. The method is in `docs/submission/public-benchmark.md`: an inventory of documents, a ground truth verified against source values, a manifest-free pipeline run, and both scorer and source-validated precision.
+
 ## Layout
 
 - `roadster/` — ingestion, extraction, ledger, validation, API and assurance code.
