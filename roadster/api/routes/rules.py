@@ -6,7 +6,6 @@ from dataclasses import asdict
 from typing import Any
 
 from fastapi import APIRouter, HTTPException
-
 from roadster.circuit import SYNTHETIC_RULES, CircuitBreaker
 
 router = APIRouter(prefix="/api/rules", tags=["rules"])
@@ -21,7 +20,9 @@ def _known(rule_id: str) -> None:
 
 @router.get("")
 def list_rules() -> list[dict[str, Any]]:
-    return [asdict(rule) | {"effective_tier": rule.effective_tier} for rule in _breaker.list_rules()]
+    return [
+        asdict(rule) | {"effective_tier": rule.effective_tier} for rule in _breaker.list_rules()
+    ]
 
 
 @router.post("/{rule_id}/not-useful")

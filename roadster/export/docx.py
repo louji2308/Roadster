@@ -33,7 +33,10 @@ def letter_paragraphs(findings: list[dict[str, str]] | None = None) -> list[str]
     lines = [
         (f"[{MODE}] Draft review letter — Roadster DPR validation", True),
         (MACHINE_LINE, True),
-        ("This letter lists machine-generated observations for officer review. It is not a decision.", False),
+        (
+            "This letter lists machine-generated observations for officer review. It is not a decision.",
+            False,
+        ),
         ("Each observation states what each document says. It does not state a verdict.", False),
     ]
     for row in rows:

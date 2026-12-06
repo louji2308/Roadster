@@ -53,7 +53,9 @@ class CircuitBreaker:
                     rule.demoted = True
                     rule.log.append(f"{_stamp()} | {rule_id} | DEMOTED to ADVISORY")
                 else:
-                    rule.log.append(f"{_stamp()} | {rule_id} | not-useful {rule.not_useful}/{DEMOTE_AFTER}")
+                    rule.log.append(
+                        f"{_stamp()} | {rule_id} | not-useful {rule.not_useful}/{DEMOTE_AFTER}"
+                    )
             return self._copy(rule)
 
     def restore(self, rule_id: str) -> RuleState:

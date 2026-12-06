@@ -35,4 +35,12 @@ SYNTHETIC_FINDINGS: list[dict[str, str]] = [
     },
 ]
 
-FINDING_HEADERS = ["finding_id", "rule_id", "severity", "verdict", "chainage", "summary", "review_mark"]
+FINDING_HEADERS = [
+    "finding_id",
+    "rule_id",
+    "severity",
+    "verdict",
+    "chainage",
+    "summary",
+    "review_mark",
+]
