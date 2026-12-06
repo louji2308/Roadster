@@ -7,12 +7,13 @@ const dataDir = process.env.ROADSTER_E2E_DATA_DIR ?? mkdtempSync(join(tmpdir(), 
 process.env.ROADSTER_E2E_DATA_DIR = dataDir;
 const apiPort = process.env.ROADSTER_E2E_API_PORT ?? '18765';
 const apiBase = `http://127.0.0.1:${apiPort}`;
+const uiPort = process.env.ROADSTER_E2E_UI_PORT ?? '5173';
 
 export default defineConfig({
   testDir: '.',
   testMatch: ['route-a.spec.ts', 'route-b.spec.ts', 'route-c.spec.ts', 'route-d.spec.ts', 'route-e.spec.ts', 'route-f.spec.ts'],
   workers: 1,
-  use: { baseURL: 'http://127.0.0.1:5173', headless: true },
+  use: { baseURL: `http://127.0.0.1:${uiPort}`, headless: true },
   webServer: [
     {
       command: `uv run roadster serve --port ${apiPort}`,
@@ -23,9 +24,9 @@ export default defineConfig({
       timeout: 120000,
     },
     {
-      command: 'pnpm dev --host 127.0.0.1',
+      command: `pnpm dev --host 127.0.0.1 --port ${uiPort}`,
       cwd: '.',
-      url: 'http://127.0.0.1:5173',
+      url: `http://127.0.0.1:${uiPort}`,
       env: { VITE_API_BASE: apiBase },
       reuseExistingServer: false,
       timeout: 120000,

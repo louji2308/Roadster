@@ -1,7 +1,7 @@
-import type { RefutationOutcome, RefutationTest } from '../../design/tokens';
+import type { RefutationOutcome } from '../../design/tokens';
 
 export interface Refutation {
-  test: RefutationTest;
+  test: string;
   outcome: RefutationOutcome;
   note?: string;
 }
