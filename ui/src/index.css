@@ -60,6 +60,17 @@ textarea {
 :focus-visible {
   outline: var(--focus-ring);
   outline-offset: var(--focus-offset);
+  position: relative;
+}
+
+/* 2px Sunburst inner offset; box-shadow is banned, so use a pseudo-element. */
+:focus-visible::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border: 2px solid var(--focus-inner);
+  border-radius: inherit;
+  pointer-events: none;
 }
 
 ::selection {

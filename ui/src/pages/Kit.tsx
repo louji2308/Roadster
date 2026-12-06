@@ -134,6 +134,10 @@ export function Kit() {
             ))}
           </div>
           <div className="kit-row">
+            <span className="badge bg-band-sky">Tailwind bridge: bg-band-sky</span>
+            <span className="muted">Generated from the same @theme tokens as tokens.css.</span>
+          </div>
+          <div className="kit-row">
             <Card size="sm">
               <span className="eyebrow">Display / Antonio 200</span>
               <p className="display">Aa</p>
