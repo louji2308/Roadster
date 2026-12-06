@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { Button } from '../components/kit';
 import { Card } from '../components/kit';
 import { VerdictBadge } from '../components/kit/Badges';
@@ -141,6 +142,7 @@ export function Workbench({ mode }: WorkbenchProps) {
                 <div className="card__body">
                   <p className="muted">{finding.observation_text}</p>
                   <p className="muted small">{finding.family}</p>
+                  <Link to={`/findings/${encodeURIComponent(finding.id)}`}>Open finding</Link>
                 </div>
               </Card>
             ))
