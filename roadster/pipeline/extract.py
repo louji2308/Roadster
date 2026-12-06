@@ -11,7 +11,17 @@ from hashlib import sha256
 from pathlib import Path
 from typing import Any
 
-from contracts.models import Anchor, Basis, Claim, DocType, Document, Mode, PdfLocation, Project
+from contracts.models import (
+    Anchor,
+    Basis,
+    Claim,
+    DocType,
+    Document,
+    Mode,
+    PdfLocation,
+    Project,
+    UnmappedHeader,
+)
 
 from roadster.engines.derivation.claims import claims_from_pages as derivation_claims
 from roadster.engines.identity.claims import claims_from_pdf_pages
@@ -27,7 +37,7 @@ from roadster.ledger.repository import Repository
 from roadster.pipeline.cache import read_json
 
 INGEST_VERSION = "1"
-EXTRACT_VERSION = "6"
+EXTRACT_VERSION = "7"
 LEDGER_VERSION = "1"
 TABULAR_FORMATS = frozenset({"pdf", "xlsx"})
 _CELL = re.compile(r"^([A-Z]+)([0-9]+)$")
@@ -217,8 +227,13 @@ def _read_tables(document: PackageDocument) -> tuple[list[LedgerTable], str, lis
     return _sheet_tables(cells), "openpyxl", units
 
 
-def extract_document(document: PackageDocument) -> tuple[list[Claim], str, list[dict[str, Any]]]:
-    """Claims, status and extraction records for one document; a failure never aborts the run."""
+def extract_document(
+    document: PackageDocument, unmapped: list[UnmappedHeader] | None = None
+) -> tuple[list[Claim], str, list[dict[str, Any]]]:
+    """Claims, status and extraction records for one document; a failure never aborts the run.
+
+    Headers that stayed unmapped are appended to `unmapped` when a list is given.
+    """
 
     if document.status != "OK":
         return [], document.status, [_document_record(document, document.status, 0)]
@@ -236,7 +251,10 @@ def extract_document(document: PackageDocument) -> tuple[list[Claim], str, list[
     )
     claims: list[Claim] = []
     for table in tables:
-        claims.extend(table_to_claims(table, context).claims)
+        batch = table_to_claims(table, context)
+        claims.extend(batch.claims)
+        if unmapped is not None:
+            unmapped.extend(batch.unmapped)
     if document.format == "pdf":
         try:
             claims.extend(_pdf_engine_claims(document))
@@ -483,12 +501,13 @@ def _cost_claims(
 
 def extract_package(
     documents: list[PackageDocument],
+    unmapped: list[UnmappedHeader] | None = None,
 ) -> tuple[dict[str, str], list[Claim], list[dict[str, Any]]]:
     statuses: dict[str, str] = {}
     claims: list[Claim] = []
     records: list[dict[str, Any]] = []
     for document in documents:
-        extracted, status, document_records = extract_document(document)
+        extracted, status, document_records = extract_document(document, unmapped)
         statuses[document.id] = status
         records.extend(document_records)
         claims.extend(_engine_claims(extracted, document.type))
@@ -514,13 +533,30 @@ def _engine_claims(claims: list[Claim], doc_type: DocType) -> list[Claim]:
     ]
 
 
+def unmapped_rows(items: Iterable[UnmappedHeader]) -> list[dict[str, Any]]:
+    """Observed headers that stayed unmapped, one row per document and header, summed."""
+
+    totals: dict[tuple[str, str], int] = {}
+    for item in items:
+        key = (item.doc_id, item.observed_header)
+        totals[key] = totals.get(key, 0) + item.occurrences
+    return [
+        {"doc_id": doc_id, "observed_header": header, "occurrences": count}
+        for (doc_id, header), count in sorted(totals.items())
+    ]
+
+
 def claims_payload(
-    statuses: dict[str, str], claims: list[Claim], records: list[dict[str, Any]]
+    statuses: dict[str, str],
+    claims: list[Claim],
+    records: list[dict[str, Any]],
+    unmapped: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     return {
         "statuses": dict(sorted(statuses.items())),
         "claims": [claim.model_dump(mode="json") for claim in claims],
         "records": records,
+        "unmapped": unmapped or [],
     }
 
 

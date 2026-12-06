@@ -1,16 +1,16 @@
-﻿"""FastAPI application for the local-only Roadster officer workbench API.
+"""FastAPI application for the local-only Roadster officer workbench API.
 
-Implements the frozen C3 surface in ``contracts/openapi.yaml`` against a synthetic mock
-repository. Every response is serialised through the Pydantic contract models (decimals
-stay strings) and carries the data mode, so the UI can watermark synthetic results.
+Implements the C3 surface in ``contracts/openapi.yaml``. The demo workspace answers from its
+recorded run; every other workspace answers from its own uploaded package and its own real
+pipeline run. Every response is serialised through the Pydantic contract models (decimals stay
+strings) and carries the data mode, so the UI can watermark synthetic results.
 """
 
 from __future__ import annotations
 
-import json
 import os
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Any, Literal
 
 from contracts.models import (
     ApiError,
@@ -22,6 +22,7 @@ from contracts.models import (
     HeaderMapRequest,
     HeaderMapResponse,
     ImportRequest,
+    JobResponse,
     Mode,
     Project,
     ProjectListResponse,
@@ -33,31 +34,45 @@ from contracts.models import (
     UnmappedHeader,
     UnmappedHeadersResponse,
 )
-from fastapi import FastAPI, HTTPException, Query, Request, Response
+from fastapi import FastAPI, File, HTTPException, Query, Request, Response, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from roadster import CONTRACTS_VERSION
+from roadster import CONTRACTS_VERSION, REPO_ROOT
 from roadster.api import mock
 from roadster.api.deploy import check_deployed_config, is_deployed
+from roadster.api.gate import DEMO_PROJECT_ID, blocked
 from roadster.api.jobs import JobRegistry
 from roadster.api.png import evidence_png
-from roadster.api.store import Store
+from roadster.api.responses import error_response, json_response
+from roadster.api.routes import assurance as assurance_routes
+from roadster.api.routes import export as export_routes
+from roadster.api.store import PROJECT_ID_PATTERN, Store
+from roadster.assure.paths import ForbiddenPathError, guard_path
 from roadster.assure.scoreboard import contract_view
 from roadster.assure.state import SCORED
+from roadster.workspace.errors import WorkspaceError
+from roadster.workspace.limits import MB, PackageLimits, limits_from_env
+from roadster.workspace.packages import (
+    clear_run,
+    read_package_manifest,
+    store_folder,
+    store_zip,
+)
+from roadster.workspace.run import run_workspace
 
 MODE_ENV = "ROADSTER_MODE"
 REVIEW_NOTICE = "MACHINE-GENERATED \u2014 FOR OFFICER REVIEW"
-DEMO_PROJECT_ID = mock.PROJECT.id
-NOT_RUN_MESSAGE = "no processed run exists for this workspace yet; nothing is shown for it"
-IMPORT_NOT_IMPLEMENTED = (
-    "the API does not read packages into a new workspace yet; nothing was imported "
-    "and no findings were produced"
+INCOMING_FILE = ".incoming.zip"
+DEPLOY_MESSAGE = (
+    "deployed mode is read-only: uploads, imports and runs are refused; "
+    "the synthetic demo is served as published"
 )
-RUN_NOT_IMPLEMENTED = (
-    "the API does not run the pipeline for a new workspace yet; no findings were produced"
+DEMO_UPLOAD_MESSAGE = (
+    "the demo workspace keeps its recorded run; create a new workspace to upload a package"
 )
+UPLOAD_CHUNK = MB
 
 
 def current_mode() -> str:
@@ -68,33 +83,43 @@ def current_mode() -> str:
     return mode if mode in {"REAL", "SYNTHETIC"} else "SYNTHETIC"
 
 
-def _json(payload, mode: Mode, status_code: int = 200) -> JSONResponse:
-    """Serialise a contract model without Float coercion (decimals stay exact strings)."""
-    return JSONResponse(
-        content=_payload(payload),
-        status_code=status_code,
-        headers={"X-Roadster-Mode": mode.value},
-    )
+def _status_for_refusal(code: str) -> int:
+    return 413 if code == "UPLOAD_TOO_LARGE" else 422
 
 
-def _payload(value):
-    if hasattr(value, "model_dump_json"):
-        return json.loads(value.model_dump_json())
-    return value
+def _receive(upload: UploadFile, target: Path, max_bytes: int) -> None:
+    written = 0
+    with target.open("wb") as sink:
+        while chunk := upload.file.read(UPLOAD_CHUNK):
+            written += len(chunk)
+            if written > max_bytes:
+                raise WorkspaceError(
+                    "UPLOAD_TOO_LARGE",
+                    f"the upload is larger than the {max_bytes // MB} MB limit",
+                )
+            sink.write(chunk)
+    if written == 0:
+        raise WorkspaceError("NOT_A_ZIP", "the upload is empty")
 
 
-def _error(status: int, code: str, message: str) -> JSONResponse:
-    return JSONResponse(
-        status_code=status,
-        content=ApiError(code=code, message=message).model_dump(mode="json"),
-        headers={"X-Roadster-Mode": Mode.SYNTHETIC.value},
-    )
+def _run_status(response: JobResponse) -> dict[str, Any]:
+    return {
+        "job_id": response.job_id,
+        "state": response.status,
+        "stage": response.progress.stage,
+        "error": response.error.model_dump(mode="json") if response.error else None,
+    }
 
 
-def create_app(store: Store | None = None, jobs: JobRegistry | None = None) -> FastAPI:
+def create_app(
+    store: Store | None = None,
+    jobs: JobRegistry | None = None,
+    limits: PackageLimits | None = None,
+) -> FastAPI:
     check_deployed_config()
     repo = store or Store()
     registry = jobs or JobRegistry()
+    package_limits = limits or limits_from_env()
 
     app = FastAPI(
         title="Roadster API",
@@ -103,9 +128,8 @@ def create_app(store: Store | None = None, jobs: JobRegistry | None = None) -> F
     )
     app.state.store = repo
     app.state.jobs = registry
-    from roadster.api.routes import assurance, export
-
-    for route_module in (export, assurance):
+    app.state.limits = package_limits
+    for route_module in (export_routes, assurance_routes):
         app.include_router(route_module.router)
 
     app.add_middleware(
@@ -132,7 +156,7 @@ def create_app(store: Store | None = None, jobs: JobRegistry | None = None) -> F
     @app.exception_handler(HTTPException)
     async def http_error(request: Request, exc: HTTPException):
         code = {404: "NOT_FOUND"}.get(exc.status_code, "HTTP_ERROR")
-        return _error(exc.status_code, code, str(exc.detail))
+        return error_response(exc.status_code, code, str(exc.detail))
 
     @app.exception_handler(RequestValidationError)
     async def validation_error(request: Request, exc: RequestValidationError):
@@ -140,64 +164,144 @@ def create_app(store: Store | None = None, jobs: JobRegistry | None = None) -> F
             f"{'.'.join(str(part) for part in error['loc'])}: {error['msg']}"
             for error in exc.errors()
         )
-        return _error(422, "VALIDATION_ERROR", message)
+        return error_response(422, "VALIDATION_ERROR", message)
 
     def require_project(project_id: str) -> Project:
-        for project in repo.projects:
-            if project.id == project_id:
-                return project
-        raise HTTPException(status_code=404, detail=f"unknown project {project_id}")
+        project = repo.project(project_id)
+        if project is None:
+            raise HTTPException(status_code=404, detail=f"unknown project {project_id}")
+        return project
+
+    def deploy_refused() -> JSONResponse:
+        return error_response(403, "DEPLOY_READ_ONLY", DEPLOY_MESSAGE)
+
+    def busy(project_id: str) -> JSONResponse | None:
+        if registry.active(project_id) is not None:
+            return error_response(
+                409, "RUN_IN_PROGRESS", "a job is running for this workspace; wait for it to finish"
+            )
+        return None
 
     # -- meta and projects ----------------------------------------------
     @app.get("/api/meta")
     def get_meta() -> JSONResponse:
         mode = Mode(current_mode())
         payload = {"contract_version": CONTRACTS_VERSION, "mode": mode.value}
-        return _json(payload, mode)
+        return json_response(payload, mode)
 
     @app.get("/api/projects")
     def list_projects() -> JSONResponse:
-        return _json(ProjectListResponse(items=repo.projects, mode=repo.mode), repo.mode)
+        return json_response(
+            ProjectListResponse(items=repo.projects, mode=repo.mode), repo.mode
+        )
 
     @app.post("/api/projects", status_code=201)
     def create_project(project: Project) -> JSONResponse:
+        if not PROJECT_ID_PATTERN.match(project.id):
+            return error_response(
+                422,
+                "INVALID_PROJECT_ID",
+                "project id must be 1 to 64 letters, digits, '-' or '_'",
+            )
         if any(existing.id == project.id for existing in repo.projects):
-            return _error(409, "PROJECT_EXISTS", f"project {project.id} already exists")
+            return error_response(409, "PROJECT_EXISTS", f"project {project.id} already exists")
         repo.projects.append(project)
-        return _json(project, repo.mode, status_code=201)
+        repo.save_projects()
+        return json_response(project, repo.mode, status_code=201)
 
-    def not_run(project_id: str) -> JSONResponse | None:
-        """Only the seeded demo workspace has a recorded run; any other workspace shows nothing."""
+    @app.post("/api/projects/{project_id}/package", status_code=201)
+    def upload_package(project_id: str, file: Annotated[UploadFile, File()]) -> JSONResponse:
+        require_project(project_id)
+        if is_deployed():
+            return deploy_refused()
         if project_id == DEMO_PROJECT_ID:
-            return None
-        return _error(409, "NOT_RUN", NOT_RUN_MESSAGE)
+            return error_response(409, "DEMO_WORKSPACE", DEMO_UPLOAD_MESSAGE)
+        if (refused := busy(project_id)) is not None:
+            return refused
+        workspace = repo.workspace_dir(project_id)
+        workspace.mkdir(parents=True, exist_ok=True)
+        incoming = workspace / INCOMING_FILE
+        try:
+            _receive(file, incoming, package_limits.max_upload_bytes)
+            manifest = store_zip(workspace, incoming, project_id, package_limits)
+        except WorkspaceError as exc:
+            return error_response(_status_for_refusal(exc.code), exc.code, exc.message)
+        finally:
+            incoming.unlink(missing_ok=True)
+        return json_response(manifest, manifest.mode, status_code=201)
 
     @app.post("/api/projects/{project_id}/import", status_code=202)
     def import_project(project_id: str, request: ImportRequest) -> JSONResponse:
         require_project(project_id)
+        if is_deployed():
+            return deploy_refused()
         if request.local_path is not None and not Path(request.local_path).is_dir():
-            return _error(422, "PATH_NOT_FOUND", "local_path is not an existing folder")
-        job = registry.accept("import", repo.mode)
-        if project_id != DEMO_PROJECT_ID:
-            registry.fail(
-                job.job_id, ApiError(code="IMPORT_NOT_IMPLEMENTED", message=IMPORT_NOT_IMPLEMENTED)
-            )
-        return _json(job, repo.mode, status_code=202)
+            return error_response(422, "PATH_NOT_FOUND", "local_path is not an existing folder")
+        if project_id == DEMO_PROJECT_ID:
+            job = registry.accept("import", repo.mode)
+            return json_response(job, repo.mode, status_code=202)
+        if (refused := busy(project_id)) is not None:
+            return refused
+        workspace = repo.workspace_dir(project_id)
+        if request.local_path is not None:
+            try:
+                source = guard_path(request.local_path)
+            except ForbiddenPathError as exc:
+                return error_response(422, "PATH_REFUSED", str(exc))
+            kind = "LOCAL_FOLDER"
+        else:
+            source = REPO_ROOT / "fixtures" / "synthetic" / f"seed-{request.synthetic_seed}"
+            kind = "SYNTHETIC_SEED"
+
+        def work(report) -> None:
+            if not source.is_dir():
+                raise WorkspaceError("SEED_NOT_FOUND", "there is no such synthetic seed package")
+            report("copy", 50.0)
+            store_folder(workspace, source, project_id, package_limits, source_kind=kind)
+
+        job = registry.start("import", repo.mode, work, owner=project_id)
+        return json_response(job, repo.mode, status_code=202)
 
     @app.post("/api/projects/{project_id}/run", status_code=202)
     def run_project(project_id: str) -> JSONResponse:
-        require_project(project_id)
-        job = registry.accept("run", repo.mode)
-        if project_id != DEMO_PROJECT_ID:
-            registry.fail(job.job_id, ApiError(code="RUN_NOT_IMPLEMENTED", message=RUN_NOT_IMPLEMENTED))
-        return _json(job, repo.mode, status_code=202)
+        project = require_project(project_id)
+        if is_deployed():
+            return deploy_refused()
+        if project_id == DEMO_PROJECT_ID:
+            job = registry.accept("run", repo.mode)
+            return json_response(job, repo.mode, status_code=202)
+        if (refused := busy(project_id)) is not None:
+            return refused
+        workspace = repo.workspace_dir(project_id)
+        manifest = read_package_manifest(workspace)
+        if manifest is None:
+            job = registry.fail_now(
+                "run",
+                repo.mode,
+                ApiError(
+                    code="NO_PACKAGE",
+                    message="no package is stored for this workspace; add a package first",
+                ),
+                owner=project_id,
+            )
+            return json_response(job, repo.mode, status_code=202)
+
+        def work(report) -> None:
+            clear_run(workspace)
+            run_workspace(workspace, project, report)
+
+        def record(response: JobResponse) -> None:
+            repo.write_run_status(project_id, _run_status(response))
+
+        job = registry.start("run", manifest.mode, work, owner=project_id, on_done=record)
+        return json_response(job, manifest.mode, status_code=202)
 
     @app.get("/api/jobs/{job_id}")
     def get_job(job_id: str) -> JSONResponse:
         job = registry.get(job_id)
         if job is None:
-            return _error(404, "UNKNOWN_JOB", f"unknown job {job_id}")
-        return _json(job, repo.mode)
+            return error_response(404, "UNKNOWN_JOB", f"unknown job {job_id}")
+        return json_response(job, job.mode)
 
     # -- findings --------------------------------------------------------
     @app.get("/api/projects/{project_id}/findings")
@@ -210,48 +314,55 @@ def create_app(store: Store | None = None, jobs: JobRegistry | None = None) -> F
         q: str | None = None,
     ) -> JSONResponse:
         require_project(project_id)
-        if (blocked := not_run(project_id)) is not None:
-            return blocked
+        if (refused := blocked(repo, registry, project_id)) is not None:
+            return refused
         items = repo.list_findings(
-            severity=severity, verdict=verdict, rule=rule, status=status, q=q
+            project_id=project_id,
+            severity=severity,
+            verdict=verdict,
+            rule=rule,
+            status=status,
+            q=q,
         )
-        return _json(
-            FindingListResponse(
-                items=items, total=len(items), mode=repo.mode, candidates=repo.candidates
-            ),
-            repo.mode,
+        mode = repo.mode_for(project_id)
+        candidates = repo.candidates if project_id == DEMO_PROJECT_ID else repo.workspace_view(project_id).counts.get("candidates")
+        return json_response(
+            FindingListResponse(items=items, total=len(items), mode=mode, candidates=candidates),
+            mode,
         )
 
     @app.get("/api/findings/{finding_id}")
     def get_finding(finding_id: str) -> JSONResponse:
         finding = repo.finding(finding_id)
         if finding is None:
-            return _error(404, "UNKNOWN_FINDING", f"unknown finding {finding_id}")
-        return _json(finding, repo.mode)
+            return error_response(404, "UNKNOWN_FINDING", f"unknown finding {finding_id}")
+        return json_response(finding, finding.mode)
 
     @app.post("/api/findings/{finding_id}/review")
     def review_finding(finding_id: str, review: Review) -> JSONResponse:
         if review.finding_id != finding_id:
-            return _error(
+            return error_response(
                 422, "FINDING_ID_MISMATCH", "review.finding_id must match the path finding_id"
             )
         try:
             stored = repo.add_review(review)
         except KeyError:
-            return _error(404, "UNKNOWN_FINDING", f"unknown finding {finding_id}")
-        return _json(ReviewResponse(review=stored, mode=repo.mode), repo.mode)
+            return error_response(404, "UNKNOWN_FINDING", f"unknown finding {finding_id}")
+        return json_response(ReviewResponse(review=stored, mode=repo.mode), repo.mode)
 
     # -- evidence --------------------------------------------------------
-    def _claim(claim_id: str):
-        for claim in repo.claims:
-            if claim.id == claim_id:
-                return claim
-        return None
-
     @app.get("/api/evidence/{claim_id}/crop")
     def get_evidence_crop(claim_id: str) -> Response:
-        if _claim(claim_id) is None:
-            return _error(404, "UNKNOWN_CLAIM", f"unknown claim {claim_id}")
+        owner = repo.claim_owner(claim_id)
+        if owner is None:
+            return error_response(404, "UNKNOWN_CLAIM", f"unknown claim {claim_id}")
+        if owner != DEMO_PROJECT_ID:
+            return error_response(
+                404,
+                "CROP_NOT_RENDERED",
+                "evidence crops are not rendered for workspace packages yet; "
+                "the source anchor is listed with the finding",
+            )
         return Response(
             content=evidence_png(),
             media_type="image/png",
@@ -260,74 +371,112 @@ def create_app(store: Store | None = None, jobs: JobRegistry | None = None) -> F
 
     @app.get("/api/evidence/{claim_id}/cells")
     def get_evidence_cells(claim_id: str) -> JSONResponse:
-        claim = _claim(claim_id)
-        if claim is None:
-            return _error(404, "UNKNOWN_CLAIM", f"unknown claim {claim_id}")
-        cells = [EvidenceCell(**cell) for cell in mock.EVIDENCE_CELLS.get(claim_id, ())]
-        return _json(
-            EvidenceCellsResponse(mode=repo.mode, anchor=claim.anchor, cells=cells), repo.mode
+        claim, owner = repo.claim(claim_id), repo.claim_owner(claim_id)
+        if claim is None or owner is None:
+            return error_response(404, "UNKNOWN_CLAIM", f"unknown claim {claim_id}")
+        cells = (
+            [EvidenceCell(**cell) for cell in mock.EVIDENCE_CELLS.get(claim_id, ())]
+            if owner == DEMO_PROJECT_ID
+            else []
+        )
+        mode = repo.mode_for(owner)
+        return json_response(
+            EvidenceCellsResponse(mode=mode, anchor=claim.anchor, cells=cells), mode
         )
 
     # -- coverage and spine ---------------------------------------------
     @app.get("/api/projects/{project_id}/coverage")
     def get_coverage(project_id: str) -> JSONResponse:
         require_project(project_id)
-        if (blocked := not_run(project_id)) is not None:
-            return blocked
-        return _json(CoverageResponse(mode=repo.mode, records=repo.coverage), repo.mode)
+        if (refused := blocked(repo, registry, project_id)) is not None:
+            return refused
+        if project_id == DEMO_PROJECT_ID:
+            return json_response(CoverageResponse(mode=repo.mode, records=repo.coverage), repo.mode)
+        view = repo.workspace_view(project_id)
+        return json_response(
+            CoverageResponse(mode=view.mode, records=view.coverage, units=view.units), view.mode
+        )
 
     @app.get("/api/projects/{project_id}/chainage-spine")
     def get_chainage_spine(project_id: str) -> JSONResponse:
         require_project(project_id)
-        if (blocked := not_run(project_id)) is not None:
-            return blocked
-        return _json(
-            ChainageSpineResponse(mode=repo.mode, assets=repo.assets, claims=repo.claims),
-            repo.mode,
+        if (refused := blocked(repo, registry, project_id)) is not None:
+            return refused
+        if project_id == DEMO_PROJECT_ID:
+            return json_response(
+                ChainageSpineResponse(mode=repo.mode, assets=repo.assets, claims=repo.claims),
+                repo.mode,
+            )
+        view = repo.workspace_view(project_id)
+        return json_response(
+            ChainageSpineResponse(mode=view.mode, assets=view.assets, claims=view.claims),
+            view.mode,
         )
 
     @app.get("/api/projects/{project_id}/unmapped-headers")
     def get_unmapped_headers(project_id: str) -> JSONResponse:
         require_project(project_id)
-        if (blocked := not_run(project_id)) is not None:
-            return blocked
-        items = [UnmappedHeader.model_validate(item) for item in repo.unmapped_headers]
-        return _json(UnmappedHeadersResponse(mode=repo.mode, items=items), repo.mode)
+        if (refused := blocked(repo, registry, project_id)) is not None:
+            return refused
+        if project_id == DEMO_PROJECT_ID:
+            items = [UnmappedHeader.model_validate(item) for item in repo.unmapped_headers]
+            return json_response(UnmappedHeadersResponse(mode=repo.mode, items=items), repo.mode)
+        mode = repo.mode_for(project_id)
+        items = repo.workspace_unmapped(project_id)
+        return json_response(UnmappedHeadersResponse(mode=mode, items=items), mode)
 
     @app.post("/api/projects/{project_id}/unmapped-headers/map")
     def map_unmapped_header(project_id: str, request: HeaderMapRequest) -> JSONResponse:
         require_project(project_id)
-        if (blocked := not_run(project_id)) is not None:
-            return blocked
-        repo.map_header(request.observed_header, request.canonical_field)
-        return _json(
+        if (refused := blocked(repo, registry, project_id)) is not None:
+            return refused
+        scope = None if project_id == DEMO_PROJECT_ID else project_id
+        repo.map_header(request.observed_header, request.canonical_field, scope)
+        mode = repo.mode_for(project_id)
+        return json_response(
             HeaderMapResponse(
                 observed_header=request.observed_header,
                 canonical_field=request.canonical_field,
                 saved=True,
-                mode=repo.mode,
+                mode=mode,
             ),
-            repo.mode,
+            mode,
         )
 
     # -- assurance and rules --------------------------------------------
     @app.get("/api/assurance/scoreboard")
-    def get_scoreboard() -> JSONResponse:
-        detail = assurance.read_detail()
+    def get_scoreboard(project_id: str | None = None) -> JSONResponse:
+        if project_id is not None and project_id != DEMO_PROJECT_ID:
+            require_project(project_id)
+            if (refused := blocked(repo, registry, project_id)) is not None:
+                return refused
+            view = repo.workspace_view(project_id)
+            workspace_payload = {
+                "mode": view.mode.value,
+                "run_id": view.run_id,
+                "accuracy": None,
+                "coverage": [record.model_dump(mode="json") for record in view.coverage],
+            }
+            return json_response(ScoreboardResponse.model_validate(workspace_payload), view.mode)
+        detail = assurance_routes.read_detail()
         payload = contract_view(detail)
         if detail["accuracy_state"] != SCORED:
             payload["accuracy"] = None
-        return _json(ScoreboardResponse.model_validate(payload), Mode(payload["mode"]))
+        return json_response(
+            ScoreboardResponse.model_validate(payload), Mode(payload["mode"])
+        )
 
     @app.get("/api/rules")
     def list_rules() -> JSONResponse:
-        return _json(RuleListResponse(items=repo.rules, mode=repo.mode), repo.mode)
+        return json_response(RuleListResponse(items=repo.rules, mode=repo.mode), repo.mode)
 
     @app.post("/api/rules/{rule_id}/restore")
     def restore_rule(rule_id: str) -> JSONResponse:
         if repo.restore_rule(rule_id) is None:
-            return _error(404, "UNKNOWN_RULE", f"unknown rule {rule_id}")
-        return _json(RuleRestoreResponse(rule_id=rule_id, restored=True, mode=repo.mode), repo.mode)
+            return error_response(404, "UNKNOWN_RULE", f"unknown rule {rule_id}")
+        return json_response(
+            RuleRestoreResponse(rule_id=rule_id, restored=True, mode=repo.mode), repo.mode
+        )
 
     # -- export ----------------------------------------------------------
     @app.get("/api/projects/{project_id}/export")
@@ -335,18 +484,35 @@ def create_app(store: Store | None = None, jobs: JobRegistry | None = None) -> F
         project_id: str, kind: Literal["letter", "workbook"] = Query(...)
     ) -> Response:
         project = require_project(project_id)
-        if (blocked := not_run(project_id)) is not None:
-            return blocked
-        body = (
-            f"{REVIEW_NOTICE}\n"
-            f"SYNTHETIC export placeholder ({kind}) for {project.code}\n"
-            "No findings are approved by this file; use the workbench review trail.\n"
-        )
+        if (refused := blocked(repo, registry, project_id)) is not None:
+            return refused
+        if project_id == DEMO_PROJECT_ID:
+            body = (
+                f"{REVIEW_NOTICE}\n"
+                f"SYNTHETIC export placeholder ({kind}) for {project.code}\n"
+                "No findings are approved by this file; use the workbench review trail.\n"
+            )
+            mode = repo.mode
+        else:
+            view = repo.workspace_view(project_id)
+            mode = view.mode
+            lines = [
+                REVIEW_NOTICE,
+                f"{mode.value} {kind} export for {project.code}",
+                "No findings are approved by this file; use the workbench review trail.",
+                f"{len(view.findings)} machine-generated observation(s) listed below.",
+            ]
+            for finding in view.findings:
+                lines.append(
+                    f"{finding.id} | {finding.severity.value} | {finding.verdict.value} | "
+                    f"{finding.rule_id} | {finding.observation_text}"
+                )
+            body = "\n".join(lines) + "\n"
         return Response(
             content=body.encode("utf-8"),
             media_type="application/octet-stream",
             headers={
-                "X-Roadster-Mode": repo.mode.value,
+                "X-Roadster-Mode": mode.value,
                 # HTTP headers are latin-1; the em dash lives in the body and UI banner.
                 "X-Roadster-Review-Notice": REVIEW_NOTICE.replace("\u2014", "-"),
                 "Content-Disposition": f'attachment; filename="{project.code}-{kind}.txt"',

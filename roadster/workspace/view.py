@@ -1,0 +1,236 @@
+"""The per-workspace view: what one run found, in the shape the API serves.
+
+The view is built once from the pipeline output of a run and written as ``view.json``. Every
+finding and claim identifier is scoped to its workspace (a short hash of the project id), so a
+finding or claim from one project can never be looked up through another. Coverage lists every
+file in the package: the ones the pipeline read, and the ones it could not read with the reason.
+"""
+
+from __future__ import annotations
+
+import hashlib
+from collections.abc import Callable
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+from contracts.models import (
+    Asset,
+    Claim,
+    CoverageRecord,
+    CoverageUnit,
+    Finding,
+    Mode,
+    Project,
+    UnmappedHeader,
+)
+from roadster.assure.coverage import build_coverage
+from roadster.pipeline.cache import read_json, write_json
+from roadster.workspace.classify import PACKAGE_MANIFEST, READABLE
+from roadster.workspace.packages import InventoryItem
+
+VIEW_FILE = "view.json"
+VIEW_SCHEMA = "roadster.workspace-view/1"
+NOT_ATTEMPTED = "NOT_ATTEMPTED"
+UNSCORED_REASON = "No reference answers exist for this package, so no accuracy is measured."
+
+REASON_TEXT = {
+    "raster": "scanned page with no text layer; not read",
+    "unreadable": "page could not be read",
+    "UNREADABLE": "the document could not be opened or parsed",
+    "NOT_TABULAR": "no tables the pipeline reads in this format",
+    "MISSING": "listed in the package but the file is missing",
+    "DIGEST_MISMATCH": "the file changed after it was listed",
+    "UNSUPPORTED": "format not read by the pipeline",
+    NOT_ATTEMPTED: "found in the package but not passed to the pipeline",
+}
+
+
+@dataclass(frozen=True)
+class WorkspaceView:
+    project_id: str
+    mode: Mode
+    run_id: str
+    counts: dict[str, int]
+    steps: dict[str, str]
+    notes: list[str]
+    findings: list[Finding]
+    claims: list[Claim]
+    assets: list[Asset]
+    coverage: list[CoverageRecord]
+    units: list[CoverageUnit]
+    unmapped: list[UnmappedHeader]
+    assurance: dict[str, Any]
+
+
+def _scope_token(project_id: str) -> str:
+    return hashlib.sha256(project_id.encode("utf-8")).hexdigest()[:8]
+
+
+def _reason(code: str | None) -> str:
+    if code is None:
+        return "not read"
+    return REASON_TEXT.get(code, code)
+
+
+def _coverage_rows(
+    coverage: dict[str, Any], items: list[InventoryItem]
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    records: list[dict[str, Any]] = []
+    units: list[dict[str, Any]] = []
+    attempted: set[str] = set()
+    for document in coverage["documents"]:
+        attempted.add(document["rule_id"])
+        records.append(
+            {
+                key: document[key]
+                for key in ("rule_id", "eligible", "checked", "unassessed", "reviewed", "unreadable_pages")
+            }
+        )
+        for unit in document["units"]:
+            abstained = unit["status"] == "abstained"
+            units.append(
+                {
+                    "doc_id": document["rule_id"],
+                    "unit": unit["unit"],
+                    "ref": unit["ref"],
+                    "status": unit["status"],
+                    "claims": unit["claims"],
+                    "reason": _reason(unit["reason"]) if abstained else None,
+                }
+            )
+    for item in items:
+        if item.status == PACKAGE_MANIFEST or item.doc_id is None:
+            continue
+        if item.status == READABLE and item.doc_id in attempted:
+            continue
+        reason = item.reason if item.status != READABLE else NOT_ATTEMPTED
+        records.append(
+            {
+                "rule_id": item.doc_id,
+                "eligible": 1,
+                "checked": 0,
+                "unassessed": 1,
+                "reviewed": 0,
+                "unreadable_pages": [],
+            }
+        )
+        units.append(
+            {
+                "doc_id": item.doc_id,
+                "unit": "document",
+                "ref": None,
+                "status": "abstained",
+                "claims": 0,
+                "reason": _reason(reason),
+            }
+        )
+    records.sort(key=lambda row: str(row["rule_id"]))
+    return records, units
+
+
+def build_view(
+    out: Path,
+    project: Project,
+    items: list[InventoryItem],
+    mode: Mode,
+    steps: dict[str, str],
+    notes: list[str],
+    pipeline_counts: dict[str, int],
+) -> dict[str, Any]:
+    token = _scope_token(project.id)
+
+    def scoped(identifier: str) -> str:
+        return f"{identifier}~{token}"
+
+    findings_bytes = (out / "findings.json").read_bytes()
+    findings = [
+        _scope_finding(Finding.model_validate(item), scoped)
+        for item in read_json(out / "findings.json")["findings"]
+    ]
+    claims = [
+        claim.model_copy(
+            update={"id": scoped(claim.id), "derived_from": [scoped(ref) for ref in claim.derived_from]}
+        )
+        for claim in (Claim.model_validate(item) for item in read_json(out / "claims.json")["claims"])
+    ]
+    extraction = read_json(out / "extraction.json")
+    coverage = build_coverage(extraction, mode=mode.value)
+    records, units = _coverage_rows(coverage, items)
+    unmapped = [UnmappedHeader.model_validate(item) for item in extraction.get("unmapped", [])]
+
+    run_id = f"run-{hashlib.sha256(findings_bytes).hexdigest()[:12]}"
+    pages = [unit for unit in units if unit["unit"] == "page"]
+    counts = {
+        "files": len(items),
+        "readable_files": sum(1 for item in items if item.status == READABLE),
+        "not_read_files": sum(
+            1 for item in items if item.status not in (READABLE, PACKAGE_MANIFEST)
+        ),
+        "documents_attempted": pipeline_counts.get("documents", 0),
+        "documents_read": pipeline_counts.get("documents_read", 0),
+        "claims": len(claims),
+        "findings": len(findings),
+        "candidates": pipeline_counts.get("candidates", 0),
+        "pages_read": sum(1 for unit in pages if unit["status"] == "read"),
+        "pages_unread": sum(1 for unit in pages if unit["status"] == "abstained"),
+    }
+    assurance = {
+        "mode": mode.value,
+        "run_id": run_id,
+        "status": "unscored",
+        "accuracy_state": "UNSCORED",
+        "accuracy": None,
+        "coverage": records,
+        "families": [],
+        "misses": [],
+        "hard_negatives": None,
+        "reason": UNSCORED_REASON,
+    }
+    payload = {
+        "schema": VIEW_SCHEMA,
+        "project_id": project.id,
+        "mode": mode.value,
+        "run_id": run_id,
+        "counts": counts,
+        "steps": steps,
+        "notes": notes,
+        "findings": [item.model_dump(mode="json") for item in findings],
+        "claims": [item.model_dump(mode="json") for item in claims],
+        "assets": [],
+        "coverage": {"records": records, "units": units},
+        "unmapped_headers": [item.model_dump(mode="json") for item in unmapped],
+        "assurance": assurance,
+    }
+    return payload
+
+
+def _scope_finding(finding: Finding, scoped: Callable[[str], str]) -> Finding:
+    values = [value.model_copy(update={"claim_id": scoped(value.claim_id)}) for value in finding.values]
+    return finding.model_copy(update={"id": scoped(finding.id), "values": values})
+
+
+def write_view(run_dir: Path, payload: dict[str, Any]) -> None:
+    write_json(run_dir / VIEW_FILE, payload)
+
+
+def load_view(run_dir: Path) -> WorkspaceView:
+    payload = read_json(run_dir / VIEW_FILE)
+    if not isinstance(payload, dict) or payload.get("schema") != VIEW_SCHEMA:
+        raise ValueError("workspace view has an unknown schema")
+    coverage = payload["coverage"]
+    return WorkspaceView(
+        project_id=str(payload["project_id"]),
+        mode=Mode(payload["mode"]),
+        run_id=str(payload["run_id"]),
+        counts={str(key): int(value) for key, value in payload["counts"].items()},
+        steps={str(key): str(value) for key, value in payload["steps"].items()},
+        notes=[str(note) for note in payload["notes"]],
+        findings=[Finding.model_validate(item) for item in payload["findings"]],
+        claims=[Claim.model_validate(item) for item in payload["claims"]],
+        assets=[Asset.model_validate(item) for item in payload["assets"]],
+        coverage=[CoverageRecord.model_validate(item) for item in coverage["records"]],
+        units=[CoverageUnit.model_validate(item) for item in coverage["units"]],
+        unmapped=[UnmappedHeader.model_validate(item) for item in payload["unmapped_headers"]],
+        assurance=dict(payload["assurance"]),
+    )

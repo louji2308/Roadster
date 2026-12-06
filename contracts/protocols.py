@@ -62,7 +62,7 @@ class Registry(Protocol):
 
 def register_extractor(cls: type[Extractor]) -> type[Extractor]:
     """Decorator target; implementations are discovered by module scanning."""
-    setattr(cls, "__roadster_extractor__", True)
+    cls.__roadster_extractor__ = True
     return cls
 
 
@@ -70,8 +70,8 @@ def register_engine(engine_id: str, families: tuple[str, ...]):
     """Decorator target; the engine registry is data-driven and auto-discovered."""
 
     def decorate(cls: type[Engine]) -> type[Engine]:
-        setattr(cls, "engine_id", engine_id)
-        setattr(cls, "families", families)
+        cls.engine_id = engine_id
+        cls.families = families
         return cls
 
     return decorate

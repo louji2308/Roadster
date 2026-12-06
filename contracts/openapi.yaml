@@ -1,8 +1,20 @@
 openapi: 3.1.0
 info:
   title: Roadster API
-  version: 1.0.0
-  description: Local-only officer review API. All findings are machine-generated for officer review.
+  version: 1.1.0
+  description: >-
+    Local-only officer review API. All findings are machine-generated for officer review.
+    Contract 1.1.0 adds the workspace package upload (POST /api/projects/{project_id}/package),
+    the optional project_id on the assurance endpoints, CoverageResponse.units, and documents
+    the error codes below. Every other 1.0.0 path and field is unchanged.
+    Error codes: NOT_RUN (409, no run exists for the workspace), RUN_FAILED (409, the last run
+    failed; the message gives the reason), RUN_IN_PROGRESS (409), DEMO_WORKSPACE (409, the demo
+    keeps its recorded run), DEPLOY_READ_ONLY (403, deployed mode accepts no uploads, imports or
+    runs), PATH_NOT_FOUND and PATH_REFUSED (422, local folder missing or refused), NOT_A_ZIP,
+    UPLOAD_TOO_LARGE (413), ZIP_* and PACKAGE_* (422, refused package content, see
+    PackageManifest). Job error codes (JobResponse.error.code): NO_PACKAGE, NO_READABLE_DOCUMENTS,
+    PACKAGE_EMPTY, PACKAGE_UNSAFE_PATH, PACKAGE_TOO_LARGE, PACKAGE_TOO_MANY_ENTRIES,
+    FOLDER_SYMLINK, SEED_NOT_FOUND, PIPELINE_ERROR, RUN_FAILED, IMPORT_FAILED.
 servers:
   - url: http://127.0.0.1:8000
 paths:
@@ -49,16 +61,57 @@ paths:
         content:
           application/json:
             schema: { $ref: '#/components/schemas/ImportRequest' }
+      description: >-
+        Workspaces copy a local folder (local mode only) or a synthetic seed into the workspace
+        package. The job reports COMPLETED or FAILED with an error code. Refused in deployed mode.
       responses:
         '202':
           description: Import job accepted
           content:
             application/json:
               schema: { $ref: '#/components/schemas/JobAccepted' }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
         default: { $ref: '#/components/responses/Error' }
+  /api/projects/{project_id}/package:
+    post:
+      operationId: uploadPackage
+      description: >-
+        Uploads a zip of the DPR package for one workspace and replaces its package. The archive is
+        checked before anything is extracted: absolute paths, '..' segments, symbolic links, Windows
+        device names, duplicate entries, encrypted entries, too many entries, too large unpacked
+        size and an implausible compression ratio are refused with an error code. Every file is
+        listed in the response; unsupported formats are recorded, never dropped. Replacing a package
+        clears the workspace run. Refused in deployed mode.
+      parameters:
+        - { name: project_id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+      responses:
+        '201':
+          description: Package stored; its files and readability are listed
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PackageManifest' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '413': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
   /api/projects/{project_id}/run:
     post:
       operationId: runProject
+      description: >-
+        Runs the real pipeline on the workspace package and writes its run output. The job reports
+        RUNNING stages, then COMPLETED, or FAILED with a reason. Refused in deployed mode.
       parameters:
         - { name: project_id, in: path, required: true, schema: { type: string } }
       responses:
@@ -67,6 +120,9 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/JobAccepted' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
         default: { $ref: '#/components/responses/Error' }
   /api/jobs/{job_id}:
     get:
@@ -96,6 +152,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/FindingListResponse' }
+        '409': { $ref: '#/components/responses/Error' }
   /api/findings/{finding_id}:
     get:
       operationId: getFinding
@@ -160,6 +217,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/CoverageResponse' }
+        '409': { $ref: '#/components/responses/Error' }
   /api/projects/{project_id}/chainage-spine:
     get:
       operationId: getChainageSpine
@@ -171,6 +229,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/ChainageSpineResponse' }
+        '409': { $ref: '#/components/responses/Error' }
   /api/projects/{project_id}/unmapped-headers:
     get:
       operationId: getUnmappedHeaders
@@ -182,6 +241,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/UnmappedHeadersResponse' }
+        '409': { $ref: '#/components/responses/Error' }
   /api/projects/{project_id}/unmapped-headers/map:
     post:
       operationId: mapUnmappedHeader
@@ -201,26 +261,40 @@ paths:
   /api/assurance/scoreboard:
     get:
       operationId: getScoreboard
+      description: >-
+        Without project_id: the demo's recorded assurance run. With project_id (added in 1.1.0): that
+        workspace's run; a workspace with no run answers 409 NOT_RUN. A workspace accuracy is null
+        because a package carries no reference answers.
+      parameters:
+        - { name: project_id, in: query, required: false, schema: { type: string } }
       responses:
         '200':
           description: Accuracy and coverage summary; accuracy values require a recorded run
           content:
             application/json:
               schema: { $ref: '#/components/schemas/ScoreboardResponse' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
   /api/assurance/detail:
     get:
       operationId: getAssuranceDetail
       description: Full recorded assurance run with the server-computed accuracy_state. Same run_id as /api/assurance/scoreboard. Added in contract 1.0.0 as an additive path (owner-assigned, 7 Dec 2026).
       parameters:
         - { name: run_id, in: query, required: false, schema: { type: string } }
+        - { name: project_id, in: query, required: false, schema: { type: string } }
       responses:
         '200':
           description: The recorded run detail and its accuracy state
           content:
             application/json:
               schema: { $ref: '#/components/schemas/AssuranceDetail' }
+        '404':
+          description: unknown project_id
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
         '409':
-          description: run_id does not match the recorded run
+          description: run_id does not match the recorded run, or the workspace has no run
           content:
             application/json:
               schema: { $ref: '#/components/schemas/ApiError' }
@@ -257,10 +331,11 @@ paths:
             X-Roadster-Mode:
               schema: { enum: [REAL, SYNTHETIC] }
             X-Roadster-Review-Notice:
-              schema: { type: string, const: 'MACHINE-GENERATED — FOR OFFICER REVIEW' }
+              schema: { type: string, const: 'MACHINE-GENERATED - FOR OFFICER REVIEW' }
           content:
             application/octet-stream:
               schema: { type: string, format: binary }
+        '409': { $ref: '#/components/responses/Error' }
 components:
   schemas:
     ApiMeta:
@@ -369,6 +444,49 @@ components:
         records:
           type: array
           items: { $ref: './schemas/core.schema.json#/$defs/CoverageRecord' }
+        units:
+          description: Added in 1.1.0. One row per page, sheet or document the run attempted, with the reason for each unread unit.
+          type: array
+          items: { $ref: '#/components/schemas/CoverageUnit' }
+    CoverageUnit:
+      type: object
+      additionalProperties: false
+      required: [doc_id, unit, status, claims]
+      properties:
+        doc_id: { type: string }
+        unit: { enum: [page, sheet, document] }
+        ref: { type: [integer, string, 'null'] }
+        status: { enum: [read, abstained] }
+        claims: { type: integer, minimum: 0 }
+        reason: { type: [string, 'null'] }
+    PackageManifest:
+      type: object
+      additionalProperties: false
+      required: [project_id, mode, source, files, readable, not_read]
+      properties:
+        project_id: { type: string }
+        mode: { enum: [REAL, SYNTHETIC] }
+        source: { enum: [ZIP, LOCAL_FOLDER, SYNTHETIC_SEED] }
+        files:
+          type: array
+          items: { $ref: '#/components/schemas/PackageFile' }
+        readable: { type: integer, minimum: 0 }
+        not_read: { type: integer, minimum: 0 }
+    PackageFile:
+      type: object
+      additionalProperties: false
+      required: [path, size, sha256, extension, status]
+      properties:
+        path: { type: string }
+        size: { type: integer, minimum: 0 }
+        sha256: { type: string, pattern: '^[a-fA-F0-9]{64}$' }
+        extension: { type: string }
+        document_type:
+          description: DocType value inferred from the file name, or null when the file is not read.
+          type: [string, 'null']
+        status: { enum: [READABLE, UNSUPPORTED_FORMAT, NOT_A_DOCUMENT, PACKAGE_MANIFEST] }
+        reason: { type: [string, 'null'] }
+        page_count: { type: [integer, 'null'], minimum: 0 }
     ChainageSpineResponse:
       type: object
       additionalProperties: false
@@ -479,6 +597,9 @@ components:
         mode: { enum: [REAL, SYNTHETIC] }
     ApiError:
       type: object
+      description: >-
+        code is a stable upper-case identifier; message is the officer-facing reason. The codes used
+        by this contract are listed in info.description.
       additionalProperties: false
       required: [code, message]
       properties:
