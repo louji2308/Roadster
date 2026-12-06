@@ -639,6 +639,7 @@ class Report(_Renderer):
             # D03: digit transposition 6+800 -> 8+600. D06: carriageway drift.
             chainage = Decimal("8600")
             carriageway = "10.50"
+            carriageway_value = Decimal(carriageway)
         elif structure.key == "BR-04":
             # D06: span arrangement drift 4 x 20 m -> 5 x 20 m.
             span = "5 x 20 m"

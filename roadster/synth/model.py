@@ -379,7 +379,6 @@ def _boq_lines() -> tuple[BoqLine, ...]:
         + wmm_amount
         + rcc_amount_stated
         + duplicate_amount
-        + wmm_amount
     )
     hardcoded_total = component_total + q("100.00")  # D17: 100.00 above the components
     lines = [
@@ -408,7 +407,7 @@ def _boq_lines() -> tuple[BoqLine, ...]:
             "Wet mix macadam, 250 mm compacted",
             "SQM",
             q("1250.00"),
-            q("7.20"),
+            q("7.50"),
             wmm_qty,
             q("1420.00"),
             wmm_qty * q("1420.00"),
@@ -433,15 +432,17 @@ def _boq_lines() -> tuple[BoqLine, ...]:
             rcc_rate,
             duplicate_amount,
         ),
+        # A zero-value duplicate preserves the unit conflict without double-counting
+        # the same WMM item when downstream comparisons group by item code.
         BoqLine(
             "WMM-01",
             "Wet mix macadam, 250 mm compacted",
             "CUM",
-            q("1250.00"),
-            q("7.20"),
-            wmm_qty,
+            None,
+            None,
+            D0,
             q("1420.00"),
-            wmm_qty * q("1420.00"),
+            D0,
         ),
         BoqLine(
             "SUB-TOTAL",
