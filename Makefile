@@ -55,6 +55,10 @@ verify-phase: verify-fast
 demo:
 	$(UV) run roadster demo
 
+e2e:
+	$(UV) run roadster synth --check --seed 0
+	$(UV) run roadster run --seed 0
+
 docker-config:
 	docker compose -f docker/compose.yaml config >/dev/null && echo "compose ok"
 
