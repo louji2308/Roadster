@@ -29,7 +29,7 @@ function Panel({ reading, side }: { reading: EvidenceReading; side: 'left' | 'ri
 /** Two source readings side by side, with the observation between them. */
 export function EvidencePair({ left, right, label = 'Evidence pair' }: EvidencePairProps) {
   return (
-    <figure className="evidence" aria-label={label}>
+    <figure className="evidence" role="region" aria-label={label}>
       <Panel reading={left} side="left" />
       <div className="evidence__connector" aria-hidden="true">
         &harr;

@@ -52,10 +52,22 @@ export function FindingDetailPage({ findingId }: FindingDetailPageProps) {
     );
   }
 
-  return <FindingDetailView finding={result.finding} source={result.source} mode={result.mode} />;
+  return (
+    <FindingDetailView
+      finding={result.finding}
+      source={result.source}
+      mode={result.mode}
+      reviewStatus={result.reviewStatus}
+    />
+  );
 }
 
-function FindingDetailView({ finding, source, mode }: { finding: Finding } & Pick<FindingResult, 'source' | 'mode'>) {
+function FindingDetailView({
+  finding,
+  source,
+  mode,
+  reviewStatus,
+}: { finding: Finding } & Pick<FindingResult, 'source' | 'mode' | 'reviewStatus'>) {
   const fixture = source === 'FIXTURE';
   return (
     <section className="page band--white" aria-labelledby="finding-detail-title">
@@ -63,7 +75,7 @@ function FindingDetailView({ finding, source, mode }: { finding: Finding } & Pic
         <Link to="/workbench">Back to workbench</Link>
         <header>
           <h1 id="finding-detail-title" className="section-title">
-            {finding.rule_id} · {finding.id}
+            Finding {finding.rule_id} · {finding.id}
           </h1>
           <p className="muted small">
             Data mode: {mode} <Watermark mode={mode} />
@@ -103,7 +115,9 @@ function FindingDetailView({ finding, source, mode }: { finding: Finding } & Pic
         </section>
 
         <ReviewActions
+          key={finding.id}
           findingId={finding.id}
+          initialStatus={reviewStatus}
           disabled={fixture}
           disabledReason="Review needs a pipeline run. These are synthetic fixtures, so nothing is saved."
         />

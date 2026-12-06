@@ -17,6 +17,24 @@ export interface FindingResult {
   finding: Finding;
   source: FindingSource;
   mode: DataMode;
+  reviewStatus: string | null;
+}
+
+const REVIEWED_STATUSES = ['CONFIRMED', 'NOT_USEFUL', 'RESOLVED', 'FOLLOW_UP'] as const;
+
+async function loadReviewStatus(findingId: string): Promise<string | null> {
+  try {
+    const { items: projects } = await listProjects();
+    const projectId = projects[0]?.id;
+    if (!projectId) return null;
+    const lists = await Promise.all(
+      REVIEWED_STATUSES.map((status) => listFindings(projectId, { status })),
+    );
+    const index = lists.findIndex((list) => list.items.some((item) => item.id === findingId));
+    return index === -1 ? null : REVIEWED_STATUSES[index];
+  } catch {
+    return null;
+  }
 }
 
 export function fixtureFindings(): Finding[] {
@@ -62,10 +80,10 @@ export async function loadFindings(filter: FindingFilter): Promise<FindingsResul
 export async function loadFinding(id: string): Promise<FindingResult> {
   try {
     const finding = await getFinding(id);
-    return { finding, source: 'PIPELINE', mode: finding.mode };
+    return { finding, source: 'PIPELINE', mode: finding.mode, reviewStatus: await loadReviewStatus(id) };
   } catch (error) {
     const fixture = fixtureFindings().find((item) => item.id === id);
-    if (fixture) return { finding: fixture, source: 'FIXTURE', mode: 'SYNTHETIC' };
+    if (fixture) return { finding: fixture, source: 'FIXTURE', mode: 'SYNTHETIC', reviewStatus: null };
     throw error;
   }
 }

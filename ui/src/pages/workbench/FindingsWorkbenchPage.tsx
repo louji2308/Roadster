@@ -129,7 +129,7 @@ export function FindingsWorkbenchPage() {
           <ol className="workbench-grid" aria-label="Findings">
             {items.map((finding) => (
               <li key={finding.id} className="finding-row">
-                <Link to={`/findings/${encodeURIComponent(finding.id)}`}>
+                <Link to={`/findings/${encodeURIComponent(finding.id)}`} aria-label={`Open finding ${finding.rule_id}`}>
                   <span className="finding-row__rule">{finding.rule_id}</span>
                   <SeverityBadge severity={finding.severity} />
                   <VerdictBadge verdict={finding.verdict} />
