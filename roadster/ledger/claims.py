@@ -1,0 +1,289 @@
+"""Build C1 claims from one table: header row → canonical fields, cells → claims.
+
+Only table cells become claims (plan P1 re-plan, decision 3: raw words stay inside the
+extractor). Each claim is anchored to its page/cell, keeps the literal token and the
+exact ``Decimal`` value, and carries an explicit ``EmptyState`` when the cell is blank
+or unreadable. A column that does not resolve to a canonical field is never guessed: it
+is returned as an ``UnmappedHeader`` for the officer to map.
+
+Claim ids are a content hash of ``doc/revision/page/table/row/column``, so re-running
+extraction on the same document yields the same ids (AGENTS §10 determinism).
+"""
+
+from __future__ import annotations
+
+from collections import Counter
+from collections.abc import Iterable, Sequence
+from dataclasses import dataclass
+from decimal import Decimal
+from hashlib import sha256
+
+from contracts.models import (
+    Anchor,
+    Basis,
+    Claim,
+    EmptyState,
+    PdfLocation,
+    SheetLocation,
+    UnmappedHeader,
+)
+
+from roadster.ledger.chainage import ParseProblem, read_chainage, read_span
+from roadster.ledger.empty import classify_empty, is_blank
+from roadster.ledger.numbers import read_decimal
+from roadster.match.canonical import CanonicalVocabulary, HeaderMatch, load_vocabulary
+from roadster.match.headers import map_headers
+
+DECIMAL_KINDS = frozenset({"decimal", "integer"})
+CHAINAGE_KINDS = frozenset({"chainage"})
+SPAN_KINDS = frozenset({"span"})
+
+ROW_ENTITY = "table_row"
+
+
+@dataclass(frozen=True, slots=True)
+class TableCell:
+    """One cell of a table: zero-based row/column plus the literal text as read."""
+
+    row: int
+    column: int
+    text: str
+    bbox: tuple[float, float, float, float] | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class Table:
+    """A rectangular table of cells, from a PDF page or a workbook sheet."""
+
+    cells: tuple[TableCell, ...]
+    page: int = 1
+    index: int = 0
+    sheet: str | None = None
+
+    @classmethod
+    def from_rows(
+        cls,
+        rows: Sequence[Sequence[str]],
+        *,
+        page: int = 1,
+        index: int = 0,
+        sheet: str | None = None,
+    ) -> Table:
+        """Build a bbox-less table from plain text rows (the synthetic fixture shape)."""
+
+        cells = tuple(
+            TableCell(row=row_index, column=column, text=str(value))
+            for row_index, row in enumerate(rows)
+            for column, value in enumerate(row)
+        )
+        return cls(cells=cells, page=page, index=index, sheet=sheet)
+
+    def by_row(self) -> dict[int, dict[int, str]]:
+        rows: dict[int, dict[int, str]] = {}
+        for cell in self.cells:
+            rows.setdefault(cell.row, {})[cell.column] = cell.text
+        return rows
+
+    def width(self) -> int:
+        return max((cell.column for cell in self.cells), default=-1) + 1
+
+
+@dataclass(frozen=True, slots=True)
+class TableContext:
+    """Where the table came from: enough to anchor every claim it produces."""
+
+    doc_id: str
+    revision: str
+    extractor: str
+    basis: Basis = Basis.UNKNOWN
+    confidence: float = 0.0
+    entity_type: str = ROW_ENTITY
+
+
+@dataclass(frozen=True, slots=True)
+class ClaimBatch:
+    """Claims built from one table, plus what stayed unmapped or was skipped."""
+
+    claims: tuple[Claim, ...] = ()
+    unmapped: tuple[UnmappedHeader, ...] = ()
+    header_row: int | None = None
+    skipped_rows: tuple[int, ...] = ()
+
+    def by_attribute(self) -> dict[str, tuple[Claim, ...]]:
+        grouped: dict[str, list[Claim]] = {}
+        for claim in self.claims:
+            grouped.setdefault(claim.attribute, []).append(claim)
+        return {name: tuple(items) for name, items in grouped.items()}
+
+    def of_state(self, state: EmptyState) -> tuple[Claim, ...]:
+        return tuple(claim for claim in self.claims if claim.empty_state is state)
+
+
+def column_letters(column: int) -> str:
+    """Zero-based column index → spreadsheet letters (``0`` → ``A``, ``26`` → ``AA``)."""
+
+    if column < 0:
+        raise ValueError("column must be >= 0")
+    letters = ""
+    remaining = column + 1
+    while remaining:
+        remaining, remainder = divmod(remaining - 1, 26)
+        letters = chr(ord("A") + remainder) + letters
+    return letters
+
+
+def cell_reference(row: int, column: int) -> str:
+    """Zero-based row/column → A1 notation (row 0 is spreadsheet row 1)."""
+
+    return f"{column_letters(column)}{row + 1}"
+
+
+def claim_id(doc_id: str, revision: str, page: int, table_index: int, row: int, column: int) -> str:
+    """Stable content hash for one cell of one document revision."""
+
+    key = f"{doc_id}\0{revision}\0{page}\0{table_index}\0{row}\0{column}"
+    return sha256(key.encode("utf-8")).hexdigest()
+
+
+def _anchor(
+    table: Table, cell: TableCell, context: TableContext
+) -> Anchor:
+    if table.sheet is not None:
+        location: PdfLocation | SheetLocation = SheetLocation(
+            sheet=table.sheet, cell=cell_reference(cell.row, cell.column)
+        )
+    else:
+        location = PdfLocation(page=max(table.page, 1), bbox=cell.bbox or (0.0, 0.0, 0.0, 0.0))
+    return Anchor(
+        doc_id=context.doc_id,
+        revision=context.revision,
+        location=location,
+        extractor=context.extractor,
+        confidence=context.confidence,
+    )
+
+
+def _value_for(
+    raw: str, match: HeaderMatch
+) -> tuple[Decimal | None, str | None, Decimal | None, EmptyState | None]:
+    """Return (value_decimal, value_text, chainage_m, empty_state) for one cell."""
+
+    state = classify_empty(raw)
+    if state is not None:
+        return None, None, None, state
+    if is_blank(raw):
+        return None, None, None, EmptyState.MISSING
+
+    kind = match.field.kind
+    if kind in DECIMAL_KINDS:
+        read = read_decimal(raw)
+        if isinstance(read, ParseProblem):
+            return None, None, None, EmptyState.UNREADABLE
+        return read, None, None, None
+    if kind in CHAINAGE_KINDS:
+        chainage = read_chainage(raw)
+        if isinstance(chainage, ParseProblem):
+            return None, None, None, EmptyState.UNREADABLE
+        return None, str(chainage), chainage.metres, None
+    if kind in SPAN_KINDS:
+        span = read_span(raw)
+        if isinstance(span, ParseProblem):
+            return None, None, None, EmptyState.UNREADABLE
+        return None, str(span), None, None
+    return None, raw, None, None
+
+
+def table_to_claims(
+    table: Table,
+    context: TableContext,
+    vocabulary: CanonicalVocabulary | None = None,
+) -> ClaimBatch:
+    """Turn a table into claims: the first non-empty row is the header row."""
+
+    rows = table.by_row()
+    if not rows:
+        return ClaimBatch()
+    if table.width() <= 0:
+        return ClaimBatch()
+
+    header_row = min(rows)
+    width = table.width()
+    header_row_cells = rows[header_row]
+    headers = [header_row_cells.get(column, "") for column in range(width)]
+    mapping = map_headers(headers, vocabulary or load_vocabulary())
+
+    unmapped_counts = Counter(mapping.unmapped)
+    unmapped = tuple(
+        UnmappedHeader(doc_id=context.doc_id, observed_header=header, occurrences=count)
+        for header, count in sorted(unmapped_counts.items())
+    )
+
+    claims: list[Claim] = []
+    skipped: list[int] = []
+    for row_index in sorted(index for index in rows if index > header_row):
+        cells = rows[row_index]
+        if all(is_blank(text) for text in cells.values()):
+            skipped.append(row_index)
+            continue
+        entity_key = (
+            f"{context.doc_id}#p{table.page}#t{table.index}#r{row_index}"
+        )
+        for column, match in sorted(mapping.matches.items()):
+            raw = cells.get(column, "")
+            cell = TableCell(row=row_index, column=column, text=raw)
+            value_decimal, value_text, chainage_m, state = _value_for(raw, match)
+            claims.append(
+                Claim(
+                    id=claim_id(
+                        context.doc_id, context.revision, table.page, table.index, row_index, column
+                    ),
+                    entity_type=context.entity_type,
+                    entity_key=entity_key,
+                    attribute=match.field.name,
+                    literal=raw,
+                    value_decimal=value_decimal,
+                    value_text=value_text,
+                    unit=match.unit,
+                    chainage_m=chainage_m,
+                    basis=context.basis,
+                    anchor=_anchor(table, cell, context),
+                    empty_state=state,
+                )
+            )
+    return ClaimBatch(
+        claims=tuple(claims),
+        unmapped=unmapped,
+        header_row=header_row,
+        skipped_rows=tuple(skipped),
+    )
+
+
+def rows_to_claims(
+    rows: Sequence[Sequence[str]],
+    context: TableContext,
+    *,
+    page: int = 1,
+    index: int = 0,
+    sheet: str | None = None,
+    vocabulary: CanonicalVocabulary | None = None,
+) -> ClaimBatch:
+    """Convenience wrapper for plain text rows (tests, synthetic fixtures)."""
+
+    return table_to_claims(
+        Table.from_rows(rows, page=page, index=index, sheet=sheet),
+        context,
+        vocabulary=vocabulary,
+    )
+
+
+def unmapped_headers(batches: Iterable[ClaimBatch]) -> tuple[UnmappedHeader, ...]:
+    """Merge unmapped headers across tables, summing occurrences per (doc, header)."""
+
+    totals: Counter[tuple[str, str]] = Counter()
+    for batch in batches:
+        for item in batch.unmapped:
+            totals[(item.doc_id, item.observed_header)] += item.occurrences
+    return tuple(
+        UnmappedHeader(doc_id=doc_id, observed_header=header, occurrences=count)
+        for (doc_id, header), count in sorted(totals.items())
+    )
