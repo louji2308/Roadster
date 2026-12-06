@@ -68,13 +68,25 @@ def plan_row(plan_path: Path, lane: str) -> str:
     raise SystemExit(f"ERROR: lane {lane} not found in {plan_path}")
 
 
+def expand_braces(pattern: str) -> list[str]:
+    match = re.search(r"\{([^{}]+)\}", pattern)
+    if not match:
+        return [pattern]
+    head, tail = pattern[: match.start()], pattern[match.end() :]
+    return [
+        expanded
+        for option in match.group(1).split(",")
+        for expanded in expand_braces(f"{head}{option.strip()}{tail}")
+    ]
+
+
 def owned_patterns(plan_path: Path, lane: str) -> tuple[list[str], list[str]]:
     """Return (owned globs, excluded globs) for a lane from the plan table."""
     cells = plan_row(plan_path, lane).split("|")
     if len(cells) < 5:
         raise SystemExit(f"ERROR: malformed plan row for {lane}")
     owns = cells[4]
-    patterns = re.findall(r"`([^`]+)`", owns)
+    patterns = [expanded for raw in re.findall(r"`([^`]+)`", owns) for expanded in expand_braces(raw)]
     if not patterns:
         raise SystemExit(f"ERROR: no backticked paths in owns column for {lane}")
 
