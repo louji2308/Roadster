@@ -14,6 +14,7 @@ from roadster.assure.wilson import wilson_interval
 RAISED_VERDICTS = frozenset({"CONFLICT", "NON_COMPLIANT"})
 NOT_RUN = "not run"
 SCORED = "scored"
+ADVISORY = "ADVISORY"
 ACCURACY_KEYS = ("sample_size", "precision", "recall", "false_positives", "false_negatives")
 COVERAGE_KEYS = ("rule_id", "eligible", "checked", "unassessed", "reviewed", "unreadable_pages")
 
@@ -117,6 +118,8 @@ def build_scoreboard(
         "families": [],
         "misses": [],
         "hard_negatives": None,
+        "overall": None,
+        "advisory": None,
     }
     if findings is None:
         base["families"] = [
@@ -134,15 +137,15 @@ def build_scoreboard(
     total_raised = len(raised_all)
     by_defect: dict[str, list[dict[str, Any]]] = {}
     by_hard_negative: dict[str, list[dict[str, Any]]] = {}
-    unmapped: dict[str, int] = {}
-    for finding in findings:
-        defect_family, hn_family = families_of(finding)
-        if defect_family is None and hn_family is None:
-            key = str(finding.get("rule_id", finding.get("family")))
-            unmapped[key] = unmapped.get(key, 0) + 1
+    advisory: dict[str, int] = {}
+    mapped_raised = 0
     for finding in raised_all:
         defect_family, hn_family = families_of(finding)
-        if defect_family is not None:
+        if defect_family is None:
+            key = str(finding.get("rule_id") or finding.get("family"))
+            advisory[key] = advisory.get(key, 0) + 1
+        else:
+            mapped_raised += 1
             by_defect.setdefault(defect_family, []).append(finding)
         if hn_family is not None:
             by_hard_negative.setdefault(hn_family, []).append(finding)
@@ -202,25 +205,31 @@ def build_scoreboard(
                 {"id": defect["id"], "family": family, "title": defect["title"], "reason": reason}
             )
 
-    tp_total = detected_total
-    false_positives = total_raised - tp_total
+    advisory_count = sum(advisory.values())
+    false_positives = mapped_raised - anchored_total
     false_negatives = expected_total - detected_total
-    unmatched = total_raised - anchored_total - hn_violations
-    base["unmapped_rules"] = dict(sorted(unmapped.items()))
     base["families"] = out_rows
     base["accuracy"] = {
         "sample_size": expected_total + hn_total,
-        "precision": _ratio(tp_total, total_raised),
+        "precision": _ratio(anchored_total, mapped_raised),
         "recall": _ratio(detected_total, expected_total),
         "false_positives": false_positives,
         "false_negatives": false_negatives,
     }
     base["overall"] = {
         "raised": total_raised,
-        "precision": _rate(tp_total, total_raised),
+        "mapped_raised": mapped_raised,
+        "anchored_raised": anchored_total,
+        "precision": _rate(anchored_total, mapped_raised),
         "recall": _rate(detected_total, expected_total),
-        "unmatched_raised": unmatched,
+        "unmatched_raised": false_positives,
     }
+    base["advisory"] = {
+        "label": ADVISORY,
+        "count": advisory_count,
+        "by_rule": dict(sorted(advisory.items())),
+    }
+    base["unmapped_rules"] = base["advisory"]["by_rule"]
     base["hard_negatives"] = {
         "total": hn_total,
         "violations": hn_violations,

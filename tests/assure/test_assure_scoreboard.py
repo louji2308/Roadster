@@ -79,7 +79,7 @@ def test_misses_and_hard_negative_violation_are_reported(tmp_path) -> None:
     assert d01["recall"]["value"] == 1.0
     assert d01["recall"]["wilson95"] is not None
     assert board["hard_negatives"]["violations"] == 1
-    assert board["accuracy"]["false_positives"] == 1
+    assert board["accuracy"]["false_positives"] == 0
     assert board["accuracy"]["false_negatives"] > 0
     assert any(m["family"] == "D02" and m["reason"] for m in board["misses"])
 
@@ -108,6 +108,28 @@ def test_rule_id_matches_defect_by_sheet_and_cell(tmp_path) -> None:
     d12 = next(row for row in board["families"] if row["family"] == "D12")
     assert d12["raised"] == 1 and d12["detected"] == 1
     assert board["unmapped_rules"] == {"NOT-A-RULE": 1}
+
+
+def test_unmapped_rule_is_advisory_and_outside_headline_precision(tmp_path) -> None:
+    anchored = _finding("D01")
+    advisory = {
+        "id": "F-chain",
+        "rule_id": "CHAIN-NON-MONOTONIC",
+        "verdict": "CONFLICT",
+        "evidence_pair": [],
+    }
+    path = tmp_path / "findings.json"
+    _write_findings(path, [anchored, advisory])
+    board = run_assurance(findings=path, out=tmp_path / "out").scoreboard
+    assert board["overall"]["raised"] == 2
+    assert board["overall"]["mapped_raised"] == 1
+    assert board["overall"]["precision"]["value"] == 1.0
+    assert board["accuracy"]["precision"] == 1.0
+    assert board["advisory"] == {
+        "label": "ADVISORY",
+        "count": 1,
+        "by_rule": {"CHAIN-NON-MONOTONIC": 1},
+    }
 
 
 def test_coverage_names_unreadable_pages(tmp_path) -> None:
