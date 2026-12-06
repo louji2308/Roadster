@@ -1,0 +1,104 @@
+{
+  "mode": "SYNTHETIC",
+  "payload": {
+    "confidence": 0.75,
+    "evidence_pair": [
+      {
+        "confidence": 1.0,
+        "doc_id": "SYN-DOC-A",
+        "extractor": "synthetic-fixture",
+        "location": {
+          "bbox": [
+            10.0,
+            20.0,
+            100.0,
+            40.0
+          ],
+          "page": 1
+        },
+        "revision": "SYN-REV-1"
+      },
+      {
+        "confidence": 1.0,
+        "doc_id": "SYN-DOC-B",
+        "extractor": "synthetic-fixture",
+        "location": {
+          "bbox": [
+            10.0,
+            20.0,
+            100.0,
+            40.0
+          ],
+          "page": 2
+        },
+        "revision": "SYN-REV-1"
+      }
+    ],
+    "family": "SYN-UI-FAMILY-04",
+    "governing_source": "SYNTHETIC CONTRACT MAP",
+    "id": "SYN-UI-FINDING-04",
+    "mode": "SYNTHETIC",
+    "model_stamp": {
+      "engine_version": "contract-fixture-v1",
+      "model_version": null,
+      "rule_version": "synthetic-fixture-v1"
+    },
+    "observation_text": "Synthetic source readings are shown side by side for review.",
+    "provision_ref": null,
+    "refutations": [
+      {
+        "note": "Synthetic fixture placeholder; evaluated by the Skeptic in a run.",
+        "outcome": "NOT_APPLICABLE",
+        "test": "BASIS"
+      },
+      {
+        "note": "Synthetic fixture placeholder; evaluated by the Skeptic in a run.",
+        "outcome": "NOT_APPLICABLE",
+        "test": "REVISION"
+      },
+      {
+        "note": "Synthetic fixture placeholder; evaluated by the Skeptic in a run.",
+        "outcome": "NOT_APPLICABLE",
+        "test": "DEFINITION"
+      },
+      {
+        "note": "Synthetic fixture placeholder; evaluated by the Skeptic in a run.",
+        "outcome": "NOT_APPLICABLE",
+        "test": "READ"
+      },
+      {
+        "note": "Synthetic fixture placeholder; evaluated by the Skeptic in a run.",
+        "outcome": "NOT_APPLICABLE",
+        "test": "PROVISION"
+      },
+      {
+        "note": "Synthetic fixture placeholder; evaluated by the Skeptic in a run.",
+        "outcome": "NOT_APPLICABLE",
+        "test": "SUBTOTAL"
+      },
+      {
+        "note": "Synthetic fixture placeholder; evaluated by the Skeptic in a run.",
+        "outcome": "NOT_APPLICABLE",
+        "test": "ROUNDING"
+      }
+    ],
+    "rule_id": "SYN-UI-RULE-04",
+    "severity": "ADVISORY",
+    "suggested_action": "Officer reviews both synthetic source anchors.",
+    "values": [
+      {
+        "claim_id": "SYN-UI-FINDING-04-CLAIM-A",
+        "literal": "1.25 m",
+        "normalized_decimal": "1.25",
+        "unit": "m"
+      },
+      {
+        "claim_id": "SYN-UI-FINDING-04-CLAIM-B",
+        "literal": "1.50 m",
+        "normalized_decimal": "1.50",
+        "unit": "m"
+      }
+    ],
+    "verdict": "CONFLICT"
+  }
+}
