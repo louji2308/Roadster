@@ -89,7 +89,7 @@ def diagnose(manifest: dict[str, Any], findings: list[dict[str, Any]]) -> list[s
     lines.extend(f"{k}: {v}" for k, v in sorted(reasons.items()))
     lines.append("")
     lines.append("== raised findings with no defect anchor (unmatched) ==")
-    unmatched = Counter()
+    unmatched: Counter[str] = Counter()
     for i, f in enumerate(findings):
         if f.get("verdict") in RAISED_VERDICTS and i not in matched_any:
             unmatched[(str(f.get("rule_id")), str(families_of(f)[0]))] += 1
