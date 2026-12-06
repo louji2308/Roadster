@@ -29,18 +29,6 @@ COMMON_PATHS = (
     "pnpm-lock.yaml",
 )
 
-# P0 plan, L0A MUST: "FastAPI/pytest hello, CLI stub". The scaffold files implementing
-# that MUST are not listed in the lane's `owns` column; ASK sent to O to extend it.
-# Keep this list minimal and remove it once the plan is amended.
-SCAFFOLD_EXCEPTIONS = {
-    "L0A": (
-        "roadster/__init__.py",
-        "roadster/cli.py",
-        "roadster/api/__init__.py",
-        "roadster/api/app.py",
-    ),
-}
-
 
 def glob_to_regex(pattern: str) -> re.Pattern[str]:
     out = ["^"]
@@ -139,7 +127,7 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     owned, excluded = owned_patterns(plan_path, lane)
-    allowed = owned + list(COMMON_PATHS) + list(SCAFFOLD_EXCEPTIONS.get(lane, ()))
+    allowed = owned + list(COMMON_PATHS)
     paths = args.paths if args.paths is not None else changed_paths(args.base)
 
     violations = [p for p in paths if not matches(p, allowed)]
