@@ -81,6 +81,16 @@ def test_readback_pdf_sheets_kmz_slides(package: PackageResult) -> None:
     assert report.ok, "\n".join(report.problems)
 
 
+def test_no_unlisted_files(package: PackageResult) -> None:
+    listed = {doc["path"] for doc in package.manifest["documents"]} | {"manifest.json"}
+    actual = {
+        path.relative_to(package.root).as_posix()
+        for path in package.root.rglob("*")
+        if path.is_file()
+    }
+    assert actual == listed
+
+
 @pytest.mark.parametrize(
     ("seed", "expected"),
     [
