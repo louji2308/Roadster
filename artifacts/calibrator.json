@@ -1,0 +1,6 @@
+{
+  "version": "logreg-1",
+  "weight": -0.07303083068122644,
+  "bias": -0.5522909497520663,
+  "note": "trained on synthetic train split, mode SYNTHETIC"
+}
