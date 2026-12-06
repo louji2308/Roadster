@@ -87,8 +87,13 @@ def check_revision(candidate: Candidate, claims: Sequence[Claim], ctx: SkepticCo
     return Check(RefutationTest.REVISION, applicable, refuted, False, note)
 
 
+# Computed relations compare attributes by design (quantity vs rate, limits vs length), so a
+# difference of attribute names is not a difference of definition.
+RELATION_FAMILIES = frozenset({"arithmetic", "chainage_checks", "D18", "D20"})
+
+
 def check_definition(candidate: Candidate, claims: Sequence[Claim], ctx: SkepticContext) -> Check:
-    applicable = len(claims) >= 2
+    applicable = len(claims) >= 2 and candidate.family not in RELATION_FAMILIES
     attributes = {c.attribute for c in claims}
     refuted = applicable and len(attributes) > 1
     note = "claims measure different defined quantities" if refuted else "one definition"

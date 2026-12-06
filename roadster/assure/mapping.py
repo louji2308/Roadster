@@ -2,7 +2,8 @@
 
 A finding is attributed to a family by its `rule_id` through the tables below. The
 finding's own `family` field is used only when it already carries a manifest code
-(D01-D20 or H01-H07) and no `rule_id`. A rule missing from the table is not scored;
+(D01-D20 or H01-H07) and its `rule_id` is not in either table. A rule missing from the
+tables and without a manifest code is not scored;
 it is listed in the scoreboard's `unmapped_rules` so the gap stays visible.
 
 A finding matches a manifest defect when the document id and page agree, or the sheet
@@ -22,12 +23,15 @@ RULE_FAMILY: dict[str, str | None] = {
     "PREC-NUMERAL-WORDS": "D02",  # amount in figures differs from amount in words
     "PREC-AMBIGUOUS": None,  # precedence abstention, not a defect family
     "CHAINAGE-TRANSPOSE": "D03",  # chainage digits transposed between documents
+    "CONS-TRANSPOSITION": "D03",  # consistency engine: transposed chainage across documents
     "CHAINAGE-LIMITS": "D04",  # chainage outside the project limits
     "FLY-01": "D04",  # flyover marker chainage beyond the limits
     "BASIS-MIX": "D05",  # existing chainage used in a design table
     "ATTR-DRIFT": "D06",  # span arrangement or width differs between documents
+    "CONS-ATTRIBUTE-DRIFT": "D06",  # consistency engine: attribute differs between documents
     "COUNT-MISMATCH": "D07",  # stated structure total differs from the schedule
     "STRUCTURE-MISSING": "D08",  # scheduled structure absent from the report
+    "CONS-STRUCTURE-ABSENT": "D08",  # consistency engine: scheduled structure absent
     "STRUCTURE-EXTRA": "D09",  # reported structure no schedule proposes
     "EDITION-CITATION": "D10",  # same code cited in two editions
     "BOQ-DUPLICATE": "D12",  # same item billed twice
@@ -40,6 +44,8 @@ RULE_FAMILY: dict[str, str | None] = {
     "WORKBOOK-HARDCODE": "D17",  # hard-coded subtotal over its components
     "TCS-GAP": "D18",  # traffic control section interval gap
     "TCS-OVERLAP": "D18",  # traffic control section interval overlap
+    "CHAIN-SPAN-GAP": "D18",  # consecutive span interval gap (traffic control sections)
+    "CHAIN-SPAN-OVERLAP": "D18",  # consecutive span interval overlap (traffic control sections)
     "KMZ-SPACING": "D19",  # KMZ marker chainage differs from the schedule
     "DERIVATION-CHAIN": "D20",  # derived length differs from its limits
 }
@@ -59,7 +65,7 @@ RULE_HARD_NEGATIVE: dict[str, str] = {
 def families_of(finding: dict[str, Any]) -> tuple[str | None, str | None]:
     """Return (defect family, hard-negative family) for one finding."""
     rule = finding.get("rule_id")
-    if rule is not None:
+    if rule in RULE_FAMILY or rule in RULE_HARD_NEGATIVE:
         return RULE_FAMILY.get(rule), RULE_HARD_NEGATIVE.get(rule)
     code = str(finding.get("family", ""))
     if FAMILY_CODE.match(code):
