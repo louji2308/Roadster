@@ -21,7 +21,9 @@ produces scoreboard and coverage outputs from its inputs.
   arithmetic. Validation engines emit candidates rather than directly deciding findings.
 - The Skeptic runs refutation checks, assigns verdict and policy-based severity, and constructs
   evidence pairs, values, suggested actions and version stamps. Missing or insufficient evidence
-  can produce an `INCONCLUSIVE` verdict. Confidence calibration is separate from severity.
+  can produce an `INCONCLUSIVE` verdict. Calibration is not shipped; raw confidence is retained.
+  The calibrator audit found NEEDS WORK: raw scores are all 0 or 1, calibrated ECE is
+  degenerate, and labels depend on verdict. Calibration does not determine severity.
 - Synthetic mode is labelled **SYNTHETIC**. Findings are machine-generated and require officer
   review; they are not approvals.
 
@@ -33,6 +35,19 @@ tabular path. Missing or unreadable material limits coverage. A successful pipel
 does not guarantee that candidates or findings were produced. Registry and provision availability
 also limit what can be resolved. The synthetic mock API and pipeline are separate, so the demo
 interface is not evidence that pipeline output has been reviewed or validated on real projects.
+
+On synthetic seed-0, recall was 14 of 23 expected defects (60.87%); automated scorer
+precision was 16 of 21 mapped raised findings (76.19%), using page-level anchors.
+Source-validated precision was 1 of 66 raised findings (1.52%); evaluation coverage
+was 42 of 66 (63.64%). Inconclusive findings remain in its precision denominator.
+These measures use different methods; see [`precision.md`](precision.md). H05 was not
+silent: an `EDITION-CITATION` finding shares its anchor. D02, D05, D08 and D09
+were not detected; D16, D17 and D19 are not implemented (see
+[`undetected-families.md`](undetected-families.md)).
+
+Real-document benchmarking has not yet run and awaits the human's written waiver.
+Only the human produces sample outputs on the human's machine, using `make sample-run`,
+`make sample-summary` and `make sample-export`; outputs are not committed.
 
 ## Production path
 

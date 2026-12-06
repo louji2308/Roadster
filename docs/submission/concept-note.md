@@ -29,4 +29,22 @@ Tests use Python and browser tooling. The intended processing pipeline is local.
 Machine-generated material is for officer review. Synthetic material must be
 identified as synthetic and kept separate from real results.
 
+## Validation and submission status
+
+On synthetic seed-0, the recorded scorer detected 14 of 23 expected defects
+(60.87% recall). Automated precision was 16 of 21 mapped raised findings
+(76.19%), using page-level anchors; this method has limitations. Source-validated
+precision was 1 of 66 raised findings (1.52%), with 42 of 66 evaluated (63.64%);
+inconclusive findings remain in the precision denominator. See
+[`precision.md`](precision.md) for the methods and breakdown.
+
+H05 was not silent: an `EDITION-CITATION` finding shares its anchor. D02, D05,
+D08 and D09 were not detected; D16, D17 and D19 are not implemented. See
+[`undetected-families.md`](undetected-families.md). Real-document benchmarking
+is pending the human's written waiver. The human alone produces sample outputs
+on the human's machine using `make sample-run`, `make sample-summary` and
+`make sample-export`; those outputs are not committed.
+
+The submission deadline is 7 Dec 2026, 11:00 AM IST, per the official Notice.
+
 Prototype; confers no right or preference in any NHAI procurement.
