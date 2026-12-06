@@ -1,4 +1,4 @@
-﻿"""L2A engines on the synthetic seed-0 manifest: expected candidate counts and hard negatives."""
+"""L2A engines on the synthetic seed-0 manifest: expected candidate counts and hard negatives."""
 
 from __future__ import annotations
 
