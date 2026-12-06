@@ -13,6 +13,7 @@ import { AccuracyPage } from './pages/accuracy/AccuracyPage';
 import { RulesPage } from './pages/rules/RulesPage';
 import { SpinePage } from './pages/spine/SpinePage';
 import { UnmappedPage } from './pages/unmapped/UnmappedPage';
+import { ExportsPage, DraftLetterPage, WorkbookPreviewPage } from './pages/exports/ExportsPage';
 
 const NAV_ITEMS = [
   { to: '/', label: 'Home' },
@@ -65,6 +66,9 @@ export function App() {
           <Route path="/rules" element={<RulesPage />} />
           <Route path="/spine" element={<SpinePage />} />
           <Route path="/unmapped" element={<UnmappedPage />} />
+          <Route path="/exports" element={<ExportsPage />} />
+          <Route path="/exports/letter" element={<DraftLetterPage />} />
+          <Route path="/exports/workbook" element={<WorkbookPreviewPage />} />
           <Route path="/kit" element={<Kit />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
