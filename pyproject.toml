@@ -14,6 +14,7 @@ dependencies = [
   "uvicorn>=0.32,<1",
   "pydantic>=2.9,<3",
   "pyyaml>=6.0,<7",
+  "sqlalchemy>=2.0,<3",
   "jsonschema>=4.23,<5",
   "pdfplumber>=0.11,<1",
   "pypdfium2>=4.30,<5",
@@ -29,6 +30,7 @@ dev = [
   "ruff>=0.7,<1",
   "mypy>=1.13,<2",
   "types-PyYAML>=6.0",
+  "hypothesis>=6.100,<7",
 ]
 
 [project.scripts]
