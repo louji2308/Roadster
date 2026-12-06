@@ -1,7 +1,6 @@
 from zipfile import ZipFile
 
 from pptx import Presentation
-
 from roadster.extract.kmz import extract_placemarks
 from roadster.extract.slides import extract_slide_text
 

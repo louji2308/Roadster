@@ -1,5 +1,4 @@
 from reportlab.pdfgen import canvas
-
 from roadster.extract.pdf import extract_pdf
 
 
