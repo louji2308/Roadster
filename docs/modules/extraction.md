@@ -10,6 +10,9 @@ Pages without a text layer and pages whose extraction fails are unassessed.
 An unreadable PDF produces an explicit error rather than an empty success.
 `PdfReadCache` holds up to 16 content-addressed results in memory and accepts an
 optional independent reader; it does not assert that two reads agree.
+`PdfClaimExtractor` accepts an injected document-to-path resolver, checks the
+document hash before and after reading, and emits anchored raw-word C1 claims.
+These claims make no semantic or compliance determination.
 
 Workbook extraction retains sheet/cell references, formulas, available cached
 formula values and error flags; formulas are never evaluated. KMZ extraction
@@ -18,6 +21,7 @@ individual KML members. Slide extraction returns text with slide numbers.
 Evidence helpers render PDF crops and workbook neighbourhoods. `tools/recon.py`
 prints aggregate structural counts, not document text or file names.
 
-Limits: OCR, drawing classification, Docling fallback, contract `Claim` emission,
-parser sandboxing/timeouts and manifest-based recall verification are not yet
-implemented. Results are provisional and must not be treated as findings.
+Limits: OCR, drawing classification, Docling fallback, automatic extractor
+discovery, claims for formats other than PDF, parser sandboxing/timeouts and
+manifest-based recall verification are not yet implemented. PDF claims are not
+yet connected to the pipeline. Results must not be treated as findings.
