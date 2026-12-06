@@ -26,6 +26,18 @@ def test_blank_page_is_unreadable_not_guessed(tmp_path):
     writer.save()
 
     assert extract_pdf(path).pages[0].kind == "unreadable"
+    assert extract_pdf(path).coverage.unreadable_pages == [1]
+
+
+def test_invalid_pdf_reports_unassessed_instead_of_raising(tmp_path):
+    path = tmp_path / "invalid.pdf"
+    path.write_bytes(b"not a pdf")
+
+    result = extract_pdf(path)
+
+    assert result.pages == ()
+    assert result.coverage.unassessed == 1
+    assert result.error == "UNREADABLE"
 
 
 def test_ruled_table_cells_preserve_row_column_and_bbox(tmp_path):
@@ -42,6 +54,9 @@ def test_ruled_table_cells_preserve_row_column_and_bbox(tmp_path):
     table = extract_pdf(path).pages[0].tables[0]
 
     assert [(c.row, c.column, c.text) for c in table.cells] == [
-        (0, 0, "A"), (0, 1, "B"), (1, 0, "C"), (1, 1, "D")
+        (0, 0, "A"),
+        (0, 1, "B"),
+        (1, 0, "C"),
+        (1, 1, "D"),
     ]
     assert all(len(c.bbox) == 4 for c in table.cells)
