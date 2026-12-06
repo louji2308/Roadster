@@ -106,7 +106,12 @@ def run_pipeline(
         f"{item.name}:{sha256_file(item.source) if item.source else 'none'}"
         for item in discovery.engines
     ]
-    ctx = RunContext(claims=tuple(claims), project_code=project.code, bid_date=project.bid_date)
+    ctx = RunContext(
+        claims=tuple(claims),
+        project_code=project.code,
+        bid_date=project.bid_date,
+        document_types={document.id: document.type.value for document in documents},
+    )
     candidates_path = out / "candidates.json"
     engines_key = key_for("engines", ENGINES_VERSION, extract_key, engine_sources)
     engines_failed = False

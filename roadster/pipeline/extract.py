@@ -7,21 +7,27 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
+from hashlib import sha256
 from pathlib import Path
 from typing import Any
 
-from contracts.models import Basis, Claim, DocType, Document, Mode, Project
+from contracts.models import Basis, Claim, DocType, Document, Mode, PdfLocation, Project
 
+from roadster.engines.derivation.claims import claims_from_pages as derivation_claims
+from roadster.engines.identity.claims import claims_from_pdf_pages
+from roadster.engines.interval.claims import claims_from_table as interval_claims
+from roadster.engines.kmz.claims import claims_from_structure_table
 from roadster.extract.isolation import extract_pdf_isolated
 from roadster.extract.workbook import WorkbookCell, extract_workbook
 from roadster.ingest.inventory import SUPPORTED_FORMATS, inspect_document
 from roadster.ledger.claims import Table as LedgerTable
 from roadster.ledger.claims import TableCell, TableContext, table_to_claims
+from roadster.ledger.numbers import read_decimal
 from roadster.ledger.repository import Repository
 from roadster.pipeline.cache import read_json
 
 INGEST_VERSION = "1"
-EXTRACT_VERSION = "2"
+EXTRACT_VERSION = "3"
 LEDGER_VERSION = "1"
 TABULAR_FORMATS = frozenset({"pdf", "xlsx"})
 _CELL = re.compile(r"^([A-Z]+)([0-9]+)$")
@@ -199,7 +205,111 @@ def extract_document(document: PackageDocument) -> tuple[list[Claim], str]:
     claims: list[Claim] = []
     for table in tables:
         claims.extend(table_to_claims(table, context).claims)
+    if document.format == "pdf":
+        try:
+            claims.extend(_pdf_engine_claims(document))
+        except Exception:
+            return claims, "UNREADABLE"
     return claims, "OK"
+
+
+def _alias(claim: Claim, attribute: str, **changes: Any) -> Claim:
+    """Create a distinct engine vocabulary view of an extracted source token."""
+    identifier = sha256(f"{claim.id}\0{attribute}".encode()).hexdigest()
+    return claim.model_copy(update={"id": identifier, "attribute": attribute, **changes})
+
+
+def _pdf_engine_claims(document: PackageDocument) -> list[Claim]:
+    result = extract_pdf_isolated(document.path)
+    if result.error is not None:
+        raise ValueError(result.error)
+    claims = claims_from_pdf_pages(
+        document.id, document.revision, document.type.value, result.pages
+    )
+    derived = derivation_claims(document.id, document.revision, result.pages)
+    claims.extend(derived)
+    starts = [c for c in derived if c.entity_type == "project_limit" and c.attribute == "start_m"]
+    ends = [c for c in derived if c.entity_type == "project_limit" and c.attribute == "end_m"]
+    if starts and ends and starts[0].chainage_m is not None and ends[0].chainage_m is not None:
+        text = f"{starts[0].literal} to {ends[0].literal}"
+        claims.append(
+            _alias(
+                starts[0],
+                "chainage_limits",
+                literal=text,
+                value_text=text,
+                value_decimal=None,
+                chainage_m=None,
+                entity_type="PROJECT",
+            )
+        )
+    claims.extend(
+        _alias(c, "project_length_km", entity_type="PROJECT", entity_key="PROJECT")
+        for c in derived
+        if c.entity_type == "stated_length"
+    )
+    for page in result.pages:
+        for table in page.tables:
+            if document.type == DocType.TCS_SCHEDULE:
+                intervals = interval_claims(document.id, document.revision, page.number, table)
+                claims.extend(intervals)
+                claims.extend(
+                    _alias(c, "tcs_from" if c.attribute == "chainage_from" else "tcs_to")
+                    for c in intervals
+                    if c.attribute in {"chainage_from", "chainage_to"}
+                )
+            if document.type in {DocType.SCHEDULE_B, DocType.REPORT}:
+                structures = claims_from_structure_table(
+                    document.id, document.revision, page.number, table
+                )
+                claims.extend(_alias(c, "chainage", entity_type="STRUCTURE") for c in structures)
+                rows: dict[int, dict[int, Any]] = {}
+                for cell in table.cells:
+                    rows.setdefault(cell.row, {})[cell.column] = cell
+                if not rows:
+                    continue
+                headers = rows[min(rows)]
+                columns: dict[int, str] = {}
+                for column, cell in headers.items():
+                    label = cell.text.lower().strip()
+                    if label.startswith(("span arrange", "spans")):
+                        columns[column] = "span_arrangement"
+                    elif label.startswith(("carriagewa", "cw (")):
+                        columns[column] = "carriageway_width"
+                by_code = {c.entity_key: c for c in structures}
+                for row in rows.values():
+                    for cell in row.values():
+                        match = re.match(r"\s*([A-Z]{2}-\d{2})\b", cell.text)
+                        if not match or match.group(1) not in by_code:
+                            continue
+                        source = by_code[match.group(1)]
+                        for column, attribute in columns.items():
+                            value = row.get(column)
+                            if value is None or not value.text.strip():
+                                continue
+                            number = (
+                                read_decimal(value.text)
+                                if attribute == "carriageway_width"
+                                else None
+                            )
+                            numeric = number if isinstance(number, Decimal) else None
+                            anchor = source.anchor.model_copy(
+                                update={"location": PdfLocation(page=page.number, bbox=value.bbox)}
+                            )
+                            claims.append(
+                                _alias(
+                                    source,
+                                    attribute,
+                                    entity_type="STRUCTURE",
+                                    literal=value.text,
+                                    value_decimal=numeric,
+                                    value_text=None if numeric is not None else value.text,
+                                    chainage_m=None,
+                                    anchor=anchor,
+                                )
+                            )
+                        break
+    return claims
 
 
 def extract_package(documents: list[PackageDocument]) -> tuple[dict[str, str], list[Claim]]:
