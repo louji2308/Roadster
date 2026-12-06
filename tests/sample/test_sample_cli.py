@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import shutil
@@ -11,6 +12,7 @@ from typing import Any
 import pytest
 from roadster import REPO_ROOT, sample_cli
 from roadster.cli import main
+from roadster.sample_cli import FINDINGS_FILE
 
 SEED = REPO_ROOT / "fixtures" / "synthetic" / "seed-0"
 ALLOWED_LINE = re.compile(r"^(sample-\w+ · |  )[A-Za-z0-9 ·.,:%()=/_+\-]*$|^$")
@@ -86,6 +88,44 @@ def test_run_accepts_folder_without_manifest(private_root: Path, capsys) -> None
     captured = capsys.readouterr()
     assert "documents " in captured.out
     assert captured.err == ""
+
+
+def test_export_packages_structure_only_outputs(
+    private_root: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys
+) -> None:
+    export = tmp_path / "export"
+    monkeypatch.setattr(sample_cli, "EXPORT_DIR", export)
+
+    assert main(["sample-run"]) == 0
+    capsys.readouterr()
+    assert main(["sample-export"]) == 0
+    assert capsys.readouterr().out.startswith("sample-export · files 3 ")
+
+    assert export.is_dir()
+    exported = sorted(path for path in export.iterdir() if path.is_file())
+    assert [path.name for path in exported] == [FINDINGS_FILE, "run.json", "summary.txt"]
+    assert all(path.suffix in {".json", ".txt"} for path in exported)
+    assert (export / "summary.txt").read_text(encoding="utf-8").startswith("sample-summary · ")
+
+    inputs = {
+        hashlib.sha256(path.read_bytes()).hexdigest()
+        for path in (private_root / "sample").rglob("*")
+        if path.is_file()
+    }
+    for path in exported:
+        assert hashlib.sha256(path.read_bytes()).hexdigest() not in inputs
+
+
+def test_export_refuses_unignored_folder_inside_repository(
+    private_root: Path, monkeypatch: pytest.MonkeyPatch, capsys
+) -> None:
+    probe = REPO_ROOT / "submission" / "sample-export-refusal-probe"
+    monkeypatch.setattr(sample_cli, "EXPORT_DIR", probe)
+    assert main(["sample-export"]) == 2
+    captured = capsys.readouterr()
+    assert "not git-ignored" in captured.err
+    assert captured.out == ""
+    assert not probe.exists()
 
 
 def test_summary_refuses_before_any_run(private_root, capsys) -> None:
