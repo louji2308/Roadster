@@ -39,6 +39,17 @@ def test_synth_check_reports_byte_drift(tmp_path: Path, capsys) -> None:
     assert "MISMATCH" in capsys.readouterr().err
 
 
+def test_synth_renders_a_metamorphic_variant(tmp_path: Path, capsys) -> None:
+    out = tmp_path / "variant"
+    assert main(["synth", "--seed", "5", "--out", str(out), "--metamorphic", "reorder"]) == 0
+    import json
+
+    manifest = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
+    assert manifest["variant"]["transform"] == "reorder"
+    assert "presentation only" in manifest["variant"]["note"]
+    assert "reorder" in capsys.readouterr().out
+
+
 def test_synth_rejects_negative_seed(capsys) -> None:
     assert main(["synth", "--seed", "-1"]) == 2
     assert "non-negative" in capsys.readouterr().err
