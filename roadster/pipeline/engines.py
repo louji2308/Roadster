@@ -13,7 +13,7 @@ from pathlib import Path
 from types import ModuleType
 from typing import Any
 
-from contracts.models import Candidate, Claim, Provision
+from contracts.models import Candidate, Claim, Mode, Provision
 
 ENGINES_PACKAGE = "roadster.engines"
 SKEPTIC_MODULE = "roadster.skeptic"
@@ -68,6 +68,19 @@ def discover_engines() -> Discovery:
             found.notes.append(f"engines: {info.name} failed to import; skipped")
             continue
         engine = getattr(module, "engine", None)
+        if not callable(getattr(engine, "run", None)):
+            engine = None
+            for _, cls in inspect.getmembers(module, inspect.isclass):
+                if cls.__module__ != module.__name__ or not hasattr(cls, "engine_id"):
+                    continue
+                try:
+                    params = inspect.signature(cls).parameters
+                    engine = cls(mode=Mode.SYNTHETIC) if "mode" in params else cls()
+                except Exception as exc:
+                    found.notes.append(
+                        f"engines: {info.name} initialization failed ({type(exc).__name__})"
+                    )
+                break
         if engine is None:
             continue
         found.engines.append(DiscoveredEngine(info.name, engine, _source_of(module)))
@@ -81,9 +94,9 @@ def run_engines(
     candidates: list[Candidate] = []
     for item in engines:
         try:
-            produced = item.engine.run(ctx)
-        except Exception:
-            notes.append(f"engines: {item.name} raised; its candidates were abstained")
+            produced = list(item.engine.run(ctx))
+        except Exception as exc:
+            notes.append(f"engines: {item.name} failed ({type(exc).__name__}); candidates abstained")
             continue
         candidates.extend(produced)
     return sorted(candidates, key=lambda c: (c.rule_id, tuple(c.claim_ids)))

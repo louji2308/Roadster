@@ -44,7 +44,7 @@ from roadster.pipeline.extract import (
     write_ledger,
 )
 
-ENGINES_VERSION = "1"
+ENGINES_VERSION = "2"
 SKEPTIC_VERSION = "1"
 DEFAULT_OUT = REPO_ROOT / "artifacts" / "e2e"
 
@@ -109,13 +109,17 @@ def run_pipeline(
     ctx = RunContext(claims=tuple(claims), project_code=project.code, bid_date=project.bid_date)
     candidates_path = out / "candidates.json"
     engines_key = key_for("engines", ENGINES_VERSION, extract_key, engine_sources)
+    engines_failed = False
     if cache.cached("engines", engines_key, candidates_path):
         candidates = [Candidate.model_validate(item) for item in read_json(candidates_path)]
         steps["engines"] = "cached"
     else:
+        notes_before_engines = len(notes)
         candidates = run_engines(discovery.engines, ctx, notes)
+        engines_failed = len(notes) != notes_before_engines
         write_json(candidates_path, [item.model_dump(mode="json") for item in candidates])
-        cache.record("engines", engines_key, candidates_path)
+        if not engines_failed:
+            cache.record("engines", engines_key, candidates_path)
         steps["engines"] = "ran"
 
     findings_path = out / "findings.json"
@@ -126,7 +130,7 @@ def run_pipeline(
         notes.append("skeptic: roadster.skeptic not on main; no findings were challenged")
         findings: list[Finding] = []
         steps["skeptic"] = "absent"
-    elif cache.cached("skeptic", skeptic_key, findings_path):
+    elif not engines_failed and cache.cached("skeptic", skeptic_key, findings_path):
         findings = [Finding.model_validate(item) for item in read_json(findings_path)["findings"]]
         steps["skeptic"] = "cached"
     else:
@@ -146,7 +150,7 @@ def run_pipeline(
                 "findings": [item.model_dump(mode="json") for item in findings],
             },
         )
-        if source is not None:
+        if source is not None and not engines_failed:
             cache.record("skeptic", skeptic_key, findings_path)
 
     with Repository.open(ledger_path) as repository:

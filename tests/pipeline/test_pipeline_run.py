@@ -30,6 +30,7 @@ def test_first_run_ingests_and_extracts_seed_zero(
     assert first.counts["claims"] > 0
     assert first.counts["candidates"] > 0
     assert first.counts["findings"] >= 0
+    assert not any("failed" in note for note in first.notes)
     assert first.steps == {
         "ingest": "ran",
         "extract": "ran",
@@ -61,7 +62,7 @@ def test_findings_file_is_written_with_notice_and_counts(
     assert payload["notice"].startswith("MACHINE-GENERATED")
     assert payload["mode"] == "SYNTHETIC"
     assert payload["counts"] == first.counts
-    assert payload["findings"] == []
+    assert len(payload["findings"]) == first.counts["findings"]
 
 
 def test_claims_are_written_under_the_out_directory_only(
