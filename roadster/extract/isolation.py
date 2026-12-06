@@ -4,7 +4,9 @@ import json
 import os
 import subprocess
 import sys
+from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 from contracts.models import CoverageRecord
 
@@ -40,23 +42,30 @@ def _cell(raw: dict) -> Cell:
     )
 
 
+def _request(path: Path, kind: str) -> dict[str, Any]:
+    timeout = float(os.environ.get("ROADSTER_PARSE_TIMEOUT", "120"))
+    if not 0 < timeout < float("inf"):
+        raise ValueError("invalid parser timeout")
+    process = subprocess.run(
+        [sys.executable, "-m", "roadster.extract.worker"],
+        input=json.dumps({"path": str(path), "kind": kind}),
+        capture_output=True,
+        text=True,
+        timeout=timeout,
+        env=worker_environment(),
+        check=False,
+    )
+    if process.returncode != 0:
+        raise ValueError("parser worker failed")
+    payload = json.loads(process.stdout)
+    if not isinstance(payload, dict):
+        raise ValueError("invalid parser response")
+    return payload
+
+
 def extract_pdf_isolated(path: Path) -> PdfResult:
     try:
-        timeout = float(os.environ.get("ROADSTER_PARSE_TIMEOUT", "120"))
-        if not 0 < timeout < float("inf"):
-            return _unreadable()
-        process = subprocess.run(
-            [sys.executable, "-m", "roadster.extract.worker"],
-            input=json.dumps({"path": str(path)}),
-            capture_output=True,
-            text=True,
-            timeout=timeout,
-            env=worker_environment(),
-            check=False,
-        )
-        if process.returncode != 0:
-            return _unreadable()
-        payload = json.loads(process.stdout)
+        payload = _request(path, "pdf")
         pages = []
         for page in payload["pages"]:
             pages.append(
@@ -78,3 +87,23 @@ def extract_pdf_isolated(path: Path) -> PdfResult:
         )
     except Exception:
         return _unreadable()
+
+
+@dataclass(frozen=True)
+class IsolatedDocument:
+    items: tuple[dict[str, Any], ...]
+    error: str | None = None
+
+
+def extract_document_isolated(path: Path) -> IsolatedDocument:
+    kind = path.suffix.lower().removeprefix(".")
+    if kind not in {"xlsx", "kmz", "pptx"}:
+        return IsolatedDocument(items=(), error="UNREADABLE")
+    try:
+        payload = _request(path, kind)
+        items = payload["items"]
+        if not isinstance(items, list) or any(not isinstance(item, dict) for item in items):
+            raise ValueError("invalid parser response")
+        return IsolatedDocument(items=tuple(items))
+    except Exception:
+        return IsolatedDocument(items=(), error="UNREADABLE")

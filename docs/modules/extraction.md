@@ -13,9 +13,10 @@ optional independent reader; it does not assert that two reads agree.
 `PdfClaimExtractor` accepts an injected document-to-path resolver, checks the
 document hash before and after reading, and emits anchored table-cell C1 claims.
 These claims make no semantic or compliance determination.
-Its PDF parser runs in a child process with a timeout (`ROADSTER_PARSE_TIMEOUT`,
-default 120 seconds), stripped proxy environment variables and a Python socket
-guard. This is not an operating-system sandbox.
+The isolated PDF adapter and the isolated XLSX, KMZ and PPTX entry point run
+each parser in a child process with a timeout (`ROADSTER_PARSE_TIMEOUT`, default
+120 seconds), stripped proxy variables and a Python socket guard. This is not an
+operating-system sandbox; the lower-level parsing functions do not apply it.
 
 Workbook extraction retains sheet/cell references, formulas, available cached
 formula values and error flags; formulas are never evaluated. KMZ extraction
@@ -25,6 +26,6 @@ Evidence helpers render PDF crops and workbook neighbourhoods. `tools/recon.py`
 prints aggregate structural counts, not document text or file names.
 
 Limits: OCR, drawing classification, Docling fallback, automatic extractor
-discovery, claims for formats other than PDF, isolation for non-PDF parsers and
-manifest-based recall verification are not yet implemented. PDF claims are not
-yet connected to the pipeline. Results must not be treated as findings.
+discovery, claims for formats other than PDF, pipeline integration and
+manifest-based recall verification on main remain open. Results must not be
+treated as findings.
