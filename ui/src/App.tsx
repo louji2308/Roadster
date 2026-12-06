@@ -56,8 +56,16 @@ export function TemplateDataProvider({ children }: { children: ReactNode }) {
   return <TemplateDataContext.Provider value={data}>{children}</TemplateDataContext.Provider>;
 }
 
+/** The template artboard is 1440px wide. Below that, the whole shell is scaled to fit, so nothing is clipped. */
+const ARTBOARD_WIDTH = 1440;
+
+function fitScale(): number {
+  return Math.min(1, document.documentElement.clientWidth / ARTBOARD_WIDTH);
+}
+
 export function App() {
   const [meta, setMeta] = useState<ApiMeta | null>(null);
+  const [scale, setScale] = useState(fitScale);
 
   useEffect(() => {
     let active = true;
@@ -67,8 +75,19 @@ export function App() {
     return () => { active = false; };
   }, []);
 
+  useEffect(() => {
+    const onResize = () => setScale(fitScale());
+    const observer = new ResizeObserver(onResize);
+    observer.observe(document.documentElement);
+    window.addEventListener('resize', onResize);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', onResize);
+    };
+  }, []);
+
   return (
-    <div className="app-shell">
+    <div className="app-shell" style={scale < 1 ? { zoom: String(scale) } : undefined}>
       <header className="topbar">
         <div className="review-strip">
           <span>MACHINE-GENERATED — FOR OFFICER REVIEW</span>

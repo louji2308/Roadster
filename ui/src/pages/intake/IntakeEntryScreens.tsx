@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 import { TemplateScreen } from '../landing/template/TemplateScreen';
 import { chromeOverrides, MODE_SHORT, type ModeLabel } from '../landing/template/chrome';
@@ -15,6 +16,9 @@ interface EntryProps {
   busy: boolean;
   error: string | null;
 }
+
+/** Covers template artwork boxes that have no field behind them. White matches the card they sit in. */
+const UNLABELLED_BOX: CSSProperties = { position: 'absolute', background: '#ffffff' };
 
 function codeOf(draft: IntakeDraft): string {
   return draft.code.trim();
@@ -83,6 +87,8 @@ export function IdentifyScreen({
   };
   return (
     <TemplateScreen id="intake-identify" label="New workspace · Identify" spec={identify} text={text} mode={watermark}>
+      <div aria-hidden="true" style={{ ...UNLABELLED_BOX, left: 362, top: 431, width: 236, height: 50 }} />
+      <div aria-hidden="true" style={{ ...UNLABELLED_BOX, left: 89, top: 533, width: 509, height: 50 }} />
       <input
         className="tpl-field"
         aria-label="Project code"

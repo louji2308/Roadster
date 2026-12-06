@@ -105,7 +105,7 @@ export function FindingsWorkbenchPage() {
           Search
           <input
             type="search"
-            placeholder="Search values or observations"
+            placeholder="Search values"
             value={filter.q ?? ''}
             onChange={(e) => changeFilter({ ...filter, q: e.target.value || undefined })}
           />
@@ -128,8 +128,8 @@ export function FindingsWorkbenchPage() {
         />
       ) : null}
 
-      <TemplateSheet sheet={8} copy={overview.copy} hotspots={overview.hotspots} />
-      <TemplateSheet sheet={9} copy={documents.copy} hotspots={documents.hotspots} />
+      <TemplateSheet sheet={8} copy={overview.copy} hotspots={overview.hotspots} overlay={overview.overlay} />
+      <TemplateSheet sheet={9} copy={documents.copy} hotspots={documents.hotspots} overlay={documents.overlay} />
       <TemplateSheet
         sheet={10}
         copy={register.copy}

@@ -149,7 +149,7 @@ export function Workbench({ mode }: WorkbenchProps) {
           )}
         </section>
 
-        <StampBand text="MACHINE-GENERATED - FOR OFFICER REVIEW" />
+        <StampBand text="MACHINE-GENERATED — FOR OFFICER REVIEW" />
       </div>
     </section>
   );

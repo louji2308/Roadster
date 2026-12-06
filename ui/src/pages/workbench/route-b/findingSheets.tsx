@@ -149,7 +149,10 @@ export function reviewSpanSheet(sheet: 11 | 12, d: FindingScreenData, ctx: Conte
   hotspots.push({ key: 'letter', x: 526, y: 1078, w: 220, h: 40, label: 'Preview draft letter', href: ctx.exportHref });
   hotspots.push({ key: 'checks', x: 770, y: 1078, w: 200, h: 40, label: 'View seven checks', to: `${p.base}?view=refutation` });
   copy['1017,1089.5'] = null;
-  return { copy, hotspots };
+  const unbackedControlCover = (
+    <div aria-hidden="true" style={{ position: 'absolute', left: 997, top: 1076, width: 163, height: 48, background: '#faf8f3' }} />
+  );
+  return { copy, hotspots, overlay: unbackedControlCover };
 }
 
 export function differenceSheet(d: FindingScreenData): FindingSheetResult {

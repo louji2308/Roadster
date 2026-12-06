@@ -149,13 +149,11 @@ function SpineView({ data }: { data: ChainageSpineResponse }) {
             {doc}
           </LiveText>
         ))}
-        {markers
-          .filter((marker) => marker.conflict)
-          .map(({ claim, cx, cy }) => (
-            <LiveText key={`flag-${claim.id}`} x={cx + 15} y={cy - 16} w={120} h={16} family="mono" size={13} weight={500} color="#ae351d">
-              {claim.literal}
-            </LiveText>
-          ))}
+        {placeFlagLabels(markers.filter((marker) => marker.conflict)).map(({ claim, x, y, text }) => (
+          <LiveText key={`flag-${claim.id}`} x={x} y={y} w={120} h={16} family="mono" size={13} weight={500} color="#ae351d">
+            {text}
+          </LiveText>
+        ))}
 
         <LiveText x={106} y={790} w={130} h={16} family="mono" size={13} weight={500} color="#50605a">
           STRUCTURE
@@ -197,6 +195,29 @@ function formatChainage(metres: number): string {
   const km = Math.floor(metres / 1000);
   const rest = Math.round(metres - km * 1000);
   return `${km}+${String(rest).padStart(3, '0')}`;
+}
+
+/** Shows the value once: the unit is appended only when the API literal does not already carry it. */
+function flagText(claim: Claim): string {
+  const unit = claim.unit ?? '';
+  if (claim.empty_state || !unit || claim.literal.includes(unit)) return claim.literal;
+  return `${claim.literal} ${unit}`;
+}
+
+/** Places each flagged label beside its marker; a label that would land on another one stacks above it. */
+function placeFlagLabels(
+  items: { claim: Claim; cx: number; cy: number }[],
+): { claim: Claim; x: number; y: number; text: string }[] {
+  const placed: { x: number; y: number; cy: number }[] = [];
+  return [...items]
+    .sort((a, b) => a.cy - b.cy || a.cx - b.cx)
+    .map(({ claim, cx, cy }) => {
+      const x = cx + 15;
+      let y = cy - 16;
+      while (placed.some((other) => other.cy === cy && other.y === y && Math.abs(other.x - x) < 120)) y -= 16;
+      placed.push({ x, y, cy });
+      return { claim, x, y, text: flagText(claim) };
+    });
 }
 
 function claimKey(claim: Claim): string {
