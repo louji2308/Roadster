@@ -61,9 +61,14 @@ ensure_comms() {
 sync_comms() {
   ensure_comms
   git -C "$COMMS_WT" fetch "$REMOTE" -q
+  local stashed=0
+  if ! git -C "$COMMS_WT" diff --quiet; then
+    git -C "$COMMS_WT" stash push -q -m roadster-autostash && stashed=1
+  fi
   if git -C "$COMMS_WT" show-ref --verify --quiet "refs/remotes/${REMOTE}/comms"; then
     git -C "$COMMS_WT" pull --rebase "$REMOTE" comms -q
   fi
+  if (( stashed )); then git -C "$COMMS_WT" stash pop -q; fi
 }
 
 save_comms() {
