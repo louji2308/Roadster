@@ -8,6 +8,7 @@ strings) and carries the data mode, so the UI can watermark synthetic results.
 
 from __future__ import annotations
 
+import hashlib
 import os
 from pathlib import Path
 from typing import Annotated, Any, Literal
@@ -24,6 +25,7 @@ from contracts.models import (
     ImportRequest,
     JobResponse,
     Mode,
+    PdfLocation,
     Project,
     ProjectListResponse,
     Review,
@@ -31,6 +33,7 @@ from contracts.models import (
     RuleListResponse,
     RuleRestoreResponse,
     ScoreboardResponse,
+    SheetLocation,
     UnmappedHeader,
     UnmappedHeadersResponse,
 )
@@ -52,9 +55,14 @@ from roadster.api.store import PROJECT_ID_PATTERN, Store
 from roadster.assure.paths import ForbiddenPathError, guard_path
 from roadster.assure.scoreboard import contract_view
 from roadster.assure.state import SCORED
+from roadster.workspace.crop import UNAVAILABLE as UNAVAILABLE_CROP
+from roadster.workspace.crop import render_crop
 from roadster.workspace.errors import WorkspaceError
 from roadster.workspace.limits import MB, PackageLimits, limits_from_env
 from roadster.workspace.packages import (
+    CROP_DIR,
+    PACKAGE_DIR,
+    RUN_DIR,
     clear_run,
     read_package_manifest,
     store_folder,
@@ -142,6 +150,7 @@ def create_app(
             "http://localhost:4173",
             "http://127.0.0.1:4173",
         ],
+        allow_origin_regex=r"https?://(localhost|127\.0\.0\.1)(:\d+)?",
         allow_methods=["*"],
         allow_headers=["*"],
         expose_headers=["X-Roadster-Mode", "X-Roadster-Review-Notice"],
@@ -357,16 +366,52 @@ def create_app(
         if owner is None:
             return error_response(404, "UNKNOWN_CLAIM", f"unknown claim {claim_id}")
         if owner != DEMO_PROJECT_ID:
-            return error_response(
-                404,
-                "CROP_NOT_RENDERED",
-                "evidence crops are not rendered for workspace packages yet; "
-                "the source anchor is listed with the finding",
-            )
+            return _workspace_crop(owner, claim_id)
         return Response(
             content=evidence_png(),
             media_type="image/png",
             headers={"X-Roadster-Mode": repo.mode.value},
+        )
+
+    def _workspace_crop(owner: str, claim_id: str) -> Response:
+        claim = repo.claim(claim_id)
+        view = repo.workspace_view(owner)
+        if claim is None:
+            return error_response(404, "UNKNOWN_CLAIM", f"unknown claim {claim_id}")
+        location = claim.anchor.location
+        if not isinstance(location, PdfLocation):
+            where = (
+                f"sheet {location.sheet} cell {location.cell}"
+                if isinstance(location, SheetLocation)
+                else "no location"
+            )
+            return error_response(
+                422,
+                UNAVAILABLE_CROP,
+                f"the evidence is a workbook cell ({where}); a page image exists only for PDF pages",
+            )
+        relative = view.documents.get(claim.anchor.doc_id)
+        if relative is None:
+            return error_response(
+                422, UNAVAILABLE_CROP, "the source document is not part of this workspace run"
+            )
+        cache = repo.workspace_dir(owner) / RUN_DIR / CROP_DIR
+        cached = cache / f"{hashlib.sha256(claim_id.encode()).hexdigest()}.png"
+        if not cached.is_file():
+            try:
+                png = render_crop(
+                    repo.workspace_dir(owner) / PACKAGE_DIR / relative,
+                    location.page,
+                    (location.bbox[0], location.bbox[1], location.bbox[2], location.bbox[3]),
+                )
+            except WorkspaceError as exc:
+                return error_response(422, exc.code, exc.message)
+            cache.mkdir(parents=True, exist_ok=True)
+            cached.write_bytes(png)
+        return Response(
+            content=cached.read_bytes(),
+            media_type="image/png",
+            headers={"X-Roadster-Mode": repo.mode_for(owner).value},
         )
 
     @app.get("/api/evidence/{claim_id}/cells")

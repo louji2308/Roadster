@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { createProject, importProject, runProject } from '../../api/client';
+import { createProject, importProject, runProject, uploadPackage } from '../../api/client';
 import type { JobResponse, Project } from '../../api/types';
 import { rememberWorkspace } from '../../api/workspace';
 import { StatePanel } from '../../components/kit';
@@ -36,6 +36,7 @@ export function IntakePage() {
   const [draft, setDraft] = useState<IntakeDraft>(EMPTY_DRAFT);
   const [project, setProject] = useState<Project | null>(null);
   const [job, setJob] = useState<JobResponse | null>(null);
+  const [zipFile, setZipFile] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const alive = useRef(true);
@@ -83,16 +84,28 @@ export function IntakePage() {
     setBusy(true);
     setError(null);
     try {
-      const imported = await importProject(project.id, importBody(draft));
-      if (!alive.current) return;
-      setJob(null);
-      goTo('processing');
-      const importJob = await waitForJob(imported.job_id, setJob, () => alive.current);
-      if (!importJob || importJob.status === 'FAILED') {
-        if (importJob) goTo('paused');
-        return;
+      if (draft.source === 'zip') {
+        if (!zipFile) {
+          setError('Choose a zip package before starting a reading.');
+          return;
+        }
+        await uploadPackage(project.id, zipFile);
+        if (!alive.current) return;
+        setJob(null);
+        goTo('processing');
+      } else {
+        const imported = await importProject(project.id, importBody(draft));
+        if (!alive.current) return;
+        setJob(null);
+        goTo('processing');
+        const importJob = await waitForJob(imported.job_id, setJob, () => alive.current);
+        if (!importJob || importJob.status === 'FAILED') {
+          if (importJob) goTo('paused');
+          return;
+        }
       }
       const run = await runProject(project.id);
+      if (!alive.current) return;
       const runJob = await waitForJob(run.job_id, setJob, () => alive.current);
       if (runJob?.status === 'FAILED') goTo('paused');
     } catch (caught) {
@@ -144,6 +157,7 @@ export function IntakePage() {
             error={error}
             onContinue={() => goTo('review')}
             onBack={() => goTo('identify')}
+            onZipFile={setZipFile}
           />
         ) : step === 'review' ? (
           <ReviewScreen

@@ -1,7 +1,7 @@
 import { getJob } from '../../api/client';
 import type { JobResponse, Project } from '../../api/types';
 
-export type PackageSource = 'synthetic' | 'local';
+export type PackageSource = 'synthetic' | 'zip' | 'local';
 
 export interface IntakeDraft {
   code: string;
@@ -9,6 +9,7 @@ export interface IntakeDraft {
   chainage: string;
   source: PackageSource;
   localPath: string;
+  zipName: string;
   confirmed: boolean;
 }
 
@@ -18,6 +19,7 @@ export const EMPTY_DRAFT: IntakeDraft = {
   chainage: '',
   source: 'synthetic',
   localPath: '',
+  zipName: '',
   confirmed: false,
 };
 
@@ -77,6 +79,7 @@ export function importBody(draft: IntakeDraft): { synthetic_seed: number } | { l
 }
 
 export function packageDescription(draft: IntakeDraft): string {
+  if (draft.source === 'zip') return draft.zipName;
   return draft.source === 'synthetic' ? `Synthetic package, seed ${SYNTHETIC_SEED}` : draft.localPath.trim();
 }
 

@@ -184,6 +184,11 @@ paths:
   /api/evidence/{claim_id}/crop:
     get:
       operationId: getEvidenceCrop
+      description: >-
+        Added for workspace packages in 1.1.0. The PDF page region cited by the claim is rendered at
+        150 dpi with the cited bounding box outlined, and cached in the workspace run. A workbook cell
+        has no page image, and a source document that cannot be opened or rasterised is refused with
+        422 EVIDENCE_PAGE_UNAVAILABLE and the reason. The demo workspace serves its placeholder image.
       parameters:
         - { name: claim_id, in: path, required: true, schema: { type: string } }
       responses:
@@ -195,6 +200,8 @@ paths:
           content:
             image/png:
               schema: { type: string, format: binary }
+        '404': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
   /api/evidence/{claim_id}/cells:
     get:
       operationId: getEvidenceCells

@@ -24,6 +24,7 @@ from roadster.workspace.safety import copy_folder, extract_zip
 PACKAGE_DIR = "package"
 PACKAGE_MANIFEST_FILE = "package-manifest.json"
 RUN_DIR = "run"
+CROP_DIR = "crops"
 STAGING_DIR = ".package-staging"
 _CHUNK = 1024 * 1024
 _MODES = {member.value for member in Mode}
