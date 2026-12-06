@@ -17,3 +17,33 @@ notes:
   - Only primary-sourced rules may raise CRITICAL or MAJOR.
   - Provenance C is ADVISORY only.
   - No measured accuracy is implied by this policy.
+
+# Per-family severity (O, hackathon demo). Severity only from this file; engines never set it.
+families:
+  D01: CRITICAL   # arithmetic / total error
+  D02: MINOR      # numerals vs words
+  D03: MAJOR      # chainage transposition
+  D04: MAJOR      # chainage outside project limits
+  D05: MAJOR      # basis mixing
+  D06: MAJOR      # attribute drift
+  D07: MAJOR      # count mismatch
+  D08: MAJOR      # missing structure
+  D09: MAJOR      # extra structure
+  D10: MINOR      # inconsistent edition citation
+  D11: MAJOR      # code-limit violation (rule cards; provenance C is ADVISORY at runtime)
+  D12: MAJOR      # BOQ duplicate
+  D13: MINOR      # BOQ unit error
+  D14: MAJOR      # BOQ quantity vs length
+  D15: MAJOR      # project identity mismatch
+  D16: MINOR      # sheet gap / empty slide
+  D17: MAJOR      # workbook error cell / hard-coded override
+  D18: MAJOR      # TCS interval gap / overlap
+  D19: ADVISORY   # KMZ marker spacing vs chainage
+  D20: MINOR      # derivation-chain mismatch
+
+# Reason codes used by the skeptic (mapped to the same scale).
+reason_codes:
+  COUNT_MISMATCH: MAJOR
+  BELOW_THRESHOLD: MAJOR
+  NON_COMPLIANT: MAJOR
+  AUTHORITY_CONFLICT: MINOR
