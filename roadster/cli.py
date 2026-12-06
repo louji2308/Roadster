@@ -192,6 +192,16 @@ def _assure(args: argparse.Namespace) -> int:
         return 2
     board = result.scoreboard
     print(f"assure scoreboard {board['status']} · run {board['run_id'] or 'none'}")
+    if board["overall"] is not None:
+        rate = board["overall"]["precision"]
+        value = "n/a" if rate is None else f"{rate['value']:.4f}"
+        mapped = board["overall"]["mapped_raised"]
+        print(
+            f"assure headline precision {value} ({board['overall']['anchored_raised']}/{mapped} mapped raised)"
+        )
+        print(
+            f"assure advisory {board['advisory']['count']} {board['advisory']['label']} (no defect family, not in precision)"
+        )
     print(f"assure coverage {result.coverage['status']} -> {result.out}")
     return 0
 
