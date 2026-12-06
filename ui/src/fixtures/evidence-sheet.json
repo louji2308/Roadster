@@ -1,0 +1,23 @@
+{
+  "mode": "SYNTHETIC",
+  "payload": {
+    "anchor": {
+      "confidence": 1.0,
+      "doc_id": "SYN-DOC-SCHEDULE",
+      "extractor": "synthetic-fixture",
+      "location": {
+        "cell": "B2",
+        "sheet": "SYN-SHEET"
+      },
+      "revision": "SYN-REV-1"
+    },
+    "cells": [
+      {
+        "cell": "B2",
+        "formula": "=B1+0.25",
+        "literal": "1.25 m"
+      }
+    ],
+    "mode": "SYNTHETIC"
+  }
+}
