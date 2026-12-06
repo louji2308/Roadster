@@ -27,7 +27,7 @@ verdict, compliance or precedence. Contract C5 (`contracts/design.md`) and AGENT
 below 16px, Electric Blue as a CTA/link colour, Mint as a success/state colour (checkmark
 sticker only), unitless line-height above 0.85, page max-width below 1280px, and remote
 fonts/assets. `--selftest` proves each rule fires and a clean fixture stays silent; the
-regression test lives in `tests/unit/test_design_lint.py`.
+black-box regression tests live in `ui/tests/test_design_lint.py` and run with `pnpm test:design`.
 
 Accessibility: visible focus ring (3px ink + 2px Sunburst), tabular numerals for figures,
 text labels on every colour-coded badge, `prefers-reduced-motion` guard, and motion limited to
