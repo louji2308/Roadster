@@ -1,5 +1,6 @@
 from zipfile import ZipFile
 
+import pytest
 from pptx import Presentation
 from roadster.extract.kmz import extract_placemarks
 from roadster.extract.slides import extract_slide_text
@@ -28,3 +29,13 @@ def test_slide_text_has_slide_number(tmp_path):
     presentation.save(path)
 
     assert (1, "Synthetic title") in extract_slide_text(path)
+
+
+def test_kmz_rejects_utf16_document_type_declaration(tmp_path):
+    path = tmp_path / "unsafe.kmz"
+    xml = '<?xml version="1.0"?><!DOCTYPE kml [<!ENTITY a "x">]><kml>&a;</kml>'
+    with ZipFile(path, "w") as archive:
+        archive.writestr("doc.kml", xml.encode("utf-16"))
+
+    with pytest.raises(ValueError):
+        extract_placemarks(path)

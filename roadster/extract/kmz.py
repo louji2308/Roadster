@@ -24,9 +24,13 @@ def extract_placemarks(path: Path) -> tuple[Placemark, ...]:
             if member.file_size > _MAX_KML_BYTES:
                 raise ValueError("KML member exceeds size limit")
             data = archive.read(member)
-            if b"<!DOCTYPE" in data.upper():
+            try:
+                text = data.decode("utf-8-sig")
+            except UnicodeDecodeError as exc:
+                raise ValueError("KML must be UTF-8") from exc
+            if "\x00" in text or "<!DOCTYPE" in text.upper():
                 raise ValueError("KML document type declarations are unsupported")
-            root = ElementTree.fromstring(data)
+            root = ElementTree.fromstring(text)
             for item in root.iter(f"{_KML}Placemark"):
                 name = item.findtext(f"{_KML}name", default="")
                 for coordinates in item.iter(f"{_KML}coordinates"):
