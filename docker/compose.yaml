@@ -1,0 +1,20 @@
+# Local-only stack (DP-02). No hosted services and no network egress are required.
+name: roadster
+
+services:
+  api:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    environment:
+      ROADSTER_MODE: SYNTHETIC
+    ports:
+      - "127.0.0.1:8000:8000"
+    read_only: true
+    tmpfs:
+      - /tmp
+    volumes:
+      - ../contracts:/app/contracts:ro
+      - ../policy:/app/policy:ro
+    security_opt:
+      - no-new-privileges:true

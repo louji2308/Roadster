@@ -1,0 +1,68 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "roadster"
+version = "0.0.1"
+description = "Contract-aware DPR validation for officer review (hackathon prototype)"
+readme = "README.md"
+requires-python = ">=3.12"
+license = { text = "Proprietary — hackathon submission" }
+dependencies = [
+  "fastapi>=0.115,<1",
+  "uvicorn>=0.32,<1",
+  "pydantic>=2.9,<3",
+  "pyyaml>=6.0,<7",
+  "jsonschema>=4.23,<5",
+]
+
+[dependency-groups]
+dev = [
+  "pytest>=8.3,<9",
+  "httpx>=0.27,<1",
+  "ruff>=0.7,<1",
+  "mypy>=1.13,<2",
+  "types-PyYAML>=6.0",
+]
+
+[project.scripts]
+roadster = "roadster.cli:main"
+
+[project.optional-dependencies]
+# pip fallback mirror of the uv dev group; keep in sync with requirements/all.txt
+dev = [
+  "pytest>=8.3,<9",
+  "httpx>=0.27,<1",
+  "ruff>=0.7,<1",
+  "mypy>=1.13,<2",
+  "types-PyYAML>=6.0",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["roadster"]
+
+[tool.pytest.ini_options]
+minversion = "8.0"
+testpaths = ["tests"]
+addopts = "-q"
+filterwarnings = ["error::DeprecationWarning:roadster.*"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+src = ["roadster", "tools", "tests", "contracts"]
+# contracts/** is O-owned contract material; lint only lane code.
+extend-exclude = ["contracts"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
+ignore = ["E501"]
+
+[tool.mypy]
+python_version = "3.12"
+files = ["roadster", "tools", "tests"]
+check_untyped_defs = true
+ignore_missing_imports = true
+warn_unused_ignores = false
+no_implicit_optional = true

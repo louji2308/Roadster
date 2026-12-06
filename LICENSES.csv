@@ -1,0 +1,12 @@
+name,version,licence,source,usage
+fastapi,>=0.115,MIT,https://pypi.org/project/fastapi/,runtime
+uvicorn,>=0.32,BSD-3-Clause,https://pypi.org/project/uvicorn/,runtime
+pydantic,>=2.9,MIT,https://pypi.org/project/pydantic/,runtime
+pyyaml,>=6.0,MIT,https://pypi.org/project/PyYAML/,runtime
+jsonschema,>=4.23,MIT,https://pypi.org/project/jsonschema/,runtime
+referencing,>=0.35,MIT,https://pypi.org/project/referencing/,runtime (jsonschema dependency)
+pytest,>=8.3,MIT,https://pypi.org/project/pytest/,dev
+httpx,>=0.27,BSD-3-Clause,https://pypi.org/project/httpx/,dev
+ruff,>=0.7,MIT,https://pypi.org/project/ruff/,dev
+mypy,>=1.13,MIT,https://pypi.org/project/mypy/,dev
+python,>=3.12,PSF-2.0,https://www.python.org/,runtime
