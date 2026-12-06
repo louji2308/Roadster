@@ -5,7 +5,7 @@ BASE ?= origin/main
 PHASE ?= 1
 
 .PHONY: help bootstrap envcheck verify-fast verify-lane verify-phase lint format typecheck \
-        test contract-check confidentiality-check licence-check scope-check demo docker-config clean dev
+        test contract-check confidentiality-check licence-check scope-check demo sample-export docker-config clean dev
 
 help:
 	@grep -E '^[a-z-]+:' Makefile | sed 's/:.*//' | sort | tr '\n' ' '; echo
@@ -70,6 +70,9 @@ sample-run:
 
 sample-summary:
 	$(UV) run roadster sample-summary
+
+sample-export: sample-run
+	$(UV) run roadster sample-export
 
 docker-config:
 	docker compose -f docker/compose.yaml config >/dev/null && echo "compose ok"

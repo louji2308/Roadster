@@ -8,10 +8,14 @@ Outputs go to ``.private/sample-run`` inside the repository, which git ignores.
 from __future__ import annotations
 
 import hashlib
+import io
 import json
+import shutil
+import subprocess
 import sys
 import time
 from collections import Counter
+from contextlib import redirect_stdout
 from pathlib import Path
 from typing import Any
 
@@ -26,9 +30,11 @@ RUN_DIR = REPO_ROOT / ".private" / "sample-run"
 RUN_RECORD = "run.json"
 FINDINGS_FILE = "findings.json"
 LEDGER_FILE = "ledger.sqlite"
+SUMMARY_FILE = "summary.txt"
+EXPORT_DIR = REPO_ROOT / "submission" / "private-outputs"
 DOCUMENT_SUFFIXES = (".pdf", ".xlsx", ".kmz", ".pptx")
 RECON_SUFFIXES = frozenset({".pdf", ".xlsx"})
-SAMPLE_COMMANDS = ("sample-recon", "sample-run", "sample-summary")
+SAMPLE_COMMANDS = ("sample-recon", "sample-run", "sample-summary", "sample-export")
 
 
 class Refused(Exception):
@@ -39,10 +45,18 @@ def add_sample_commands(sub: Any) -> None:
     sub.add_parser("sample-recon", help="structure-only inventory of the private sample")
     sub.add_parser("sample-run", help="run the pipeline on the private sample into .private/")
     sub.add_parser("sample-summary", help="numbers-only summary of the last sample run")
+    sub.add_parser(
+        "sample-export", help="copy the last run's structure-only outputs to submission/"
+    )
 
 
 def run_sample_command(command: str) -> int:
-    handlers = {"sample-recon": _recon, "sample-run": _run, "sample-summary": _summary}
+    handlers = {
+        "sample-recon": _recon,
+        "sample-run": _run,
+        "sample-summary": _summary,
+        "sample-export": _export,
+    }
     try:
         return handlers[command]()
     except Refused as error:
@@ -146,6 +160,45 @@ def _run() -> int:
         f" · candidates {counts['candidates']} · findings {counts['findings']}"
     )
     print("  steps " + " ".join(f"{name}={state}" for name, state in result.steps.items()))
+    return 0
+
+
+def _git(*args: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        ["git", "-C", str(REPO_ROOT), *args], capture_output=True, text=True, check=False
+    )
+
+
+def _export_folder() -> Path:
+    folder = EXPORT_DIR.resolve()
+    if folder == REPO_ROOT:
+        raise Refused("export folder is the repository root")
+    if REPO_ROOT not in folder.parents:
+        return folder
+    relative = folder.relative_to(REPO_ROOT).as_posix()
+    if _git("check-ignore", "-q", "--", f"{relative}/{SUMMARY_FILE}").returncode != 0:
+        raise Refused("export folder is inside the repository and not git-ignored")
+    if _git("ls-files", "--", relative).stdout.strip():
+        raise Refused("export folder contains git-tracked files")
+    return folder
+
+
+def _export() -> int:
+    folder = _export_folder()
+    inputs = {_sha256(path) for path in _sample_folder().rglob("*") if path.is_file()}
+    summary = io.StringIO()
+    with redirect_stdout(summary):
+        status = _summary()
+    if status != 0:
+        return status
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / SUMMARY_FILE).write_text(summary.getvalue(), encoding="utf-8")
+    for name in (RUN_RECORD, FINDINGS_FILE):
+        shutil.copyfile(RUN_DIR / name, folder / name)
+    written = sorted(path for path in folder.iterdir() if path.is_file())
+    if any(_sha256(path) in inputs for path in written):
+        raise Refused("an export file matches a sample input")
+    print(f"sample-export · files {len(written)} · outputs in submission/private-outputs/")
     return 0
 
 
