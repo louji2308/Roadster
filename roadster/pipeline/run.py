@@ -1,0 +1,195 @@
+"""End-to-end run on one synthetic package: ingest, extract, ledger, engines, skeptic.
+
+Every step writes one artifact under ``artifacts/e2e`` and is skipped when its input key and
+output content hash are unchanged (see ``roadster.pipeline.cache``). Nothing here decides a
+finding: engines emit candidates, the Skeptic challenges them, severity comes from policy.
+"""
+
+from __future__ import annotations
+
+import importlib
+from dataclasses import dataclass
+from pathlib import Path
+
+from contracts.models import Candidate, Claim, Document, Finding
+
+from roadster import REPO_ROOT, REVIEW_NOTICE
+from roadster.ledger.repository import Repository
+from roadster.pipeline.cache import (
+    StepCache,
+    key_for,
+    read_json,
+    sha256_file,
+    write_json,
+)
+from roadster.pipeline.engines import (
+    SKEPTIC_MODULE,
+    RunContext,
+    discover_engines,
+    run_engines,
+    skeptic_source,
+)
+from roadster.pipeline.extract import (
+    EXTRACT_VERSION,
+    INGEST_VERSION,
+    LEDGER_VERSION,
+    PackageDocument,
+    claims_payload,
+    describe,
+    extract_package,
+    ingest,
+    load_claims,
+    project_from,
+    read_manifest,
+    write_ledger,
+)
+
+ENGINES_VERSION = "1"
+SKEPTIC_VERSION = "1"
+DEFAULT_OUT = REPO_ROOT / "artifacts" / "e2e"
+
+
+@dataclass(frozen=True)
+class RunResult:
+    seed: int
+    counts: dict[str, int]
+    steps: dict[str, str]
+    notes: tuple[str, ...]
+    findings_path: Path
+
+
+def run_pipeline(
+    seed: int = 0, *, package: Path | None = None, out: Path | None = None
+) -> RunResult:
+    package = (
+        package if package is not None else REPO_ROOT / "fixtures" / "synthetic" / f"seed-{seed}"
+    )
+    out = out if out is not None else DEFAULT_OUT
+    if not (package / "manifest.json").is_file():
+        raise FileNotFoundError(f"no synthetic package for seed {seed} at {package}")
+    out.mkdir(parents=True, exist_ok=True)
+    cache = StepCache(out)
+    steps: dict[str, str] = {}
+    notes: list[str] = []
+
+    manifest = read_manifest(package)
+    project = project_from(manifest)
+    documents = ingest(package, manifest)
+    ingest_path = out / "ingest.json"
+    write_json(ingest_path, [describe(item) for item in documents])
+    steps["ingest"] = "ran"
+    ingest_key = key_for("ingest", INGEST_VERSION, sha256_file(ingest_path))
+
+    claims_path = out / "claims.json"
+    extract_key = key_for("extract", EXTRACT_VERSION, ingest_key)
+    if cache.cached("extract", extract_key, claims_path):
+        statuses, claims = load_claims(read_json(claims_path))
+        steps["extract"] = "cached"
+    else:
+        statuses, claims = extract_package(documents)
+        write_json(claims_path, claims_payload(statuses, claims))
+        cache.record("extract", extract_key, claims_path)
+        steps["extract"] = "ran"
+
+    ledger_path = out / "ledger.sqlite"
+    ledger_key = key_for("ledger", LEDGER_VERSION, extract_key)
+    if cache.cached("ledger", ledger_key, ledger_path, check_content=False):
+        steps["ledger"] = "cached"
+    else:
+        write_ledger(ledger_path, project, _document_rows(documents), claims)
+        cache.record("ledger", ledger_key, ledger_path, check_content=False)
+        steps["ledger"] = "ran"
+
+    discovery = discover_engines()
+    notes.extend(discovery.notes)
+    engine_sources = [
+        f"{item.name}:{sha256_file(item.source) if item.source else 'none'}"
+        for item in discovery.engines
+    ]
+    ctx = RunContext(claims=tuple(claims), project_code=project.code, bid_date=project.bid_date)
+    candidates_path = out / "candidates.json"
+    engines_key = key_for("engines", ENGINES_VERSION, extract_key, engine_sources)
+    if cache.cached("engines", engines_key, candidates_path):
+        candidates = [Candidate.model_validate(item) for item in read_json(candidates_path)]
+        steps["engines"] = "cached"
+    else:
+        candidates = run_engines(discovery.engines, ctx, notes)
+        write_json(candidates_path, [item.model_dump(mode="json") for item in candidates])
+        cache.record("engines", engines_key, candidates_path)
+        steps["engines"] = "ran"
+
+    findings_path = out / "findings.json"
+    source = skeptic_source()
+    skeptic_state = "absent" if source is None else sha256_file(source)
+    skeptic_key = key_for("skeptic", SKEPTIC_VERSION, engines_key, skeptic_state)
+    if source is None:
+        notes.append("skeptic: roadster.skeptic not on main; no findings were challenged")
+        findings: list[Finding] = []
+        steps["skeptic"] = "absent"
+    elif cache.cached("skeptic", skeptic_key, findings_path):
+        findings = [Finding.model_validate(item) for item in read_json(findings_path)["findings"]]
+        steps["skeptic"] = "cached"
+    else:
+        findings = _run_skeptic(candidates, ctx)
+        steps["skeptic"] = "ran"
+
+    if steps["skeptic"] != "cached":
+        counts = _counts(statuses, claims, candidates, findings)
+        write_json(
+            findings_path,
+            {
+                "notice": REVIEW_NOTICE,
+                "mode": manifest["mode"],
+                "seed": seed,
+                "skeptic": skeptic_state,
+                "counts": counts,
+                "findings": [item.model_dump(mode="json") for item in findings],
+            },
+        )
+        if source is not None:
+            cache.record("skeptic", skeptic_key, findings_path)
+
+    with Repository.open(ledger_path) as repository:
+        for candidate in candidates:
+            repository.add_candidate(candidate)
+        for finding in findings:
+            repository.add_finding(finding)
+
+    return RunResult(
+        seed=seed,
+        counts=_counts(statuses, claims, candidates, findings),
+        steps=steps,
+        notes=tuple(notes),
+        findings_path=findings_path,
+    )
+
+
+def _document_rows(documents: list[PackageDocument]) -> list[Document]:
+    return [
+        Document(id=item.id, type=item.type, revision=item.revision, sha256=item.sha256)
+        for item in documents
+        if item.sha256
+    ]
+
+
+def _run_skeptic(candidates: list[Candidate], ctx: RunContext) -> list[Finding]:
+    module = importlib.import_module(SKEPTIC_MODULE)
+    return list(module.run(candidates, ctx))
+
+
+def _counts(
+    statuses: dict[str, str],
+    claims: list[Claim],
+    candidates: list[Candidate],
+    findings: list[Finding],
+) -> dict[str, int]:
+    read = sum(1 for status in statuses.values() if status == "OK")
+    return {
+        "documents": len(statuses),
+        "documents_read": read,
+        "documents_abstained": len(statuses) - read,
+        "claims": len(claims),
+        "claims_empty": sum(1 for claim in claims if claim.empty_state is not None),
+        "candidates": len(candidates),
+        "findings": len(findings),
+    }

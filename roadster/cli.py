@@ -1,4 +1,4 @@
-"""`roadster` command-line entry point (P0 stub)."""
+﻿"""`roadster` command-line entry point (P0 stub)."""
 
 from __future__ import annotations
 
@@ -196,6 +196,35 @@ def _assure(args: argparse.Namespace) -> int:
     return 0
 
 
+def _run(args: argparse.Namespace) -> int:
+    """Run ingest → extract → ledger → engines → skeptic on one synthetic seed."""
+
+    from roadster.pipeline import run_pipeline
+
+    if args.seed < 0:
+        print("run: --seed must be non-negative", file=sys.stderr)
+        return 2
+    try:
+        result = run_pipeline(seed=args.seed)
+    except FileNotFoundError as exc:
+        print(f"run: {exc}", file=sys.stderr)
+        return 2
+    counts = result.counts
+    print(f"run seed {args.seed} -> {result.findings_path}")
+    print(
+        f"  {counts['documents']} documents · {counts['documents_read']} read"
+        f" · {counts['documents_abstained']} abstained"
+    )
+    print(
+        f"  {counts['claims']} claims · {counts['claims_empty']} empty"
+        f" · {counts['candidates']} candidates · {counts['findings']} findings"
+    )
+    print("  steps " + " ".join(f"{name}={state}" for name, state in result.steps.items()))
+    for note in result.notes:
+        print(f"  note {note}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog=PROG, description="Roadster officer-review tooling")
     parser.add_argument("--version", action="version", version=f"{PROG} {__version__}")
@@ -216,6 +245,9 @@ def build_parser() -> argparse.ArgumentParser:
     assure.add_argument("--manifest", default=None, help="synthetic manifest to score against")
     assure.add_argument("--extraction", default=None, help="extraction records JSON")
     assure.add_argument("--out", default=None, help="output directory")
+
+    run = sub.add_parser("run", help="run the pipeline end to end on a synthetic seed")
+    run.add_argument("--seed", type=int, default=0)
 
     synth = sub.add_parser("synth", help="render the deterministic synthetic package")
     synth.add_argument("--seed", type=int, default=0)
@@ -244,6 +276,9 @@ def main(argv: list[str] | None = None) -> int:
         return _synth(args)
     if args.command == "assure":
         return _assure(args)
+
+    if args.command == "run":
+        return _run(args)
     build_parser().print_help()
     return 0
 
