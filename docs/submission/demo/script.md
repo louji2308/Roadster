@@ -1,4 +1,4 @@
-# Roadster demo walkthrough (synthetic seed 0)
+﻿# Roadster demo walkthrough (synthetic seed 0)
 
 Length: about 6 minutes. Everything shown is SYNTHETIC. Every number below was produced by the command named beside it, run on commit `faccbea` plus this branch. Re-run the commands before recording; if a number changes, change the script.
 
@@ -66,7 +66,7 @@ Walk the page top to bottom:
 2. **Suggested action.** Descriptive, not a verdict: the officer confirms the governing value and corrects the document that disagrees.
 3. **Governing source and provision.** Both show "none recorded". Say so: the system does not name a governing source it cannot cite. Here it cannot decide which document governs, and it says that.
 4. **Skeptic checks.** Refutation tests run before the finding was shown. BASIS, REVISION, DEFINITION and READ cleared; ROUNDING cleared because the values differ beyond rounding. PROVISION and SUBTOTAL not applicable.
-5. **Confidence.** Shown as calibrated; it changes confidence only, never severity.
+5. **Confidence.** Shown as raw (uncalibrated) confidence: calibration was not shipped because the held-out check did not establish it. Confidence never changes severity.
 6. **Officer review.** Confirm finding, Not useful (needs a reason), Save review. Show the review controls; do not claim beyond what the UI displays.
 
 Do not claim this is a real defect. It is a seeded synthetic one, and the scoreboard (step 6) says whether the system found it.
