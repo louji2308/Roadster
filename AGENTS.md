@@ -62,6 +62,7 @@ On conflict, higher rank wins. Plan deviations from the source docs (e.g. local-
 - Never scale drawings for a governing value. Precedence at DPR stage is a **prediction** and says so.
 - Synthetic results are watermarked **SYNTHETIC** and never mixed with real results in one table. No accuracy number appears anywhere unless produced by a recorded run.
 - No NHAI/IRC logos, no endorsement language. Docs include: "Prototype; confers no right or preference in any NHAI procurement."
+- New image assets are human-gated: before sourcing, generating, or integrating one, the worker must send H a complete description (subject, composition, style, palette, dimensions/aspect ratio, intended screen/use, and licensing/source) and wait for H's direction. Reuse no image from the reference PDF as a product asset unless H directs it.
 
 ### 2.4 Time and token economy
 1. Walking skeleton first; vertical slices; commit each slice.
@@ -226,7 +227,7 @@ Outcomes: `VERIFIED` · `VERIFIED-WITH-NOTES` (non-blocking) · `BOUNCE` (≤ 5 
 - **Browse-first ladder before asking anyone:** (1) repo docs → (2) your judgement + log → (3) browser MCP on public sources (URL + date in the log) → (4) `HUMAN-ASK` only if §9.3 applies.
 
 ### 9.3 Human-Gate list (exhaustive — otherwise do not ask)
-Credentials/auth (GitHub, tokens) · sample location/access and anything touching sample content · NHAI authorisation/communication · licensed IRC text or expert sign-off · submission portal upload/format and demo recording · dropping a Tier A item · spending money · changing DP-02 (local-only) or DP-06 (Strict Mode S) · legally ambiguous reading of the Notice.
+Credentials/auth (GitHub, tokens) · sample location/access and anything touching sample content · NHAI authorisation/communication · licensed IRC text or expert sign-off · submission portal upload/format and demo recording · dropping a Tier A item · spending money · changing DP-02 (local-only) or DP-06 (Strict Mode S) · legally ambiguous reading of the Notice · any new image asset (worker must provide a complete description and wait for H's direction).
 **`HUMAN-ASK` format (≤ 6 lines):** Question · Why blocking · Options · **Default** · Deadline. If no answer in **30 min** O applies the default and logs it (except credentials/sample access, which wait).
 
 ### 9.4 API keys
