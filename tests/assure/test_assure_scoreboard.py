@@ -137,11 +137,23 @@ def test_coverage_names_unreadable_pages(tmp_path) -> None:
     extraction.write_text(
         json.dumps(
             {
-                "documents": [
+                "records": [
                     {
                         "doc_id": "SCH_B",
-                        "pages": [{"page": 2, "kind": "text"}, {"page": 1, "kind": "unreadable"}],
-                    }
+                        "unit": "page",
+                        "ref": 2,
+                        "status": "read",
+                        "claims": 4,
+                        "reason": None,
+                    },
+                    {
+                        "doc_id": "SCH_B",
+                        "unit": "page",
+                        "ref": 1,
+                        "status": "abstained",
+                        "claims": 0,
+                        "reason": "raster",
+                    },
                 ]
             }
         ),
@@ -151,7 +163,37 @@ def test_coverage_names_unreadable_pages(tmp_path) -> None:
         findings=tmp_path / "absent.json", extraction=extraction, out=tmp_path / "out"
     )
     document = result.coverage["documents"][0]
+    assert result.coverage["status"] == "scored"
     assert document["eligible"] == 2
     assert document["checked"] == 1
+    assert document["unassessed"] == 1
+    assert document["claims"] == 4
     assert document["unreadable_pages"] == [1]
     assert result.scoreboard["coverage"][0]["rule_id"] == "SCH_B"
+
+
+def test_document_level_abstention_is_one_unassessed_unit(tmp_path) -> None:
+    extraction = tmp_path / "extraction.json"
+    extraction.write_text(
+        json.dumps(
+            {
+                "records": [
+                    {
+                        "doc_id": "KMZ_1",
+                        "unit": "document",
+                        "ref": None,
+                        "status": "abstained",
+                        "claims": 0,
+                        "reason": "UNREADABLE",
+                    },
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+    result = run_assurance(
+        findings=tmp_path / "absent.json", extraction=extraction, out=tmp_path / "out"
+    )
+    document = result.coverage["documents"][0]
+    assert (document["eligible"], document["checked"], document["unassessed"]) == (1, 0, 1)
+    assert document["unreadable_pages"] == []

@@ -6,8 +6,10 @@ from pathlib import Path
 import pytest
 from contracts.models import Candidate, Mode
 from roadster import REPO_ROOT
+from roadster.assure.runner import run_assurance
 from roadster.pipeline import run as run_module
 from roadster.pipeline.engines import DiscoveredEngine, Discovery, RunContext
+from roadster.pipeline.extract import read_manifest
 from roadster.pipeline.run import RunResult, run_pipeline
 
 SEED_0 = REPO_ROOT / "fixtures" / "synthetic" / "seed-0"
@@ -138,3 +140,28 @@ def test_engine_candidates_flow_into_findings_file(
     assert result.steps["engines"] == "ran"
     candidates = json.loads((tmp_path / "candidates.json").read_text(encoding="utf-8"))
     assert [item["rule_id"] for item in candidates] == ["TEST-R1"]
+
+
+def test_extraction_records_name_every_document_and_unit(
+    first_and_second: tuple[RunResult, RunResult, Path],
+) -> None:
+    first, _, out = first_and_second
+    records = json.loads((out / "extraction.json").read_text(encoding="utf-8"))["records"]
+    manifest_ids = {entry["id"] for entry in read_manifest(SEED_0)["documents"]}
+    assert {record["doc_id"] for record in records} == manifest_ids
+    assert {record["status"] for record in records} <= {"read", "abstained"}
+    assert all(record["reason"] for record in records if record["status"] == "abstained")
+    assert all(record["claims"] >= 0 for record in records)
+    assert sum(record["claims"] for record in records) <= first.counts["claims"]
+
+
+def test_coverage_is_scored_from_pipeline_extraction(
+    first_and_second: tuple[RunResult, RunResult, Path], tmp_path: Path
+) -> None:
+    _, _, out = first_and_second
+    result = run_assurance(
+        findings=out / "findings.json", extraction=out / "extraction.json", out=tmp_path
+    )
+    assert result.coverage["status"] == "scored"
+    assert result.scoreboard["inputs"]["extraction"] == "present"
+    assert result.coverage["totals"]["eligible"] > 0

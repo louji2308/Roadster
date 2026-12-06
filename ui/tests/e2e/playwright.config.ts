@@ -5,17 +5,19 @@ import { join } from 'node:path';
 
 const dataDir = process.env.ROADSTER_E2E_DATA_DIR ?? mkdtempSync(join(tmpdir(), 'roadster-e2e-'));
 process.env.ROADSTER_E2E_DATA_DIR = dataDir;
+const apiPort = process.env.ROADSTER_E2E_API_PORT ?? '18765';
+const apiBase = `http://127.0.0.1:${apiPort}`;
 
 export default defineConfig({
   testDir: '.',
-  testMatch: ['smoke.spec.ts', 'workbench-core.spec.ts'],
+  testMatch: ['smoke.spec.ts', 'workbench-core.spec.ts', 'product-pages.spec.ts'],
   workers: 1,
   use: { baseURL: 'http://127.0.0.1:5173', headless: true },
   webServer: [
     {
-      command: 'uv run roadster serve --port 18765',
+      command: `uv run roadster serve --port ${apiPort}`,
       cwd: '..',
-      url: 'http://127.0.0.1:18765/api/meta',
+      url: `${apiBase}/api/meta`,
       env: { ROADSTER_DATA_DIR: dataDir },
       reuseExistingServer: false,
       timeout: 120000,
@@ -24,7 +26,7 @@ export default defineConfig({
       command: 'pnpm dev --host 127.0.0.1',
       cwd: '.',
       url: 'http://127.0.0.1:5173',
-      env: { VITE_API_BASE: 'http://127.0.0.1:18765' },
+      env: { VITE_API_BASE: apiBase },
       reuseExistingServer: false,
       timeout: 120000,
     },
