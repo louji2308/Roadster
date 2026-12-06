@@ -83,8 +83,8 @@ test('filters narrow the list and an empty result shows the empty state', async 
 test('the funnel shows the pipeline stages from the API on one scale, with an em dash for a missing value', async ({ page, request }) => {
   const list = await (await request.get(`${API}/api/projects/${await projectId(request)}/findings`)).json();
   const confirmed = await (await request.get(`${API}/api/projects/${await projectId(request)}/findings?status=CONFIRMED`)).json();
-  const survived = list.items.filter((item: { verdict: string; severity: string }) =>
-    (item.verdict === 'CONFLICT' || item.verdict === 'INCONCLUSIVE') && item.severity !== 'ADVISORY').length;
+  const survived = list.items.filter((item: { verdict: string }) =>
+    item.verdict === 'CONFLICT' || item.verdict === 'INCONCLUSIVE').length;
   const stages: { stage: string; label: string; labelY: number; valueY: number; value: number | null }[] = [
     { stage: 'candidates', label: 'Candidates', labelY: 733, valueY: 729, value: list.candidates ?? null },
     { stage: 'survived', label: 'Survived challenge', labelY: 769, valueY: 765, value: survived },
@@ -108,4 +108,9 @@ test('the funnel shows the pipeline stages from the API on one scale, with an em
       expect(Math.abs(width - (344 * row.value) / max)).toBeLessThan(1);
     }
   }
+
+  const coverage = await (await request.get(`${API}/api/projects/${await projectId(request)}/coverage`)).json();
+  const checks = coverage.records.reduce((sum: number, record: { checked: number }) => sum + record.checked, 0);
+  await expect(sheet.locator('span.rb-text[style*="left: 1088px"][style*="top: 503px"]')).toHaveText('Page checks');
+  await expect(sheet.locator('span.rb-text[style*="left: 1086px"][style*="top: 526px"]')).toHaveText(String(checks));
 });

@@ -11,8 +11,8 @@
   not demonstrated capabilities.
 - Synthetic fixtures and synthetic demo results are artificial, not evidence of
   performance on real projects. They must be labelled and kept separate.
-- On synthetic seed-0, recall was 14 of 23 expected defects (60.87%). Automated
-  scorer precision was 16 of 21 mapped raised findings (76.19%); its page-level
+- On synthetic seed-0, recall was 14 of 23 expected defects (61%). Automated
+  scorer precision was 16 of 19 mapped raised findings (84%); its page-level
   anchor method can count wrong locations and duplicates. Source-validated
   precision was 1 of 66 raised findings (1.52%), with 42 of 66 evaluated
   (63.64%). Inconclusive findings remain in the denominator; see

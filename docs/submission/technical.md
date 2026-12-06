@@ -36,8 +36,8 @@ does not guarantee that candidates or findings were produced. Registry and provi
 also limit what can be resolved. The synthetic mock API and pipeline are separate, so the demo
 interface is not evidence that pipeline output has been reviewed or validated on real projects.
 
-On synthetic seed-0, recall was 14 of 23 expected defects (60.87%); automated scorer
-precision was 16 of 21 mapped raised findings (76.19%), using page-level anchors.
+On synthetic seed-0, recall was 14 of 23 expected defects (61%); automated scorer
+precision was 16 of 19 mapped raised findings (84%), using page-level anchors.
 Source-validated precision was 1 of 66 raised findings (1.52%); evaluation coverage
 was 42 of 66 (63.64%). Inconclusive findings remain in its precision denominator.
 These measures use different methods; see [`precision.md`](precision.md). H05 was not

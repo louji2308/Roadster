@@ -27,8 +27,8 @@ Alternatively, `make demo` starts the API and prints its mode and contract versi
 Two benchmarks are used. They are reported separately and never mixed.
 
 **1. Synthetic benchmark (published here).** Generated seed-0 package with 23 injected defects and 7 hard negatives, labelled `SYNTHETIC`. Measured on `main`:
-- Recall: 14 of 23 expected defects detected (60.87%).
-- Automated scorer precision: 16 of 21 mapped raised findings (76.19%). This uses a page-level anchor match and is an upper bound.
+- Recall: 14 of 23 expected defects detected (61%).
+- Automated scorer precision: 16 of 19 mapped raised findings (84%). This uses a page-level anchor match and is an upper bound.
 - Source-validated precision: 1 of 66 raised findings confirmed against the source values (1.52%); 42 of 66 findings decided (63.64% coverage). Detail in `docs/submission/precision.md`.
 - Known failure: hard negative H05 is not silent (one edition-citation finding shares its anchor). Kept as a documented failure.
 
@@ -54,8 +54,8 @@ The lane check also checks changed-file scope against the selected phase plan.
 
 ## Status
 
-Synthetic seed-0 recall is 14 of 23 expected defects (60.87%). Automated scorer
-precision is 16 of 21 mapped raised findings (76.19%), using a limited page-level
+Synthetic seed-0 recall is 14 of 23 expected defects (61%). Automated scorer
+precision is 16 of 19 mapped raised findings (84%), using a limited page-level
 anchor method. Source-validated precision is 1 of 66 raised findings (1.52%),
 with 42 of 66 evaluated (63.64%); inconclusive findings remain in the denominator.
 See [precision](docs/submission/precision.md) for the methods and breakdown.

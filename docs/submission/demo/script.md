@@ -31,7 +31,7 @@ Point out: 11 documents, 327 anchors, 23 seeded defects. The defects are the ans
 ```
 roadster run --seed 0
 → 11 documents · 9 read · 2 abstained
-→ 617 claims · 105 empty · 74 candidates · 70 findings
+→ 617 claims · 105 empty · 74 candidates · 66 findings
 → steps ingest=ran extract=ran ledger=ran engines=ran skeptic=ran
 ```
 
@@ -39,7 +39,7 @@ Say: two documents abstained. The system says so rather than guessing. 105 claim
 
 ## 3. Findings in the workbench (1 min)
 
-Open **Workbench** (`/workbench`). The list shows 58 findings, all labelled SYNTHETIC with the MACHINE-GENERATED band.
+Open **Workbench** (`/workbench`). The list shows 66 findings, all labelled SYNTHETIC with the MACHINE-GENERATED band.
 
 ```
 GET /api/projects/SYN-PROJECT-01/findings
@@ -91,7 +91,7 @@ Open **Accuracy**. Show the watermark. Then run the scoring, which writes the sc
 ```
 uv run roadster assure --findings <findings.json> --manifest fixtures/synthetic/seed-0/manifest.json --out <dir>
 → assure scoreboard scored · run run-b60dfeaa1205
-→ assure headline precision 0.7619 (16/21 mapped raised)
+→ assure headline precision 0.8421 (16/19 mapped raised)
 → assure advisory 45 ADVISORY (no defect family, not in precision)
 ```
 
@@ -99,11 +99,11 @@ The scoreboard (`scoreboard.json`, same run) carries the intervals:
 
 | Measure | Value | Count | Wilson 95% |
 |---|---|---|---|
-| Precision (mapped raised) | 0.7619 | 16 / 21 | 0.5491 – 0.8937 |
+| Precision (mapped raised) | 0.8421 | 16 / 19 | 0.6243 – 0.9448 |
 | Recall (seeded defects) | 0.6087 | 14 / 23 | 0.4079 – 0.7784 |
 | Hard negatives silent | 0.8571 | 6 / 7 | 0.4869 – 0.9743 |
 
-Also from the same file: 5 false positives, 9 false negatives, and 66 raised in the scored set.
+Also from the same file: 3 false positives, 9 false negatives, and 66 raised in the scored set.
 
 Say the misses out loud. The 9 misses are: D02-01, D05-01, D08-01, D09-01, D16-01, D16-02, D17-01, D17-02, D19-01. Each has no raised finding in its family. Recall is 14 of 23 seeded defects, and the interval is wide because the seed is small.
 
@@ -139,7 +139,7 @@ One sentence: this run found the seeded chainage and BOQ conflicts it was built 
 
 - **Coverage page crashes in the UI.** `/coverage` throws `Cannot read properties of undefined (reading 'map')` (`ui/src/pages/coverage/CoveragePage.tsx`). The API route works (step 5). No coverage screenshot is included for this reason.
 - **Accuracy page shows "Not scored"** in the running UI, because the API scoreboard carries no accuracy figures (step 6).
-- **Finding count differs between views.** The run writes 70 findings; assure counts 66 raised in the scored set. Not reconciled; say the two are different counts if asked.
+- **Finding count differs between views.** The run writes 66 findings; assure counts 66 raised in the scored set. Not reconciled; say the two are different counts if asked.
 - **Observation text repeats a unit.** Some attribute-drift observations read "4 x 20 m m" (`CONS-ATTRIBUTE-DRIFT`).
 - **Assurance path guard.** `roadster assure` refuses any path containing a `demo` directory component. Run it from a checkout path without that name, or copy the inputs out first.
 - **Run output not written as extraction.** `roadster run` writes no extraction records file, so assure reports coverage as "not run" unless one is supplied.

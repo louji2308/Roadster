@@ -109,9 +109,7 @@ export function overviewSheet(d: WorkbenchData): { copy: CopyMap; hotspots: Hots
   const reviewed = d.all.filter((f) => d.statusById.has(f.id)).length;
   const confirmed = d.all.filter((f) => d.statusById.get(f.id) === 'CONFIRMED').length;
   const followUp = d.all.filter((f) => d.statusById.get(f.id) === 'FOLLOW_UP').length;
-  const survived = d.all.filter(
-    (f) => (f.verdict === 'CONFLICT' || f.verdict === 'INCONCLUSIVE') && f.severity !== 'ADVISORY',
-  ).length;
+  const survived = d.all.filter((f) => f.verdict === 'CONFLICT' || f.verdict === 'INCONCLUSIVE').length;
   const checked = d.coverage.reduce((sum, record) => sum + record.checked, 0);
   const unread = unreadPagesOf(d.coverage).length;
   const range = d.chainageRange;
@@ -127,6 +125,7 @@ export function overviewSheet(d: WorkbenchData): { copy: CopyMap; hotspots: Hots
   copy['418,526'] = pad2(total);
   copy['752,526'] = `${reviewed} / ${total}`;
   copy['755,582'] = `${confirmed} confirmed · ${followUp} follow-up`;
+  copy['1088,503'] = 'Page checks';
   copy['1086,526'] = String(checked);
   copy['1089,582'] = `${total} raised for review`;
   copy['641,729'] = d.candidates === null ? '—' : String(d.candidates);

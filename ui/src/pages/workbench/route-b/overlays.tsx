@@ -15,6 +15,10 @@ export interface FunnelValues {
 /**
  * Draws the "How observations survived" bars from the API values. Bars share one scale:
  * the largest value fills the track. A missing value (null) or zero draws no bar.
+ *
+ * Stages, in order: candidates = engine candidates in the recorded run; survived = findings
+ * the Skeptic did not downgrade (verdict CONFLICT or INCONCLUSIVE); raised = findings on the
+ * workbench; confirmed = findings with review status CONFIRMED.
  */
 export function funnelOverlay(values: FunnelValues): ReactNode {
   const rows = [

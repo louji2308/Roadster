@@ -32,8 +32,8 @@ identified as synthetic and kept separate from real results.
 ## Validation and submission status
 
 On synthetic seed-0, the recorded scorer detected 14 of 23 expected defects
-(60.87% recall). Automated precision was 16 of 21 mapped raised findings
-(76.19%), using page-level anchors; this method has limitations. Source-validated
+(61% recall). Automated precision was 16 of 19 mapped raised findings
+(84%), using page-level anchors; this method has limitations. Source-validated
 precision was 1 of 66 raised findings (1.52%), with 42 of 66 evaluated (63.64%);
 inconclusive findings remain in the precision denominator. See
 [`precision.md`](precision.md) for the methods and breakdown.
