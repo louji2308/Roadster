@@ -1,6 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { getScoreboard } from '../../api/client';
+import { getScoreboard, listProjects } from '../../api/client';
+import { DEMO_PROJECT_ID, pickWorkspace } from '../../api/workspace';
 import type { ScoreboardResponse } from '../../api/types';
+import { StatePanel } from '../../components/kit';
 import './accuracy.css';
 
 // Positions are the template's Y coordinates minus 95px; the app shell draws the band and nav above.
@@ -53,6 +55,7 @@ type Detail = {
 type LoadState =
   | { kind: 'loading' }
   | { kind: 'error'; message: string }
+  | { kind: 'not-run' }
   | { kind: 'loaded'; scoreboard: ScoreboardResponse; detail: Detail };
 
 const STATE_TEXT: Partial<Record<AccuracyState, { title: string; text: string }>> = {
@@ -133,9 +136,16 @@ export function AccuracyPage() {
 
   useEffect(() => {
     let active = true;
-    Promise.all([getScoreboard(), fetchDetail()])
-      .then(([scoreboard, detail]) => {
-        if (active) setState({ kind: 'loaded', scoreboard, detail });
+    listProjects()
+      .then(async ({ items }) => {
+        const workspace = pickWorkspace(items);
+        if (workspace !== null && workspace.id !== DEMO_PROJECT_ID) return null;
+        const [scoreboard, detail] = await Promise.all([getScoreboard(), fetchDetail()]);
+        return { scoreboard, detail };
+      })
+      .then((loaded) => {
+        if (!active) return;
+        setState(loaded ? { kind: 'loaded', ...loaded } : { kind: 'not-run' });
       })
       .catch((error: unknown) => {
         if (active) setState({ kind: 'error', message: errorText(error) });
@@ -185,6 +195,18 @@ export function AccuracyPage() {
           : 'precision is not defined (denominator is zero)'
       }.`
     : '';
+
+  if (state.kind === 'not-run') {
+    return (
+      <section className="page band--white">
+        <StatePanel
+          kind="empty"
+          title="Not run"
+          text="Assurance figures come only from the recorded demonstration run. This workspace has no recorded run."
+        />
+      </section>
+    );
+  }
 
   return (
     <div className="ac-screen" data-testid="accuracy-screen" style={{ height: footerY + 60 }}>
