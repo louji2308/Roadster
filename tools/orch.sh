@@ -41,6 +41,11 @@ ensure_comms() {
     COMMS_WT="$ROOT"
     return
   fi
+  if [[ -z "${ROADSTER_COMMS_WORKTREE:-}" ]]; then
+    local existing
+    existing="$(git worktree list --porcelain | awk '/^worktree /{p=substr($0,10)} /^branch refs\/heads\/comms$/{print p; exit}')"
+    if [[ -n "$existing" ]]; then COMMS_WT="$existing"; return; fi
+  fi
   if [[ -d "$COMMS_WT/.git" || -f "$COMMS_WT/.git" ]]; then return; fi
   if [[ -e "$COMMS_WT" ]]; then fail "Comms path exists but is not a Git worktree: $COMMS_WT"; fi
   mkdir -p "$(dirname "$COMMS_WT")"
@@ -204,7 +209,7 @@ decide_cmd() {
 }
 
 chan_cmd() {
-  [[ $# -ge 2 ]] || fail 'Usage: chan post <TO> <TYPE> "message" | chan read [--all]'
+  [[ $# -ge 1 ]] || fail 'Usage: chan post <TO> <TYPE> "message" | chan read [--all]'
   local action phase lane file target kind message stamp
   action="$1"; phase="$(current_phase)"; lane="$(current_lane)"; file="orchestration/channel/${phase}.md"
   if [[ "$action" == read ]]; then
