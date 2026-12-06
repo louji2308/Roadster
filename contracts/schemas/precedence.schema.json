@@ -8,7 +8,7 @@
     "version": { "type": "integer", "minimum": 1 },
     "status": { "enum": ["initial_contract", "verified_source"] },
     "prediction_at_dpr_stage": { "const": true },
-    "agreement_order": { "type": "array", "minItems": 7, "items": { "enum": ["agreement_over_referred_documents", "clauses_over_schedules", "schedules_over_annexes", "issue_relevant_schedule_over_other_schedule", "specifications_and_standards_over_written_drawing_description", "written_dimension_over_scaled_dimension", "words_over_numerals"] } },
+    "agreement_order": { "type": "array", "minItems": 7, "uniqueItems": true, "items": { "enum": ["agreement_over_referred_documents", "clauses_over_schedules", "schedules_over_annexes", "issue_relevant_schedule_over_other_schedule", "specifications_and_standards_over_written_drawing_description", "written_dimension_over_scaled_dimension", "words_over_numerals"] } },
     "issue_schedule_map": { "type": "object", "additionalProperties": { "type": "array", "minItems": 1, "items": { "enum": ["SCHEDULE_A", "SCHEDULE_B", "SCHEDULE_C", "SCHEDULE_D"] } } },
     "ambiguity": { "enum": ["abstain", "human_review"] },
     "arithmetic": {
