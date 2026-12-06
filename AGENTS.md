@@ -38,7 +38,7 @@ On conflict, higher rank wins. Plan deviations from the source docs (e.g. local-
 1. The sample lives **only** in `$ROADSTER_PRIVATE/sample/` (default `~/roadster-private/sample/`). Never inside the repo or any worktree.
 2. **You are a hosted, third-party AI.** You therefore do **not** open, `cat`, print, screenshot, summarise, quote or paste sample content (PDF, XLSX, KMZ, PPTX, drawings, extracted text/values) or any finding/value derived from it. You may *run* Roadster code on it when output goes to `.private/` (gitignored) and what you read back is **structure-only**: counts, hashes, flags, timings, error classes, page numbers.
 3. Debug extractor failures with synthetic fixtures + public NHAI schedules (`data/public/`). If you truly need real content, post `HUMAN-ASK`; only the human can approve, and only by writing `DP-06-WAIVER` in `decisions.md` himself.
-4. **Nothing sample-derived** (names, NH/section identifiers, chainages, values, consultant names, page text) may appear in git, commits, PR text, channel, progress, logs, tests, fixtures, screenshots or docs. Hooks (`tools/guard_sample.py`) enforce this. **Never use `--no-verify`.** If a hook blocks you wrongly, post `BLOCKED`.
+4. **Nothing sample-derived** (names, NH/section identifiers, chainages, values, consultant names, page text) may appear in git, commits, PR text, channel, progress, logs, tests, fixtures, screenshots or docs. `.gitignore` must exclude `Demo/NH*/` and all private output paths; verify exclusions with path-only `git check-ignore` before staging. Ignore rules do not replace confidentiality review. **Never use `--no-verify`.**
 5. **No training or tuning on the sample.** It is a frozen test input. ML code must refuse paths under `$ROADSTER_PRIVATE`.
 6. Hosted services (any LLM/OCR/search API) only for **public or synthetic** material, and never in the shipped pipeline. No API keys are expected (see §9.4).
 7. Repo visibility may be **public only with explicit Human approval**. A public repository
@@ -179,7 +179,7 @@ T1 does MUST + SHOULD + COULD; T2 MUST + SHOULD; T3 MUST, then tests/docs/polish
 20 min without measurable progress → try one alternative approach → still stuck → `BLOCKED` + move on. Reversible choices: decide in ≤ 5 min and log with `orch.sh decide`.
 
 ### 7.6 Definition of Done (item and PR)
-Done-criterion met · tests for new logic · `make verify-lane LANE=<id>` green · types/lint clean · no new warnings from `tools/guard_sample.py` and `tools/design_lint.py` (UI) · contract schemas still validate · `docs/modules/<module>.md` updated · todo + log updated · no TODO/FIXME left without an item.
+Done-criterion met · tests for new logic · `make verify-lane LANE=<id>` green · types/lint clean · no new warnings from `tools/design_lint.py` (UI) · no private paths staged · contract schemas still validate · `docs/modules/<module>.md` updated · todo + log updated · no TODO/FIXME left without an item.
 
 ### 7.7 PR / READY
 PR title `[P<N>-<lane>] <slice>`. Description ≤ 25 lines: *What · Files · Tests run · Contract touchpoints · How V verifies (commands) · Known gaps*. Then `orch.sh chan post V READY "<branch> <sha>"`. This replaces any handover note.
@@ -201,7 +201,7 @@ Triggered by `READY`. Budget ≤ 15 min per PR. Do, in order, recording results 
 2. **Run** — `make verify-lane LANE=<id>` (lint, types, tests) + the lane's **acceptance commands** from the plan.
 3. **Contracts** — `make contract-check`: models ↔ JSON Schema ↔ OpenAPI ↔ fixtures still agree.
 4. **Independent tests** — write 2–3 tests **from the contract/plan, not from the worker's tests**, in `tests/verify/`; run them. Include one adversarial case (empty input, NIL table, confusable digits, non-monotonic chainage…).
-5. **Confidentiality** — `python tools/guard_sample.py --range origin/main..<branch>`; grep the diff for absolute home paths or private identifiers.
+5. **Confidentiality** — verify private-path exclusions using path-only Git commands; the Human reviews the source diff locally before any public push. Do not print or transmit candidate snippets or identifiers.
 6. **Design** (UI PRs) — `python tools/design_lint.py`; eyeball screenshots against `DESIGN.md` checklist (§11).
 7. **Licences** — new deps recorded; no AGPL/GPL-linking.
 8. **Hygiene** — todo/progress updated; no committed binaries > 5 MB; no secrets.

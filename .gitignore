@@ -1,6 +1,8 @@
 # Local data and generated run outputs
 .private/
 submission/private-outputs/
+# Competition terms and confidentiality: keep Demo/NH* sample data local; never commit it to GitHub.
+Demo/NH*/
 data/public/
 artifacts/generated/
 
