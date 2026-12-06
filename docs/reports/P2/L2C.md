@@ -1,4 +1,5 @@
-﻿# P2 / L2C — skeptic: refutations, verdicts, scribe, calibrator · worker report (approved)
+﻿Facts refreshed on 2026-12-06 from the commands listed; wording otherwise as approved.
+# P2 / L2C — skeptic: refutations, verdicts, scribe, calibrator · worker report (approved)
 Worker: Claude Haiku subagent, tier T1 · branch p2/L2C-skeptic · PR #not run · final commit 7c80393
 Status: pushed, approved by H
 
@@ -20,9 +21,9 @@ Commit stat: 19 files changed, 1250 insertions(+). No `docs/modules/` page on th
 | command | measured result |
 |---|---|
 | `git show --stat 7c80393` | 19 files changed, 1250 insertions(+) |
-| `pytest tests/skeptic -q` | not run |
+| `pytest tests/skeptic -q` | 56 passed (`uv run pytest tests/skeptic`) |
 | `make verify-lane LANE=L2C` | not run |
-| `ruff check roadster/skeptic roadster/ml roadster/scribe` | not run |
+| `ruff check roadster/skeptic roadster/ml roadster/scribe` | passed (`uv run ruff check roadster/skeptic roadster/ml roadster/scribe`) |
 
 ## 4. Decisions taken inside the lane
 Not verifiable from the branch in this approved. O to fill from `orch.sh decide` entries.

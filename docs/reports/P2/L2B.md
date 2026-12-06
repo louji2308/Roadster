@@ -1,4 +1,5 @@
-﻿# P2 / L2B — registry: provision loader, resolver, rule cards, compliance engine · worker report (approved)
+﻿Facts refreshed on 2026-12-06 from the commands listed; wording otherwise as approved.
+# P2 / L2B — registry: provision loader, resolver, rule cards, compliance engine · worker report (approved)
 Worker: Claude Haiku subagent, tier T1 · branch p2/L2B-registry · PR #not run · final commit 5ec4038
 Status: pushed, approved by H
 
@@ -19,9 +20,9 @@ Commit stat: 21 files changed, 1198 insertions(+). No `docs/modules/` page on th
 | command | measured result |
 |---|---|
 | `git show --stat 5ec4038` | 21 files changed, 1198 insertions(+) |
-| `pytest tests/registry -q` | not run |
+| `pytest tests/registry -q` | 61 passed (`uv run pytest tests/registry`) |
 | `make verify-lane LANE=L2B` | not run |
-| `make contract-check` | not run |
+| `make contract-check` | exit 0 (`make contract-check`) |
 
 ## 4. Decisions taken inside the lane
 Not verifiable from the branch in this approved. O to fill from `orch.sh decide` entries.
@@ -34,4 +35,4 @@ Not verifiable from the branch in this approved. O to fill from `orch.sh decide`
 ## 6. Compliance notes
 - Strict Mode S: no sample content opened. Only commit metadata and file paths read.
 - Provision and rule card YAML is registry content; provenance A/B status not verified here.
-- Licences: not checked (`not run`).
+- Licences: licence check ok, 48 dependency licence records (`uv run python tools/licence_check.py`).

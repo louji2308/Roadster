@@ -1,4 +1,5 @@
-﻿# P3 / L3B — assure: scoreboard, coverage, assurance route · worker report (approved)
+﻿Facts refreshed on 2026-12-06 from the commands listed; wording otherwise as approved.
+# P3 / L3B — assure: scoreboard, coverage, assurance route · worker report (approved)
 Worker: Claude Haiku subagent, tier T1 · branch p3/L3B-assure · PR #not run · final commit 5afd027
 Status: pushed, approved by H
 
@@ -18,9 +19,9 @@ Commit stat: 13 files changed, 655 insertions(+). No `docs/modules/` page on the
 | command | measured result |
 |---|---|
 | `git show --stat 5afd027` | 13 files changed, 655 insertions(+) |
-| `pytest tests/assure -q` | not run |
+| `pytest tests/assure -q` | 35 passed (`uv run pytest tests/assure`) |
 | `make verify-lane LANE=L3B` | not run |
-| `make contract-check` | not run |
+| `make contract-check` | exit 0 (`make contract-check`) |
 
 ## 4. Decisions taken inside the lane
 Not verifiable from the branch in this approved. O to fill from `orch.sh decide` entries.

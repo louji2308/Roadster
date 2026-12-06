@@ -1,4 +1,5 @@
-﻿# P2 / L2A — engines: cross-document, precedence, arithmetic, BOQ, chainage · worker report (approved)
+﻿Facts refreshed on 2026-12-06 from the commands listed; wording otherwise as approved.
+# P2 / L2A — engines: cross-document, precedence, arithmetic, BOQ, chainage · worker report (approved)
 Worker: Claude Haiku subagent, tier T1 · branch p2/L2A-engines · PR #not run · final commit 46e075e
 Status: pushed, approved by H
 
@@ -21,8 +22,8 @@ No module doc (`docs/modules/`) is present on the branch; `docs/modules/` entry 
 | command | measured result |
 |---|---|
 | `git show --stat 46e075e` | 9 files changed, 1079 insertions(+) |
-| `pytest tests/engines -q` | not run |
-| `make verify-lane LANE=L2A` | not run |
+| `pytest tests/engines -q` | 64 passed (`uv run pytest tests/engines`) |
+| `make verify-lane LANE=L2A` | exit 2 at the test step: 1 failed, 696 passed (`make verify-lane LANE=L2A`); failing test `tests/api/test_accuracy_run.py::test_recorded_run_and_inconsistent_id` raises FileNotFoundError on `artifacts/assure/scoreboard.json`, absent in a fresh worktree |
 | `tools/scope_check.py p2/L2A-engines` | not run |
 
 ## 4. Decisions taken inside the lane
