@@ -112,13 +112,16 @@ def _recon() -> int:
 
 def _run() -> int:
     from roadster.pipeline import run_pipeline
+    from roadster.pipeline.folder_ingest import stage_folder
 
     folder = _sample_folder()
-    if not (folder / "manifest.json").is_file():
-        raise Refused("sample folder has no manifest.json (pipeline input shape)")
     started = time.perf_counter()
     try:
-        result = run_pipeline(seed=0, package=folder, out=RUN_DIR)
+        if (folder / "manifest.json").is_file():
+            result = run_pipeline(seed=0, package=folder, out=RUN_DIR)
+        else:
+            with stage_folder(folder, RUN_DIR) as staged:
+                result = run_pipeline(seed=0, package=staged, out=RUN_DIR)
     except Exception as error:
         print(f"sample-run: failed · {type(error).__name__}", file=sys.stderr)
         return 1

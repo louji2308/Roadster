@@ -80,10 +80,12 @@ def test_refuses_sample_folder_inside_repository(
         shutil.rmtree(probe, ignore_errors=True)
 
 
-def test_run_refuses_folder_without_manifest(private_root: Path, capsys) -> None:
+def test_run_accepts_folder_without_manifest(private_root: Path, capsys) -> None:
     (private_root / "sample" / "manifest.json").unlink()
-    assert main(["sample-run"]) == 2
-    assert "no manifest.json" in capsys.readouterr().err
+    assert main(["sample-run"]) == 0
+    captured = capsys.readouterr()
+    assert "documents " in captured.out
+    assert captured.err == ""
 
 
 def test_summary_refuses_before_any_run(private_root, capsys) -> None:
