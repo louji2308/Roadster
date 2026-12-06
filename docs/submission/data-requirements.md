@@ -31,3 +31,5 @@
 ## Retry plan
 - Re-run `tools/fetch_public.sh --download` from a network-capable environment when available. Record the result in this file.
 - If H1 and H2 remain missing at submission, the limitations document states it, and accuracy stays synthetic-only.
+
+
