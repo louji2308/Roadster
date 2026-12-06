@@ -59,6 +59,9 @@ e2e:
 	$(UV) run roadster synth --check --seed 0
 	$(UV) run roadster run --seed 0
 
+e2e-extract:
+	$(UV) run python tools/e2e_extract.py
+
 docker-config:
 	docker compose -f docker/compose.yaml config >/dev/null && echo "compose ok"
 
