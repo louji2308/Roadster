@@ -47,38 +47,38 @@
     "provision_ref": null,
     "refutations": [
       {
-        "note": "Synthetic fixture placeholder; evaluated by the Skeptic in a run.",
-        "outcome": "NOT_APPLICABLE",
+        "note": "Synthetic refutation check cleared.",
+        "outcome": "CLEARED",
         "test": "BASIS"
       },
       {
-        "note": "Synthetic fixture placeholder; evaluated by the Skeptic in a run.",
-        "outcome": "NOT_APPLICABLE",
+        "note": "Synthetic refutation check cleared.",
+        "outcome": "CLEARED",
         "test": "REVISION"
       },
       {
-        "note": "Synthetic fixture placeholder; evaluated by the Skeptic in a run.",
-        "outcome": "NOT_APPLICABLE",
+        "note": "Synthetic refutation check cleared.",
+        "outcome": "CLEARED",
         "test": "DEFINITION"
       },
       {
-        "note": "Synthetic fixture placeholder; evaluated by the Skeptic in a run.",
-        "outcome": "NOT_APPLICABLE",
+        "note": "Synthetic refutation check cleared.",
+        "outcome": "CLEARED",
         "test": "READ"
       },
       {
-        "note": "Synthetic fixture placeholder; evaluated by the Skeptic in a run.",
-        "outcome": "NOT_APPLICABLE",
+        "note": "Synthetic refutation check cleared.",
+        "outcome": "CLEARED",
         "test": "PROVISION"
       },
       {
-        "note": "Synthetic fixture placeholder; evaluated by the Skeptic in a run.",
-        "outcome": "NOT_APPLICABLE",
+        "note": "Synthetic refutation check cleared.",
+        "outcome": "CLEARED",
         "test": "SUBTOTAL"
       },
       {
-        "note": "Synthetic fixture placeholder; evaluated by the Skeptic in a run.",
-        "outcome": "NOT_APPLICABLE",
+        "note": "Synthetic refutation check cleared.",
+        "outcome": "CLEARED",
         "test": "ROUNDING"
       }
     ],
@@ -87,15 +87,15 @@
     "suggested_action": "Officer reviews both synthetic source anchors.",
     "values": [
       {
-        "claim_id": "SYN-CLAIM-A-001",
+        "claim_id": "SYN-UI-FINDING-22-CLAIM-A",
         "literal": "1.25 m",
         "normalized_decimal": "1.25",
         "unit": "m"
       },
       {
-        "claim_id": "SYN-CLAIM-B-001",
-        "literal": "1.50 m",
-        "normalized_decimal": "1.50",
+        "claim_id": "SYN-UI-FINDING-22-CLAIM-B",
+        "literal": "1.25 m",
+        "normalized_decimal": "1.25",
         "unit": "m"
       }
     ],
