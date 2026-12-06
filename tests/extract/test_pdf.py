@@ -1,3 +1,7 @@
+from io import BytesIO
+
+from PIL import Image
+from reportlab.lib.utils import ImageReader
 from reportlab.pdfgen import canvas
 from roadster.extract.pdf import extract_pdf
 
@@ -29,6 +33,20 @@ def test_blank_page_is_unreadable_not_guessed(tmp_path):
 
     assert extract_pdf(path).pages[0].kind == "unreadable"
     assert extract_pdf(path).coverage.unreadable_pages == [1]
+
+
+def test_image_only_page_is_raster_and_unassessed(tmp_path):
+    path = tmp_path / "raster.pdf"
+    image = BytesIO()
+    Image.new("RGB", (8, 8), "black").save(image, format="PNG")
+    image.seek(0)
+    writer = canvas.Canvas(str(path))
+    writer.drawImage(ImageReader(image), 40, 40, width=50, height=50)
+    writer.save()
+
+    result = extract_pdf(path)
+    assert result.pages[0].kind == "raster"
+    assert result.coverage.unreadable_pages == [1]
 
 
 def test_invalid_pdf_reports_unassessed_instead_of_raising(tmp_path):
