@@ -7,24 +7,25 @@ checks that keep lanes honest (contract parity, path scope, ignore policy, licen
 | Lane | Owner (tier) | Title | Report | PR |
 |---|---|---|---|---|
 | L0A | freebuff, T2 | Tooling & scaffold | [L0A.md](L0A.md) | [#1](https://github.com/louji2308/Roadster/pull/1) |
-| L0B | opencode, T2 (SWEEPER) | UI scaffold & tokens | [L0B.md](L0B.md) | [#2](https://github.com/louji2308/Roadster/pull/2) |
+| L0B | opencode, T2 (SWEEPER) | UI scaffold & tokens | authored by L0B in PR [#2](https://github.com/louji2308/Roadster/pull/2) | [#2](https://github.com/louji2308/Roadster/pull/2) |
 
-Cross-cutting phase work (contract freeze C1–C5, design tokens from `DESIGN.md`,
-clock and claim window) is O's and lives in `orchestration/plans/P0.plan.md`,
-`orchestration/decisions.md` and `orchestration/progress.md`.
+Each lane reports its own work: L0A does not summarise L0B's results here, and this
+index records no L0B figures or verdicts. Cross-cutting phase work (contract freeze
+C1–C5, design tokens from `DESIGN.md`, clock and claim window) is O's and lives in
+`orchestration/plans/P0.plan.md`, `orchestration/decisions.md` and
+`orchestration/progress.md`.
 
-## Gate status (as recorded at 2026-12-06 11:05 IST)
+## Gate status for L0A (as recorded at 2026-12-06 11:05 IST)
 
-| Check | L0A | L0B |
-|---|---|---|
-| Lane todo | 15/15 complete | 23/23 complete |
-| Lane verification | `make verify-fast`, `verify-lane`, `demo`, `docker-config`, `envcheck` — all pass | `build`, `typecheck`, `design_lint ui`, `design_lint --selftest` — all pass |
-| Fresh-clone rehearsal | pass (exit 0) | not run |
-| Verifier verdict | pending | pending |
+| Check | Result |
+|---|---|
+| Lane todo | 15/15 complete |
+| Lane verification | `make verify-fast`, `verify-lane`, `demo`, `docker-config`, `envcheck` — all pass |
+| Fresh-clone rehearsal | pass (exit 0) |
+| Verifier verdict | addressed in this revision; re-review pending |
 
-Both PRs are open and awaiting V. Nothing in these reports is sample-derived: all
-figures are structural (counts, flags, exit codes) produced on synthetic or on no
-input at all.
+Nothing in this report set is sample-derived: all figures are structural (counts,
+flags, exit codes) produced on synthetic or on no input at all.
 
 ## What P1 inherits from P0
 
