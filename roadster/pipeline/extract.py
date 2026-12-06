@@ -11,7 +11,7 @@ from hashlib import sha256
 from pathlib import Path
 from typing import Any
 
-from contracts.models import Basis, Claim, DocType, Document, Mode, PdfLocation, Project
+from contracts.models import Anchor, Basis, Claim, DocType, Document, Mode, PdfLocation, Project
 
 from roadster.engines.derivation.claims import claims_from_pages as derivation_claims
 from roadster.engines.identity.claims import claims_from_pdf_pages
@@ -27,7 +27,7 @@ from roadster.ledger.repository import Repository
 from roadster.pipeline.cache import read_json
 
 INGEST_VERSION = "1"
-EXTRACT_VERSION = "4"
+EXTRACT_VERSION = "5"
 LEDGER_VERSION = "1"
 TABULAR_FORMATS = frozenset({"pdf", "xlsx"})
 _CELL = re.compile(r"^([A-Z]+)([0-9]+)$")
@@ -284,26 +284,16 @@ def _pdf_engine_claims(document: PackageDocument) -> list[Claim]:
     result = extract_pdf_isolated(document.path)
     if result.error is not None:
         raise ValueError(result.error)
+    design_chainages = any(
+        "all chainages in this schedule are design chainages" in
+        " ".join(word.text for word in page.words).casefold()
+        for page in result.pages
+    )
     claims = claims_from_pdf_pages(
         document.id, document.revision, document.type.value, result.pages
     )
     derived = derivation_claims(document.id, document.revision, result.pages)
     claims.extend(derived)
-    starts = [c for c in derived if c.entity_type == "project_limit" and c.attribute == "start_m"]
-    ends = [c for c in derived if c.entity_type == "project_limit" and c.attribute == "end_m"]
-    if starts and ends and starts[0].chainage_m is not None and ends[0].chainage_m is not None:
-        text = f"{starts[0].literal} to {ends[0].literal}"
-        claims.append(
-            _alias(
-                starts[0],
-                "chainage_limits",
-                literal=text,
-                value_text=text,
-                value_decimal=None,
-                chainage_m=None,
-                entity_type="PROJECT",
-            )
-        )
     claims.extend(
         _alias(c, "project_length_km", entity_type="PROJECT", entity_key="PROJECT")
         for c in derived
@@ -311,6 +301,48 @@ def _pdf_engine_claims(document: PackageDocument) -> list[Claim]:
     )
     for page in result.pages:
         for table in page.tables:
+            if design_chainages:
+                ledger_table = LedgerTable(
+                    cells=tuple(
+                        TableCell(row=c.row, column=c.column, text=c.text, bbox=c.bbox)
+                        for c in table.cells
+                    ),
+                    page=page.number,
+                    index=page.tables.index(table),
+                )
+                context = TableContext(
+                    doc_id=document.id,
+                    revision=document.revision,
+                    extractor="pdfplumber",
+                    basis=Basis.DESIGN,
+                )
+                claims.extend(
+                    _alias(c, "chainage", basis=Basis.DESIGN)
+                    for c in table_to_claims(ledger_table, context).claims
+                    if c.attribute == "chainage" and c.chainage_m is not None
+                )
+            rows_for_extra: dict[int, dict[int, Any]] = {}
+            for cell in table.cells:
+                rows_for_extra.setdefault(cell.row, {})[cell.column] = cell
+            for row in rows_for_extra.values():
+                for column, cell in row.items():
+                    label = cell.text.strip().casefold()
+                    value = row.get(column + 1)
+                    if value and label in {"chainage limits", "structures proposed", "total structures"}:
+                        attribute = "chainage_limits" if label == "chainage limits" else "structure_count"
+                        number = read_decimal(value.text) if attribute == "structure_count" else None
+                        if attribute == "chainage_limits" or isinstance(number, Decimal):
+                            claims.append(
+                                _extra_cell_claim(
+                                    document,
+                                    page.number,
+                                    value,
+                                    attribute,
+                                    number if isinstance(number, Decimal) else None,
+                                )
+                            )
+                    if re.fullmatch(r"IRC\s*:[\w:]+-\d{4}", cell.text.strip(), re.I):
+                        claims.append(_extra_cell_claim(document, page.number, cell, "edition_citation", None))
             if document.type == DocType.TCS_SCHEDULE:
                 intervals = interval_claims(document.id, document.revision, page.number, table)
                 claims.extend(intervals)
@@ -371,6 +403,31 @@ def _pdf_engine_claims(document: PackageDocument) -> list[Claim]:
                             )
                         break
     return claims
+
+
+def _extra_cell_claim(
+    document: PackageDocument, page: int, cell: Any, attribute: str, number: Decimal | None
+) -> Claim:
+    identifier = sha256(
+        f"{document.id}\0{document.revision}\0{page}\0{cell.bbox}\0{attribute}".encode()
+    ).hexdigest()
+    return Claim(
+        id=identifier,
+        entity_type="document",
+        entity_key=f"p{page}:{cell.bbox}",
+        attribute=attribute,
+        literal=cell.text,
+        value_text=cell.text if number is None else None,
+        value_decimal=number,
+        basis=Basis.UNKNOWN,
+        anchor=Anchor(
+            doc_id=document.id,
+            revision=document.revision,
+            location=PdfLocation(page=page, bbox=cell.bbox),
+            extractor="pdfplumber",
+            confidence=1,
+        ),
+    )
 
 
 def extract_package(

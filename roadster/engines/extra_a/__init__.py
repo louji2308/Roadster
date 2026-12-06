@@ -14,7 +14,7 @@ _EDITION = re.compile(r"^\s*(.*?)\s*[-\u2013]\s*(\d{4})\s*$")
 def _candidate(rule: str, left: Claim, right: Claim, mode: Mode) -> Candidate:
     return Candidate(
         rule_id=rule,
-        family="extra_a",
+        family="chainage_checks" if rule == "CHAINAGE-LIMITS" else "extra_a",
         claim_ids=[left.id, right.id],
         reason_code=rule,
         mode=mode,
