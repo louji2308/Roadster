@@ -100,13 +100,14 @@ export function RulesPage() {
       {items.map((rule, index) => {
         const top = 341 + ROW_PITCH * index;
         const label = `${rule.id} · ${rule.title}`;
-        const isDemoted = rule.status === 'ADVISORY_ONLY';
         return (
           <div key={rule.id} data-rule={rule.id} data-status={rule.status}>
-            <Abs x={98} y={top + 16} w={280} className="rg-cell rg-clip" title={label}>{label}</Abs>
+            <Abs x={98} y={top + 16} w={280} className="rg-cell rg-clip" title={label}>
+              <span className="rg-code">{rule.id}</span> · {rule.title}
+            </Abs>
             <Abs x={398} y={top + 16} w={170} className="rg-cell rg-clip" title={rule.parameter}>{rule.parameter}</Abs>
             <Abs x={582} y={top + 16} w={80} className="rg-cell">{rule.provenance}</Abs>
-            <Abs x={997} y={top + 16} w={110} className={isDemoted ? 'rg-mono' : 'rg-cell'}>{STATUS_TEXT[rule.status]}</Abs>
+            <Abs x={997} y={top + 16} w={110} className="rg-mono">{STATUS_TEXT[rule.status]}</Abs>
             <div className="rg-rule-line" style={{ left: 86, top: 393 + ROW_PITCH * index, width: 1268 }} />
           </div>
         );
@@ -139,7 +140,7 @@ export function RulesPage() {
             return (
               <div key={rule.id}>
                 <Abs x={782} y={top} w={560} className="rg-cell rg-clip" title={rule.title}>
-                  {rule.id} · {rule.title}
+                  <span className="rg-code">{rule.id}</span> · {rule.title}
                 </Abs>
                 <button
                   type="button"

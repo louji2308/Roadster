@@ -67,6 +67,13 @@
   color: #202722;
 }
 
+.rg-code {
+  font-family: 'IBM Plex Mono', monospace;
+  font-weight: 500;
+  font-size: 13px;
+  color: #202722;
+}
+
 .rg-body {
   font-size: 16px;
   color: #50605a;
