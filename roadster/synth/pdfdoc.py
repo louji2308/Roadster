@@ -69,7 +69,13 @@ class PdfBuilder:
         self.page = 0
         self.y = 0.0
         self._buf = io.BytesIO()
-        self.canvas = canvas.Canvas(self._buf, pagesize=A4, pageCompression=1)
+        # ``pageCompression=0``: Flate streams depend on the zlib build (CPython 3.12
+        # links zlib 1.3.1, CPython 3.14 links zlib-ng) and would make the same seed
+        # produce different bytes on two supported interpreters. ``invariant=1`` pins
+        # the document id, the creation/modification dates and the producer comment.
+        self.canvas = canvas.Canvas(
+            self._buf, pagesize=A4, pageCompression=0, invariant=1
+        )
         self._new_page()
 
     # -- page furniture -----------------------------------------------------
