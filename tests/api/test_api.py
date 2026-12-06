@@ -7,11 +7,13 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
+import roadster.api.store as store_module
 import yaml
 from contracts.models import NotUsefulReason, Review, ReviewStatus
 from fastapi.testclient import TestClient
 from jsonschema import Draft202012Validator
 from referencing import Registry, Resource
+from roadster.api import mock
 from roadster.api.app import create_app
 from roadster.api.store import Store
 
@@ -33,6 +35,21 @@ def _registry() -> Registry:
 
 OPENAPI = _load_openapi()
 REGISTRY = _registry()
+
+
+@pytest.fixture(autouse=True)
+def isolate_findings_artifact(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(store_module, "FINDINGS_FILE", tmp_path / "findings.json", raising=False)
+
+
+def test_pipeline_findings_replace_mock_when_present(tmp_path: Path) -> None:
+    findings = [item.model_dump(mode="json") for item in mock.FINDINGS[:2]]
+    store_module.FINDINGS_FILE.write_text(json.dumps({"findings": findings}), encoding="utf-8")
+    client = TestClient(create_app(store=Store(data_dir=tmp_path)))
+    payload = client.get("/api/projects/SYN-PROJECT-01/findings").json()
+    validate(payload, component("FindingListResponse"))
+    assert payload["total"] == len(findings)
+    assert payload["mode"] == "SYNTHETIC"
 
 
 def _rewrite(schema: object) -> object:
