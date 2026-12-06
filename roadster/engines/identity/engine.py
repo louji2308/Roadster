@@ -39,11 +39,12 @@ class ProjectIdentityEngine:
         reference = _majority(schedules, minimum=1) or _majority(stated, minimum=MIN_DOCUMENTS)
         if reference is None:
             return []
+        anchor_claim = next(c for c in stated if c.value_text == reference)
         return [
             Candidate(
                 rule_id="D15-IDENTITY",
                 family="D15",
-                claim_ids=[claim.id],
+                claim_ids=[claim.id, anchor_claim.id],
                 reason_code="PROJECT_CODE_OUTLIER",
                 mode=self.mode,
             )
