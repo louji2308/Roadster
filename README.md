@@ -13,10 +13,19 @@ It is not a chatbot and does not auto-approve or take action.
 - Sample material stays outside the repository and is never sent to hosted services or used for
   training. This prototype confers no right or preference in any NHAI procurement.
 
+## Quick start
+
+```bash
+make bootstrap          # uv sync --python 3.12
+make verify-fast        # lint, types, tests, contract/confidentiality/licence checks
+make demo               # boot the local API and print /api/meta
+```
+
 ## Project status
 
-This checkout is at P0 bootstrap. Contracts and orchestration tooling are being established.
-The `make demo` and verification commands described by the plan are not available yet.
+This checkout is at P0: contracts v1.0.0 are frozen and the L0A tooling skeleton exists
+(uv project, API hello, CLI stub, Make targets, contract/scope/confidentiality/licence checks).
+Feature work starts in P1 against the frozen contracts.
 See [AGENTS.md](AGENTS.md) and the [P0/P1 phase plans](orchestration/plans/) for working rules
 and current scope. The implementation-plan source is not yet included in this public checkout
 because it still needs a Strict Mode S review.
