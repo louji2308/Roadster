@@ -27,3 +27,6 @@ dist/
 artifacts/e2e/
 artifacts/assure/
 artifacts/demo/
+
+# Human-supplied documents (Strict Mode S); never committed
+docs/sample/
