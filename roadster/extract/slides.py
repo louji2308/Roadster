@@ -6,7 +6,7 @@ from pptx import Presentation
 
 
 def extract_slide_text(path: Path) -> tuple[tuple[int, str], ...]:
-    presentation = Presentation(path)
+    presentation = Presentation(str(path))
     return tuple(
         (number, shape.text)
         for number, slide in enumerate(presentation.slides, 1)
