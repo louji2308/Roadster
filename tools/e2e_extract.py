@@ -93,7 +93,7 @@ def _recovered(
 def run(package: Path, workdir: Path) -> tuple[int, str]:
     manifest = json.loads(REFERENCE.read_text(encoding="utf-8"))
     documents: list[PackageDocument] = ingest(package, read_manifest(package))
-    _statuses, claims = extract_package(documents)
+    _statuses, claims, _coverage = extract_package(documents)
 
     heights: dict[tuple[str, int], float] = {}
     for document in documents:
