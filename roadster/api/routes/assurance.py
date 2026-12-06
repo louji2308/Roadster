@@ -1,7 +1,8 @@
 """GET /api/assurance/detail: serves the full recorded scoreboard detail, or `not run`.
 
 The contract endpoint /api/assurance/scoreboard is served from `repo.scoreboard()` and
-carries only the ScoreboardResponse keys; this route exposes the detail file unchanged.
+carries only the ScoreboardResponse keys; this route exposes the detail file with its
+server-computed `accuracy_state`.
 """
 
 from __future__ import annotations
@@ -11,7 +12,8 @@ from typing import Any
 
 from fastapi import APIRouter, HTTPException, Response
 from roadster.assure.paths import guard_path
-from roadster.assure.runner import DEFAULT_OUT, SCOREBOARD_FILE
+from roadster.assure.runner import DEFAULT_FINDINGS, DEFAULT_MANIFEST, DEFAULT_OUT, SCOREBOARD_FILE
+from roadster.assure.state import INVALID_ARTIFACT, UNSCORED, accuracy_state
 
 router = APIRouter()
 
@@ -30,11 +32,24 @@ def _not_run_payload() -> dict[str, Any]:
     }
 
 
+def _invalid_payload() -> dict[str, Any]:
+    return {**_not_run_payload(), "status": "invalid"}
+
+
 def read_detail() -> dict[str, Any]:
     path = guard_path(DEFAULT_OUT / SCOREBOARD_FILE)
     if not path.is_file():
-        return _not_run_payload()
-    return json.loads(path.read_text(encoding="utf-8"))
+        return {**_not_run_payload(), "accuracy_state": UNSCORED}
+    try:
+        run = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {**_invalid_payload(), "accuracy_state": INVALID_ARTIFACT}
+    state = accuracy_state(
+        run, findings=guard_path(DEFAULT_FINDINGS), manifest=guard_path(DEFAULT_MANIFEST)
+    )
+    if state == INVALID_ARTIFACT:
+        return {**_invalid_payload(), "accuracy_state": state}
+    return {**run, "accuracy_state": state}
 
 
 @router.get("/api/assurance/detail")

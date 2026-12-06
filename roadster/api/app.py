@@ -43,6 +43,7 @@ from roadster.api.jobs import JobRegistry
 from roadster.api.png import evidence_png
 from roadster.api.store import Store
 from roadster.assure.scoreboard import contract_view
+from roadster.assure.state import SCORED
 
 MODE_ENV = "ROADSTER_MODE"
 REVIEW_NOTICE = "MACHINE-GENERATED — FOR OFFICER REVIEW"
@@ -267,7 +268,10 @@ def create_app(store: Store | None = None, jobs: JobRegistry | None = None) -> F
     # -- assurance and rules --------------------------------------------
     @app.get("/api/assurance/scoreboard")
     def get_scoreboard() -> JSONResponse:
-        payload = contract_view(assurance.read_detail())
+        detail = assurance.read_detail()
+        payload = contract_view(detail)
+        if detail["accuracy_state"] != SCORED:
+            payload["accuracy"] = None
         return _json(ScoreboardResponse.model_validate(payload), Mode(payload["mode"]))
 
     @app.get("/api/rules")
