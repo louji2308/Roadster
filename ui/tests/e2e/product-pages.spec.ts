@@ -1,4 +1,3 @@
-// Needs @playwright/test, which is not in ui/package.json yet (playwright-core only). Not run in this lane.
 import { test, expect } from '@playwright/test';
 
 const PAGES = [
@@ -20,10 +19,17 @@ for (const page of PAGES) {
 test('six not-useful clicks demote a rule and update the queue', async ({ page }) => {
   await page.goto('/rules');
   const card = page.locator('[data-rule="SYN-UI-RULE-01"]');
-  const before = await page.getByTestId('queue-counts').innerText();
-  for (let i = 0; i < 6; i++) {
+  const queue = page.getByTestId('queue-counts');
+  await expect(queue).toContainText('MAJOR 4');
+  await expect(queue).toContainText('ADVISORY 1');
+  for (let i = 0; i < 5; i++) {
     await card.getByRole('button', { name: 'Not useful' }).click();
+    await expect(card.locator('.rule-log li')).toHaveCount(i + 1);
   }
+  await expect(card).toHaveAttribute('data-demoted', 'false');
+  await card.getByRole('button', { name: 'Not useful' }).click();
   await expect(card).toHaveAttribute('data-demoted', 'true');
-  await expect(page.getByTestId('queue-counts')).not.toHaveText(before);
+  await expect(card.locator('.rule-log li').last()).toContainText('DEMOTED to ADVISORY after 6');
+  await expect(queue).toContainText('MAJOR 0');
+  await expect(queue).toContainText('ADVISORY 5');
 });

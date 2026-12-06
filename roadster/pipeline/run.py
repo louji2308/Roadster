@@ -1,4 +1,4 @@
-﻿"""End-to-end run on one synthetic package: ingest, extract, ledger, engines, skeptic.
+"""End-to-end run on one synthetic package: ingest, extract, ledger, engines, skeptic.
 
 Every step writes one artifact under ``artifacts/e2e`` and is skipped when its input key and
 output content hash are unchanged (see ``roadster.pipeline.cache``). Nothing here decides a
@@ -47,6 +47,7 @@ from roadster.pipeline.extract import (
 ENGINES_VERSION = "2"
 SKEPTIC_VERSION = "2"
 DEFAULT_OUT = REPO_ROOT / "artifacts" / "e2e"
+EXTRACTION_FILE = "extraction.json"
 
 
 @dataclass(frozen=True)
@@ -82,14 +83,18 @@ def run_pipeline(
 
     claims_path = out / "claims.json"
     extract_key = key_for("extract", EXTRACT_VERSION, ingest_key)
+    extraction_path = out / EXTRACTION_FILE
     if cache.cached("extract", extract_key, claims_path):
-        statuses, claims = load_claims(read_json(claims_path))
+        payload = read_json(claims_path)
+        statuses, claims = load_claims(payload)
+        records = payload["records"]
         steps["extract"] = "cached"
     else:
-        statuses, claims = extract_package(documents)
-        write_json(claims_path, claims_payload(statuses, claims))
+        statuses, claims, records = extract_package(documents)
+        write_json(claims_path, claims_payload(statuses, claims, records))
         cache.record("extract", extract_key, claims_path)
         steps["extract"] = "ran"
+    write_json(extraction_path, {"mode": manifest["mode"], "seed": seed, "records": records})
 
     ledger_path = out / "ledger.sqlite"
     ledger_key = key_for("ledger", LEDGER_VERSION, extract_key)

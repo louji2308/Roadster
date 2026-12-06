@@ -27,10 +27,11 @@ from roadster.ledger.repository import Repository
 from roadster.pipeline.cache import read_json
 
 INGEST_VERSION = "1"
-EXTRACT_VERSION = "3"
+EXTRACT_VERSION = "4"
 LEDGER_VERSION = "1"
 TABULAR_FORMATS = frozenset({"pdf", "xlsx"})
 _CELL = re.compile(r"^([A-Z]+)([0-9]+)$")
+CHECKED_PAGE_KIND = "text"
 
 
 @dataclass(frozen=True)
@@ -164,11 +165,35 @@ def _sheet_tables(cells: Iterable[WorkbookCell]) -> list[LedgerTable]:
     ]
 
 
+@dataclass(frozen=True)
+class ReadUnit:
+    """One page of a PDF or one sheet of a workbook, as the extractor saw it."""
+
+    kind: str
+    ref: int | str
+    read: bool
+    reason: str | None
+
+
 def _tables(document: PackageDocument) -> tuple[list[LedgerTable], str]:
+    tables, extractor, _ = _read_tables(document)
+    return tables, extractor
+
+
+def _read_tables(document: PackageDocument) -> tuple[list[LedgerTable], str, list[ReadUnit]]:
     if document.format == "pdf":
         result = extract_pdf_isolated(document.path)
         if result.error is not None:
             raise ValueError(result.error)
+        units = [
+            ReadUnit(
+                kind="page",
+                ref=page.number,
+                read=page.kind == CHECKED_PAGE_KIND,
+                reason=None if page.kind == CHECKED_PAGE_KIND else page.kind,
+            )
+            for page in result.pages
+        ]
         tables = [
             LedgerTable(
                 cells=tuple(
@@ -181,21 +206,24 @@ def _tables(document: PackageDocument) -> tuple[list[LedgerTable], str]:
             for page in result.pages
             for index, table in enumerate(page.tables)
         ]
-        return tables, "pdfplumber"
-    return _sheet_tables(extract_workbook(document.path)), "openpyxl"
+        return tables, "pdfplumber", units
+    cells = extract_workbook(document.path)
+    sheets = sorted({item.sheet for item in cells})
+    units = [ReadUnit(kind="sheet", ref=sheet, read=True, reason=None) for sheet in sheets]
+    return _sheet_tables(cells), "openpyxl", units
 
 
-def extract_document(document: PackageDocument) -> tuple[list[Claim], str]:
-    """Claims for one document, or an abstention status; a failure never aborts the run."""
+def extract_document(document: PackageDocument) -> tuple[list[Claim], str, list[dict[str, Any]]]:
+    """Claims, status and extraction records for one document; a failure never aborts the run."""
 
     if document.status != "OK":
-        return [], document.status
+        return [], document.status, [_document_record(document, document.status, 0)]
     if document.format not in TABULAR_FORMATS:
-        return [], "NOT_TABULAR"
+        return [], "NOT_TABULAR", [_document_record(document, "NOT_TABULAR", 0)]
     try:
-        tables, extractor = _tables(document)
+        tables, extractor, units = _read_tables(document)
     except Exception:
-        return [], "UNREADABLE"
+        return [], "UNREADABLE", [_document_record(document, "UNREADABLE", 0)]
     context = TableContext(
         doc_id=document.id,
         revision=document.revision,
@@ -209,8 +237,41 @@ def extract_document(document: PackageDocument) -> tuple[list[Claim], str]:
         try:
             claims.extend(_pdf_engine_claims(document))
         except Exception:
-            return claims, "UNREADABLE"
-    return claims, "OK"
+            return claims, "UNREADABLE", [_document_record(document, "UNREADABLE", len(claims))]
+    return claims, "OK", _unit_records(document, units, claims)
+
+
+def _document_record(document: PackageDocument, reason: str, count: int) -> dict[str, Any]:
+    return {
+        "doc_id": document.id,
+        "unit": "document",
+        "ref": None,
+        "status": "abstained",
+        "claims": count,
+        "reason": reason,
+    }
+
+
+def _unit_records(
+    document: PackageDocument, units: list[ReadUnit], claims: list[Claim]
+) -> list[dict[str, Any]]:
+    counts: dict[tuple[str, int | str], int] = {}
+    for claim in claims:
+        location = claim.anchor.location
+        ref: int | str = location.page if isinstance(location, PdfLocation) else location.sheet
+        key = ("page" if isinstance(location, PdfLocation) else "sheet", ref)
+        counts[key] = counts.get(key, 0) + 1
+    return [
+        {
+            "doc_id": document.id,
+            "unit": unit.kind,
+            "ref": unit.ref,
+            "status": "read" if unit.read else "abstained",
+            "claims": counts.get((unit.kind, unit.ref), 0),
+            "reason": unit.reason,
+        }
+        for unit in units
+    ]
 
 
 def _alias(claim: Claim, attribute: str, **changes: Any) -> Claim:
@@ -312,14 +373,18 @@ def _pdf_engine_claims(document: PackageDocument) -> list[Claim]:
     return claims
 
 
-def extract_package(documents: list[PackageDocument]) -> tuple[dict[str, str], list[Claim]]:
+def extract_package(
+    documents: list[PackageDocument],
+) -> tuple[dict[str, str], list[Claim], list[dict[str, Any]]]:
     statuses: dict[str, str] = {}
     claims: list[Claim] = []
+    records: list[dict[str, Any]] = []
     for document in documents:
-        extracted, status = extract_document(document)
+        extracted, status, document_records = extract_document(document)
         statuses[document.id] = status
+        records.extend(document_records)
         claims.extend(_engine_claims(extracted, document.type))
-    return statuses, sorted(claims, key=lambda claim: claim.id)
+    return statuses, sorted(claims, key=lambda claim: claim.id), records
 
 
 def _engine_claims(claims: list[Claim], doc_type: DocType) -> list[Claim]:
@@ -341,10 +406,13 @@ def _engine_claims(claims: list[Claim], doc_type: DocType) -> list[Claim]:
     ]
 
 
-def claims_payload(statuses: dict[str, str], claims: list[Claim]) -> dict[str, Any]:
+def claims_payload(
+    statuses: dict[str, str], claims: list[Claim], records: list[dict[str, Any]]
+) -> dict[str, Any]:
     return {
         "statuses": dict(sorted(statuses.items())),
         "claims": [claim.model_dump(mode="json") for claim in claims],
+        "records": records,
     }
 
 
