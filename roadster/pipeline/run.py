@@ -174,7 +174,7 @@ def _document_rows(documents: list[PackageDocument]) -> list[Document]:
 
 def _run_skeptic(candidates: list[Candidate], ctx: RunContext) -> list[Finding]:
     module = importlib.import_module(SKEPTIC_MODULE)
-    return list(module.run(candidates, ctx))
+    return list(module.run(candidates, ctx.claims))
 
 
 def _counts(
