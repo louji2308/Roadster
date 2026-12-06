@@ -1,128 +1,184 @@
-import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useState } from 'react';
+import { useParams, useSearchParams, Link } from 'react-router-dom';
+import { exportUrl } from '../../api/client';
 import type { Finding } from '../../api/types';
-import { SkepticChips, SeverityBadge, StampBand, StatePanel, VerdictBadge, Watermark } from '../../components/kit';
-import type { Refutation } from '../../components/kit';
-import { FindingEvidence } from '../../components/evidence/FindingEvidence';
-import { ReviewActions } from '../../components/evidence/ReviewActions';
-import { VerdictNote } from '../../components/evidence/VerdictNote';
-import { loadFinding } from './findingData';
-import type { FindingResult } from './findingData';
+import type { ReviewStatus } from '../../design/tokens';
+import { StatePanel, Watermark } from '../../components/kit';
+import { loadFindingScreen, saveReview } from './findingData';
+import type { FindingScreenData } from './findingData';
+import { TemplateSheet } from './route-b/TemplateSheet';
+import type { HotspotAction } from './route-b/TemplateSheet';
+import { findingSheetFor } from './route-b/findingSheets';
+import { MACHINE_GENERATED_BAND, REASON_OPTIONS, reviewLabel, shortId } from './route-b/format';
+import type { ReasonCode } from './route-b/format';
+import { errorMessage, useLoad } from './route-b/useLoad';
 
 export interface FindingDetailPageProps {
   findingId?: string;
 }
 
-export function FindingDetailPage({ findingId }: FindingDetailPageProps) {
-  const params = useParams<{ id: string }>();
-  const id = findingId ?? params.id ?? '';
-  const [result, setResult] = useState<FindingResult | null>(null);
-  const [error, setError] = useState<string | null>(null);
+const ACTIONS: { action: HotspotAction; status: Exclude<ReviewStatus, 'OPEN'>; label: string }[] = [
+  { action: 'confirm', status: 'CONFIRMED', label: 'Confirm finding' },
+  { action: 'followUp', status: 'FOLLOW_UP', label: 'Follow-up' },
+  { action: 'notUseful', status: 'NOT_USEFUL', label: 'Not useful' },
+  { action: 'resolved', status: 'RESOLVED', label: 'Resolved' },
+];
 
-  useEffect(() => {
-    let active = true;
-    setResult(null);
-    setError(null);
-    loadFinding(id)
-      .then((next) => active && setResult(next))
-      .catch((e: unknown) => active && setError(e instanceof Error ? e.message : 'Finding not found'));
-    return () => {
-      active = false;
-    };
-  }, [id]);
+const ACTION_STATUS = Object.fromEntries(ACTIONS.map((item) => [item.action, item.status])) as Record<
+  HotspotAction,
+  Exclude<ReviewStatus, 'OPEN'>
+>;
 
-  if (error) {
-    return (
-      <section className="page band--white">
-        <div className="page__inner">
-          <StatePanel kind="error" title="Finding unavailable" text={error} />
-          <Link to="/workbench">Back to workbench</Link>
-        </div>
-      </section>
-    );
+const SHEETS_WITH_ARTWORK_ACTIONS = [11, 12];
+
+function sheetFor(screen: FindingScreenData): number {
+  switch (screen.status) {
+    case 'CONFIRMED':
+      return 12;
+    case 'FOLLOW_UP':
+      return 24;
+    case 'NOT_USEFUL':
+      return 25;
+    case 'RESOLVED':
+      return 26;
+    default:
+      break;
   }
-
-  if (!result) {
-    return (
-      <section className="page band--white">
-        <div className="page__inner">
-          <StatePanel kind="loading" title="Loading finding" text="Reading the evidence pair." />
-        </div>
-      </section>
-    );
+  switch (screen.finding.verdict) {
+    case 'LEGITIMATE_DIFFERENCE':
+      return 14;
+    case 'AUTHORITY_CONFLICT':
+      return 15;
+    default:
+      return 11;
   }
-
-  return (
-    <FindingDetailView
-      finding={result.finding}
-      source={result.source}
-      mode={result.mode}
-      reviewStatus={result.reviewStatus}
-    />
-  );
 }
 
-function FindingDetailView({
-  finding,
-  source,
-  mode,
-  reviewStatus,
-}: { finding: Finding } & Pick<FindingResult, 'source' | 'mode' | 'reviewStatus'>) {
-  const fixture = source === 'FIXTURE';
+export function FindingDetailPage({ findingId }: FindingDetailPageProps) {
+  const params = useParams<{ id: string }>();
+  const [search] = useSearchParams();
+  const id = findingId ?? params.id ?? '';
+  const view = search.get('view');
+  const state = useLoad(() => loadFindingScreen(id), id);
+  const [officer, setOfficer] = useState('');
+  const [reason, setReason] = useState<ReasonCode | ''>('');
+  const [savedReason, setSavedReason] = useState<ReasonCode | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<{ kind: 'status' | 'alert'; text: string } | null>(null);
+
+  const screen = state.data;
+
+  if (screen === undefined) {
+    if (state.error) {
+      return (
+        <section className="rb-page">
+          <section className="rb-state rb-state--alert" role="alert">
+            <h2>Finding unavailable</h2>
+            <p>{state.error}</p>
+            <div>
+              <button type="button" onClick={state.reload}>Try again</button>
+            </div>
+            <Link to="/workbench">Back to register</Link>
+          </section>
+        </section>
+      );
+    }
+    return (
+      <section className="rb-page">
+        <StatePanel kind="loading" title="Loading finding" text="Reading the evidence pair." />
+      </section>
+    );
+  }
+
+  if (screen === null) {
+    return (
+      <section className="rb-page">
+        <StatePanel kind="empty" title="No project loaded" text="Import a project from Intake, then run the check." />
+      </section>
+    );
+  }
+
+  const finding: Finding = screen.finding;
+  const sheet = view === 'evidence' ? 13 : view === 'refutation' ? 30 : sheetFor(screen);
+  const reasonLabel = savedReason ? REASON_OPTIONS.find((option) => option.code === savedReason)?.label ?? null : null;
+  const result = findingSheetFor(sheet, screen, {
+    exportHref: exportUrl(screen.project.id, 'letter'),
+    reasonLabel,
+  });
+  const showBarButtons = !SHEETS_WITH_ARTWORK_ACTIONS.includes(sheet);
+
+  async function act(action: HotspotAction) {
+    const status = ACTION_STATUS[action];
+    if (action === 'notUseful' && !reason) {
+      setMessage({ kind: 'alert', text: 'Choose a reason before marking the finding not useful.' });
+      return;
+    }
+    if (!officer.trim()) {
+      setMessage({ kind: 'alert', text: 'Enter the officer name before saving the review.' });
+      return;
+    }
+    setBusy(true);
+    setMessage(null);
+    try {
+      const chosen = action === 'notUseful' && reason ? reason : undefined;
+      await saveReview(finding.id, officer.trim(), status, chosen);
+      setSavedReason(chosen ?? null);
+      setMessage({ kind: 'status', text: `Saved: ${reviewLabel(status)}. The review is stored through the API.` });
+      state.reload();
+    } catch (caught) {
+      setMessage({ kind: 'alert', text: `Review not saved: ${errorMessage(caught)}` });
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
-    <section className="page band--white" aria-labelledby="finding-detail-title">
-      <div className="page__inner">
-        <Link to="/workbench">Back to workbench</Link>
-        <header>
-          <h1 id="finding-detail-title" className="section-title">
-            Finding {finding.rule_id} · {finding.id}
-          </h1>
-          <p className="muted small">
-            Data mode: {mode} <Watermark mode={mode} />
-          </p>
-          <div className="workbench-actions">
-            <SeverityBadge severity={finding.severity} />
-            <VerdictBadge verdict={finding.verdict} />
-          </div>
-        </header>
+    <section className="rb-page" aria-labelledby="finding-title">
+      <h1 id="finding-title" className="rb-sr-only">Finding {shortId(finding.id)} {finding.rule_id}</h1>
+      <Watermark mode={screen.mode} />
+      <div className="rb-banner" role="note">
+        <span>{MACHINE_GENERATED_BAND}</span>
+        <span>Data mode {screen.mode}</span>
+      </div>
 
-        <h2 className="state-panel__title">Evidence pair</h2>
-        <FindingEvidence finding={finding} />
-        <VerdictNote finding={finding} />
+      {state.stale && (
+        <p className="rb-notice" role="status">
+          Showing the last loaded finding. The refresh failed: {state.error}{' '}
+          <button type="button" onClick={state.reload}>Try again</button>
+        </p>
+      )}
 
-        <section aria-labelledby="finding-action-title">
-          <h2 id="finding-action-title" className="state-panel__title">Suggested action</h2>
-          <p>{finding.suggested_action}</p>
-          <p className="muted small">{finding.observation_text}</p>
-          <dl className="muted small">
-            <dt>Governing source</dt>
-            <dd>{finding.governing_source ?? 'none recorded'}</dd>
-            <dt>Provision</dt>
-            <dd>{finding.provision_ref ?? 'none recorded'}</dd>
-            <dt>Model stamp</dt>
-            <dd>
-              rule {finding.model_stamp.rule_version} · engine {finding.model_stamp.engine_version}
-              {finding.model_stamp.model_version ? ` · model ${finding.model_stamp.model_version}` : ''}
-            </dd>
-            <dt>Confidence</dt>
-            <dd>{finding.confidence.toFixed(2)} (calibrated; changes confidence only, never severity)</dd>
-          </dl>
-        </section>
+      <TemplateSheet
+        sheet={sheet}
+        copy={result.copy}
+        hotspots={result.hotspots}
+        overlay={result.overlay}
+        onAction={act}
+      />
 
-        <section aria-labelledby="finding-skeptic-title">
-          <h2 id="finding-skeptic-title" className="state-panel__title">Skeptic checks</h2>
-          <SkepticChips refutations={finding.refutations as unknown as Refutation[]} />
-        </section>
-
-        <ReviewActions
-          key={finding.id}
-          findingId={finding.id}
-          initialStatus={reviewStatus}
-          disabled={fixture}
-          disabledReason="Review needs a pipeline run. These are synthetic fixtures, so nothing is saved."
-        />
-
-        <StampBand />
+      <div className="rb-review" role="group" aria-label="Review controls">
+        <label>
+          Officer
+          <input value={officer} onChange={(e) => setOfficer(e.target.value)} />
+        </label>
+        <label>
+          Reason for not useful
+          <select value={reason} onChange={(e) => setReason(e.target.value as ReasonCode | '')}>
+            <option value="">Choose a reason</option>
+            {REASON_OPTIONS.map((option) => (
+              <option key={option.code} value={option.code}>{option.label}</option>
+            ))}
+          </select>
+        </label>
+        {showBarButtons &&
+          ACTIONS.map((item) => (
+            <button key={item.action} type="button" disabled={busy} onClick={() => act(item.action)}>
+              {item.label}
+            </button>
+          ))}
+        <p className="rb-review__message" role={message?.kind === 'alert' ? 'alert' : 'status'}>
+          {message?.text ?? ''}
+        </p>
       </div>
     </section>
   );

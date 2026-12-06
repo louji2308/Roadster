@@ -1,0 +1,151 @@
+import type { CSSProperties, ReactNode } from 'react';
+import { Link } from 'react-router-dom';
+import { TEMPLATE_SHEETS } from './templateSheets';
+import type { TemplateSpan } from './templateSheets';
+import './route-b.css';
+
+/** The template's 95px header band is replaced by the application shell header. */
+export const APP_HEADER_CUT = 95;
+
+export type CopyValue =
+  | string
+  | null
+  | { text: string; width?: number; family?: string; weight?: number };
+/** Copy keyed by the span's template position, "x,y". `null` hides the span. */
+export type CopyMap = Record<string, CopyValue>;
+
+export type HotspotAction = 'confirm' | 'followUp' | 'notUseful' | 'resolved';
+
+export interface Hotspot {
+  key: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  label: string;
+  to?: string;
+  href?: string;
+  action?: HotspotAction;
+  disabled?: boolean;
+}
+
+const FONT_STACK: Record<string, string> = {
+  'Bowlby One': "'Bowlby One', sans-serif",
+  'Happy Monkey': "'Happy Monkey', sans-serif",
+  'Hanken Grotesk': "'Hanken Grotesk', Arial, sans-serif",
+  'IBM Plex Mono': "'IBM Plex Mono', monospace",
+  'Lilita One': "'Lilita One', 'Happy Monkey', sans-serif",
+  'Abril Fatface': "'Bowlby One', sans-serif",
+  Caladea: "'Hanken Grotesk', Arial, sans-serif",
+};
+
+export function spanKey(span: TemplateSpan): string {
+  return `${span[0]},${span[1]}`;
+}
+
+interface SheetProps {
+  sheet: number;
+  copy?: CopyMap;
+  hotspots?: Hotspot[];
+  onAction?: (action: NonNullable<Hotspot['action']>) => void;
+  /** Rendered inside the artboard's coordinate space (for example, a list of rows). */
+  children?: ReactNode;
+  /** Template-space y ranges to hide (for example, sample-only artwork regions). */
+  overlay?: ReactNode;
+}
+
+export function TemplateSheet({ sheet, copy = {}, hotspots = [], onAction, children, overlay }: SheetProps) {
+  const data = TEMPLATE_SHEETS[sheet];
+  return (
+    <div
+      className="rb-window"
+      role="region"
+      aria-label={data.label}
+      data-sheet={sheet}
+      style={{ height: data.height - APP_HEADER_CUT }}
+    >
+      <div className="rb-sheet" style={{ height: data.height, top: -APP_HEADER_CUT }}>
+        <svg
+          className="rb-art"
+          width={1440}
+          height={data.height}
+          viewBox={`0 0 1440 ${data.height}`}
+          aria-hidden="true"
+          focusable="false"
+          dangerouslySetInnerHTML={{ __html: data.art }}
+        />
+        {data.spans.map((span, index) => (
+          <SheetText key={index} span={span} copy={copy[spanKey(span)]} />
+        ))}
+        {overlay}
+        {children}
+        {hotspots.map((spot) => (
+          <HotspotControl key={spot.key} spot={spot} onAction={onAction} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function SheetText({ span, copy }: { span: TemplateSpan; copy: CopyValue | undefined }) {
+  if (copy === null) return null;
+  const [x, y, , h, family, size, weight, color, text] = span;
+  const style: CSSProperties = {
+    left: x,
+    top: y,
+    height: h,
+    fontFamily: FONT_STACK[family] ?? family,
+    fontSize: size,
+    fontWeight: weight,
+    color,
+  };
+  let content: string = text;
+  if (typeof copy === 'string') {
+    content = copy;
+  } else if (copy) {
+    content = copy.text;
+    if (copy.family) style.fontFamily = FONT_STACK[copy.family] ?? copy.family;
+    if (copy.weight) style.fontWeight = copy.weight;
+    if (copy.width) {
+      style.width = copy.width;
+      style.overflow = 'hidden';
+      style.textOverflow = 'ellipsis';
+      style.display = 'block';
+    }
+  }
+  return (
+    <span className="rb-text" style={style}>
+      {content}
+    </span>
+  );
+}
+
+function HotspotControl({
+  spot,
+  onAction,
+}: {
+  spot: Hotspot;
+  onAction?: (action: NonNullable<Hotspot['action']>) => void;
+}) {
+  const style: CSSProperties = { left: spot.x, top: spot.y, width: spot.w, height: spot.h };
+  if (spot.to && !spot.disabled) {
+    return <Link className="rb-hotspot" style={style} to={spot.to} aria-label={spot.label} />;
+  }
+  if (spot.href && !spot.disabled) {
+    return <a className="rb-hotspot" style={style} href={spot.href} aria-label={spot.label} />;
+  }
+  if (spot.action) {
+    const action = spot.action;
+    return (
+      <button
+        type="button"
+        className="rb-hotspot"
+        style={style}
+        aria-label={spot.label}
+        disabled={spot.disabled}
+        onClick={() => onAction?.(action)}
+      />
+    );
+  }
+  return <span className="rb-hotspot rb-hotspot--off" style={style} aria-label={spot.label} />;
+}
