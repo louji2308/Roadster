@@ -22,6 +22,10 @@ et-xmlfile,>=2,MIT,https://pypi.org/project/et-xmlfile/,runtime (openpyxl depend
 pypdfium2,>=4,Apache-2.0,https://pypi.org/project/pypdfium2/,dev (pdfplumber rendering; not shipped)
 @fontsource/antonio,^5.3.0,OFL-1.1,https://www.npmjs.com/package/@fontsource/antonio,runtime (bundled font)
 @fontsource/inter,^5.3.0,OFL-1.1,https://www.npmjs.com/package/@fontsource/inter,runtime (bundled font)
+@fontsource/hanken-grotesk,^5.3.0,OFL-1.1,https://www.npmjs.com/package/@fontsource/hanken-grotesk,runtime (bundled font)
+@fontsource/ibm-plex-mono,^5.3.0,OFL-1.1,https://www.npmjs.com/package/@fontsource/ibm-plex-mono,runtime (bundled font)
+@fontsource/bowlby-one,^5.3.0,OFL-1.1,https://www.npmjs.com/package/@fontsource/bowlby-one,runtime (bundled font)
+@fontsource/happy-monkey,^5.3.0,OFL-1.1,https://www.npmjs.com/package/@fontsource/happy-monkey,runtime (bundled font)
 react,18.3.1,MIT,https://www.npmjs.com/package/react,runtime
 react-dom,18.3.1,MIT,https://www.npmjs.com/package/react-dom,runtime
 react-router-dom,^7.18.7,MIT,https://www.npmjs.com/package/react-router-dom,runtime

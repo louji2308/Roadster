@@ -1,4 +1,7 @@
 import { Navigate, Route, Routes, useParams } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { getMeta } from './api/client';
+import type { ApiMeta } from './api/types';
 import { PillNav } from './components/kit';
 import { Kit } from './pages/Kit';
 import { LandingPage } from './pages/landing/LandingPage';
@@ -29,9 +32,23 @@ function FindingRoute() {
 }
 
 export function App() {
+  const [meta, setMeta] = useState<ApiMeta | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    getMeta().then((value) => { if (active) setMeta(value); }).catch(() => {
+      if (active) setMeta(null);
+    });
+    return () => { active = false; };
+  }, []);
+
   return (
     <div className="app-shell">
       <header className="topbar">
+        <div className="review-strip">
+          <span>MACHINE-GENERATED — FOR OFFICER REVIEW</span>
+          {meta?.mode === 'SYNTHETIC' && <span>SYNTHETIC DEMONSTRATION</span>}
+        </div>
         <div className="page">
           <span className="brand">Roadster</span>
           <PillNav items={NAV_ITEMS} label="Primary" />
