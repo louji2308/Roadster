@@ -1,0 +1,28 @@
+# Descriptive finding templates for the scribe (lane L2C). Slots are filled only from the
+# locked payload built in roadster/skeptic/engine.py; the verifier rejects any other number.
+version: 1
+templates:
+  - id: CONFLICT
+    text: "{subject}: {doc_a} states {value_a}; {doc_b} states {value_b}. The governing value is not decided here."
+    slots: [subject, doc_a, value_a, doc_b, value_b]
+    descriptive_only: true
+  - id: AUTHORITY_CONFLICT
+    text: "{subject}: {doc_a} states {value_a}; {doc_b} states {value_b}. Two authorities give different values for the same parameter."
+    slots: [subject, doc_a, value_a, doc_b, value_b]
+    descriptive_only: true
+  - id: NON_COMPLIANT
+    text: "{subject}: {doc_a} states {value_a}; provision {provision} sets {threshold}."
+    slots: [subject, doc_a, value_a, provision, threshold]
+    descriptive_only: true
+  - id: LEGITIMATE_DIFFERENCE
+    text: "{subject}: {doc_a} states {value_a} and {doc_b} states {value_b}; a refutation test explains the difference."
+    slots: [subject, doc_a, value_a, doc_b, value_b]
+    descriptive_only: true
+  - id: INCONCLUSIVE
+    text: "{subject}: {doc_a} states {value_a}; {doc_b} states {value_b}. Not enough evidence to decide; the officer must resolve it."
+    slots: [subject, doc_a, value_a, doc_b, value_b]
+    descriptive_only: true
+  - id: VERIFIED
+    text: "{subject}: {value_a}; no difference found."
+    slots: [subject, value_a]
+    descriptive_only: true
