@@ -78,10 +78,10 @@ hover under a `prefers-reduced-motion` guard.
 | seeded violation fixture in `ui/src/design/` | exit 1, reports R1–R8 hits correctly |
 | built CSS contains `.bg-band-sky` from `@theme` | yes |
 | `pnpm --dir ui screenshot` | writes `ui/screenshots/kit.png` (gitignored, local Chrome) |
-| ruff (E,F,I,UP,B,SIM,RUF) + mypy on linter and tests | clean |
+| ruff (E,F,I,UP,B,SIM,RUF, default line length) + mypy on linter and tests | clean, zero errors |
 | **fresh clone → `pnpm install` → `pnpm build` → lint → tests** | **all pass, exit 0** |
 
-Lane todo: 23/23 items `[x]`.
+Lane todo: 24/24 items `[x]`.
 
 ## 4. Decisions taken inside the lane
 
@@ -95,7 +95,7 @@ Lane todo: 23/23 items `[x]`.
    reported to O for inclusion: MIT (react, react-dom, react-router-dom, vite, tailwindcss,
    `@tailwindcss/vite`, `@vitejs/plugin-react`), Apache-2.0 (typescript, playwright-core),
    OFL-1.1 (fontsource antonio/inter). Transitive lightningcss is MPL-2.0 and build-only;
-   no copyleft links into the shipped bundle.
+   no copyleft links into the shipped bundle. The npm and font rows are O's to add.
 5. **Screenshot artifact stays gitignored**; the script drives a local Chrome through
    `playwright-core` and fails loudly if the preview server never answers.
 6. **Sweeper duty** — the P0 residual backlog was triaged and O-owned / Human-gated items

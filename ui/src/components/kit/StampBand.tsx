@@ -1,4 +1,4 @@
-export const MACHINE_GENERATED_COPY = 'MACHINE-GENERATED - FOR OFFICER REVIEW';
+export const MACHINE_GENERATED_COPY = 'MACHINE-GENERATED — FOR OFFICER REVIEW';
 
 export function StampBand({ text = MACHINE_GENERATED_COPY }: { text?: string }) {
   return (

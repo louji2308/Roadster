@@ -40,11 +40,27 @@ RULES = {
     "R8": "remote font or asset",
 }
 
-COLOR_PROPS = {"color", "background", "background-color", "border-color", "outline-color", "fill", "stroke"}
+COLOR_PROPS = {
+    "color",
+    "background",
+    "background-color",
+    "border-color",
+    "outline-color",
+    "fill",
+    "stroke",
+}
 
-CTA_SELECTOR = re.compile(r"(?:^|[^a-z])(?:a|link|cta|btn|button|action)(?:[^a-z]|$)", re.I)
-GREEN_ALLOWED_SELECTOR = re.compile(r"checkmark|sticker--mint|swatch--mint|verdict-verified|badge--verdict-verified", re.I)
-PAGE_SELECTOR = re.compile(r"(?:^|[^a-z])(?:page|shell|container|layout|app|main|band)(?:[^a-z]|$)", re.I)
+CTA_SELECTOR = re.compile(
+    r"(?:^|[^a-z])(?:a|link|cta|btn|button|action)(?:[^a-z]|$)", re.I
+)
+GREEN_ALLOWED_SELECTOR = re.compile(
+    r"checkmark|sticker--mint|swatch--mint|verdict-verified"
+    r"|badge--verdict-verified",
+    re.I,
+)
+PAGE_SELECTOR = re.compile(
+    r"(?:^|[^a-z])(?:page|shell|container|layout|app|main|band)(?:[^a-z]|$)", re.I
+)
 BLUE_ALLOWED_SELECTOR = re.compile(r"swatch|sticker|decor|palette|tokens", re.I)
 
 NUM_UNIT = re.compile(r"(-?\d*\.?\d+)\s*(px|rem|%)?", re.I)
@@ -134,39 +150,89 @@ def scan_css(path: Path, text: str) -> list[Violation]:
         stripped = line.strip()
 
         for match in re.finditer(r"\b(?:linear|radial|conic)-gradient\s*\(", line):
-            found.append(Violation(str(path), lineno, "R1", f"gradient in {match.group(0)}"))
+            found.append(
+                Violation(str(path), lineno, "R1", f"gradient in {match.group(0)}")
+            )
 
         if re.search(r"\bbox-shadow\s*:", line) or re.search(r"boxShadow\s*:", line):
             found.append(Violation(str(path), lineno, "R2", "box-shadow is banned"))
 
         radius = re.search(r"border-radius\s*:\s*([^;]+);?", line)
         if radius and radius_too_small(radius.group(1)):
-            found.append(Violation(str(path), lineno, "R3", f"border-radius {radius.group(1).strip()} < 16px"))
+            found.append(
+                Violation(
+                    str(path),
+                    lineno,
+                    "R3",
+                    f"border-radius {radius.group(1).strip()} < 16px",
+                )
+            )
 
         page_max = re.search(r"max-width\s*:\s*(\d+(?:\.\d+)?)px", line)
-        if page_max and PAGE_SELECTOR.search(selector) and float(page_max.group(1)) < 1280:
-            found.append(Violation(str(path), lineno, "R7", f"page max-width {page_max.group(1)}px < 1280px"))
+        too_narrow = page_max and float(page_max.group(1)) < 1280
+        if too_narrow and PAGE_SELECTOR.search(selector):
+            found.append(
+                Violation(
+                    str(path),
+                    lineno,
+                    "R7",
+                    f"page max-width {page_max.group(1)}px < 1280px",
+                )
+            )
 
         token_max = re.search(r"--page-max-width\s*:\s*(\d+(?:\.\d+)?)px", line)
         if token_max and float(token_max.group(1)) < 1280:
-            found.append(Violation(str(path), lineno, "R7", f"--page-max-width {token_max.group(1)}px < 1280px"))
+            found.append(
+                Violation(
+                    str(path),
+                    lineno,
+                    "R7",
+                    f"--page-max-width {token_max.group(1)}px < 1280px",
+                )
+            )
 
         line_height = re.search(r"line-height\s*:\s*([^;]+);?", line)
         if line_height and line_height_too_loose(line_height.group(1)):
-            found.append(Violation(str(path), lineno, "R6", f"line-height {line_height.group(1).strip()} is above 0.85"))
+            found.append(
+                Violation(
+                    str(path),
+                    lineno,
+                    "R6",
+                    f"line-height {line_height.group(1).strip()} is above 0.85",
+                )
+            )
 
-        prop_match = re.match(r"\s*([a-zA-Z-]+)\s*:\s*([^;]+);?", stripped.split("{", 1)[-1])
+        prop_match = re.match(
+            r"\s*([a-zA-Z-]+)\s*:\s*([^;]+);?", stripped.split("{", 1)[-1]
+        )
         if prop_match:
             prop, value = prop_match.group(1).lower(), prop_match.group(2)
             if prop in COLOR_PROPS:
                 is_blue = "#4da2ff" in value.lower() or "var(--sticker-blue)" in value
-                if is_blue and not BLUE_ALLOWED_SELECTOR.search(selector) and CTA_SELECTOR.search(selector):
-                    found.append(Violation(str(path), lineno, "R4", "Electric Blue on a CTA/link"))
+                if (
+                    is_blue
+                    and not BLUE_ALLOWED_SELECTOR.search(selector)
+                    and CTA_SELECTOR.search(selector)
+                ):
+                    found.append(
+                        Violation(
+                            str(path), lineno, "R4", "Electric Blue on a CTA/link"
+                        )
+                    )
                 is_mint = "#55db9c" in value.lower() or "var(--sticker-mint)" in value
                 if is_mint and not GREEN_ALLOWED_SELECTOR.search(selector):
-                    found.append(Violation(str(path), lineno, "R5", "Mint as a state colour (checkmark only)"))
+                    found.append(
+                        Violation(
+                            str(path),
+                            lineno,
+                            "R5",
+                            "Mint as a state colour (checkmark only)",
+                        )
+                    )
 
-        if re.search(r"@import\s+url\(\s*['\"]?https?:", line) or re.search(r"url\(\s*['\"]?https?:", line):
+        if re.search(r"@import\s+url\(\s*['\"]?https?:", line) or re.search(
+            r"url\(\s*['\"]?https?:", line
+        ):
             found.append(Violation(str(path), lineno, "R8", "remote asset/font URL"))
         if re.search(r"fonts\.googleapis\.com|fonts\.gstatic\.com", line, re.I):
             found.append(Violation(str(path), lineno, "R8", "remote font host"))
@@ -178,23 +244,48 @@ def scan_markup(path: Path, text: str) -> list[Violation]:
     for index, line in enumerate(text.splitlines()):
         lineno = index + 1
         for match in re.finditer(r"\b(?:linear|radial|conic)-gradient\s*\(", line):
-            found.append(Violation(str(path), lineno, "R1", f"gradient in {match.group(0)}"))
+            found.append(
+                Violation(str(path), lineno, "R1", f"gradient in {match.group(0)}")
+            )
         if re.search(r"\bbox-shadow\s*:|\bboxShadow\s*:", line):
             found.append(Violation(str(path), lineno, "R2", "box-shadow is banned"))
         if re.search(r"\bshadow-(?:sm|md|lg|xl|2xl|inner|\[)", line):
             found.append(Violation(str(path), lineno, "R2", "Tailwind shadow utility"))
         if re.search(r"\brounded(?:-(?:sm|md|lg|xl|none)\b|(?=[\"'\s]))", line):
-            found.append(Violation(str(path), lineno, "R3", "Tailwind radius below 16px"))
+            found.append(
+                Violation(str(path), lineno, "R3", "Tailwind radius below 16px")
+            )
         allowed = BLUE_ALLOWED_SELECTOR.search(line) is not None
-        if not allowed and re.search(r"(?:text|bg|border|fill|stroke)-\[#4da2ff\]", line, re.I):
-            found.append(Violation(str(path), lineno, "R4", "Electric Blue on a control/link"))
-        if not allowed and re.search(r"(?:text|bg|border|fill|stroke)-\[#55db9c\]", line, re.I):
-            found.append(Violation(str(path), lineno, "R5", "Mint as a state colour (checkmark only)"))
+        if not allowed and re.search(
+            r"(?:text|bg|border|fill|stroke)-\[#4da2ff\]", line, re.I
+        ):
+            found.append(
+                Violation(str(path), lineno, "R4", "Electric Blue on a control/link")
+            )
+        if not allowed and re.search(
+            r"(?:text|bg|border|fill|stroke)-\[#55db9c\]", line, re.I
+        ):
+            found.append(
+                Violation(
+                    str(path), lineno, "R5", "Mint as a state colour (checkmark only)"
+                )
+            )
         if re.search(r"\bleading-\[0\.(?:8[6-9]|9\d*)\]", line):
-            found.append(Violation(str(path), lineno, "R6", "Tailwind display line-height above 0.85"))
+            found.append(
+                Violation(
+                    str(path), lineno, "R6", "Tailwind display line-height above 0.85"
+                )
+            )
         max_w = re.search(r"max-w-\[(\d+)px\]", line)
         if max_w and PAGE_SELECTOR.search(line) and int(max_w.group(1)) < 1280:
-            found.append(Violation(str(path), lineno, "R7", f"page max-width {max_w.group(1)}px < 1280px"))
+            found.append(
+                Violation(
+                    str(path),
+                    lineno,
+                    "R7",
+                    f"page max-width {max_w.group(1)}px < 1280px",
+                )
+            )
         if re.search(r"(?:href|src)\s*=\s*[\"']https?://", line, re.I):
             found.append(Violation(str(path), lineno, "R8", "remote asset/font URL"))
         if re.search(r"fonts\.googleapis\.com|fonts\.gstatic\.com", line, re.I):
@@ -270,7 +361,9 @@ def selftest() -> int:
         failures: list[str] = []
         missing = expected - seen
         if missing:
-            failures.append(f"seeded fixture missed rules: {', '.join(sorted(missing))}")
+            failures.append(
+                f"seeded fixture missed rules: {', '.join(sorted(missing))}"
+            )
         if good_found:
             for violation in good_found:
                 failures.append(f"clean fixture false positive: {violation.render()}")
@@ -281,7 +374,10 @@ def selftest() -> int:
             print(f"  - {failure}")
         return 1
 
-    print(f"design_lint selftest: PASS ({len(expected)} rules detected, clean fixture silent)")
+    print(
+        "design_lint selftest: PASS "
+        f"({len(expected)} rules detected, clean fixture silent)"
+    )
     return 0
 
 
@@ -295,7 +391,8 @@ def main(argv: list[str]) -> int:
     paths = [Path(target) for target in targets]
     missing = [path for path in paths if not path.exists()]
     if missing:
-        print(f"design_lint: path not found: {', '.join(str(path) for path in missing)}", file=sys.stderr)
+        not_found = ", ".join(str(path) for path in missing)
+        print(f"design_lint: path not found: {not_found}", file=sys.stderr)
         return 2
 
     violations = scan(paths)
