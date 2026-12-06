@@ -20,3 +20,5 @@ The `make demo` and verification commands described by the plan are not availabl
 See [AGENTS.md](AGENTS.md) and the [P0/P1 phase plans](orchestration/plans/) for working rules
 and current scope. The implementation-plan source is not yet included in this public checkout
 because it still needs a Strict Mode S review.
+
+Module docs: [tooling](docs/modules/tooling.md) · phase reports: [P0](docs/reports/P0/).
