@@ -1,4 +1,4 @@
-"""`roadster` command-line entry point (P0 stub)."""
+﻿"""`roadster` command-line entry point (P0 stub)."""
 
 from __future__ import annotations
 
@@ -69,8 +69,8 @@ def _demo(host: str, port: int) -> int:
         except OSError:
             time.sleep(0.2)
             continue
-        print(f"mode {payload['mode']} · contracts {payload['contract_version']}")
-        print(f"api  {url}")
+        print(f"mode {payload['mode']} · contracts {payload['contract_version']}", flush=True)
+        print(f"api  {url}", flush=True)
         break
     else:
         print("demo: API did not become ready", file=sys.stderr)
