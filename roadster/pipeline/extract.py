@@ -21,7 +21,7 @@ from roadster.ledger.repository import Repository
 from roadster.pipeline.cache import read_json
 
 INGEST_VERSION = "1"
-EXTRACT_VERSION = "1"
+EXTRACT_VERSION = "2"
 LEDGER_VERSION = "1"
 TABULAR_FORMATS = frozenset({"pdf", "xlsx"})
 _CELL = re.compile(r"^([A-Z]+)([0-9]+)$")
@@ -208,8 +208,27 @@ def extract_package(documents: list[PackageDocument]) -> tuple[dict[str, str], l
     for document in documents:
         extracted, status = extract_document(document)
         statuses[document.id] = status
-        claims.extend(extracted)
+        claims.extend(_engine_claims(extracted, document.type))
     return statuses, sorted(claims, key=lambda claim: claim.id)
+
+
+def _engine_claims(claims: list[Claim], doc_type: DocType) -> list[Claim]:
+    """Map cost workbook fields to engine vocabulary without changing source anchors."""
+    if doc_type != DocType.COST_WORKBOOK:
+        return claims
+    fields = {
+        "item_code": "boq_item_code",
+        "quantity": "boq_quantity",
+        "rate": "boq_rate",
+        "amount": "boq_amount",
+        "unit": "boq_unit",
+        "length_m": "boq_length",
+        "width_m": "boq_width",
+    }
+    return [
+        claim.model_copy(update={"attribute": fields.get(claim.attribute, claim.attribute)})
+        for claim in claims
+    ]
 
 
 def claims_payload(statuses: dict[str, str], claims: list[Claim]) -> dict[str, Any]:

@@ -40,7 +40,13 @@ def test_run_engines_collects_sorted_candidates_and_abstains_on_failure() -> Non
     ]
     candidates = run_engines(engines_under_test, ctx, notes)
     assert [item.rule_id for item in candidates] == ["R-1", "R-2"]
-    assert notes == ["engines: broken raised; its candidates were abstained"]
+    assert notes == ["engines: broken failed (RuntimeError); candidates abstained"]
+
+
+def test_discovery_does_not_treat_submodule_as_engine() -> None:
+    found = engines.discover_engines()
+    assert all(callable(getattr(item.engine, "run", None)) for item in found.engines)
+    assert any(item.name == "roadster.engines.compliance.engine" for item in found.engines)
 
 
 def test_discover_engines_reports_absent_package(monkeypatch: pytest.MonkeyPatch) -> None:
