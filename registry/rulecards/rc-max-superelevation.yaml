@@ -1,0 +1,9 @@
+# Pending sourcing: no primary threshold read yet. Stays DISABLED until sources.md has a row.
+id: RC-MAX-SUPERELEVATION
+title: Maximum superelevation
+parameter: max_superelevation
+provision_ids:
+  - PROV-PENDING-MAX-SUPERELEVATION
+provenance: C
+status: DISABLED
+owner: null

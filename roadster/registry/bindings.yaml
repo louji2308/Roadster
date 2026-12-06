@@ -1,0 +1,9 @@
+# Rule card -> claim attribute binding. Data, not code. Attribute names are canonical
+# fields from roadster/match/canonical_fields.yaml.
+version: 1
+bindings:
+  - rule_id: RC-SHOULDER-WIDTH
+    claim_attribute: shoulder_width_m
+    direction: MIN
+    scope:
+      section_type: OPEN_COUNTRY

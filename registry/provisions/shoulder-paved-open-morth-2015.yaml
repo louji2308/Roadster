@@ -1,0 +1,19 @@
+# UNVERIFIED illustrative value (provenance C). Source: secondary reference in docs/Idea.md F4.
+# Day and month of issue not read. Do not use for findings until sourced (A or B).
+id: PROV-SHOULDER-PAVED-OPEN-MORTH-2015
+authority: MORTH_CIRCULAR
+edition: "2015"
+issue_date: "2015-01-01"
+effective_from: null
+effective_to: null
+applicability_window_days: null
+scope:
+  section_type: OPEN_COUNTRY
+parameter: paved_shoulder_width
+threshold: "1.5"
+unit: m
+citation: "MoRTH letter on paved and earthen shoulder width, 2015 edition (not read)"
+page: null
+source_url: "https://morth.nic.in/sites/default/files/circulars_document/Width%20of%20shoulder%20(Paved%20and%20Earthen)%20for%20two%20laning%20of%20National%20Highways.pdf"
+provenance: C
+tests: []
