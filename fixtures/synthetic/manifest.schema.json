@@ -1,0 +1,223 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://roadster.local/schemas/synthetic-manifest-1.0.0.json",
+  "title": "Roadster synthetic package manifest",
+  "description": "Ground truth for one generated synthetic DPR package. Not a C1-C5 contract; owned by the synthetic lane.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "mode",
+    "watermark",
+    "generator",
+    "seed",
+    "split",
+    "variant",
+    "project",
+    "documents",
+    "anchors",
+    "tables",
+    "defects",
+    "counts",
+    "notes"
+  ],
+  "properties": {
+    "schema_version": { "const": "1.0.0" },
+    "mode": { "const": "SYNTHETIC" },
+    "watermark": { "const": "SYNTHETIC" },
+    "generator": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "version", "seed", "split", "revision"],
+      "properties": {
+        "name": { "const": "roadster-synth" },
+        "version": { "type": "string", "minLength": 1 },
+        "seed": { "type": "integer", "minimum": 0 },
+        "split": { "enum": ["train", "test", "holdout"] },
+        "revision": { "type": "string", "minLength": 1 }
+      }
+    },
+    "seed": { "type": "integer", "minimum": 0 },
+    "split": { "enum": ["train", "test", "holdout"] },
+    "variant": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["label", "transform", "note"],
+      "properties": {
+        "label": { "type": "string", "minLength": 1 },
+        "transform": { "type": ["string", "null"] },
+        "note": { "type": "string" }
+      }
+    },
+    "project": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "name", "package", "district", "state", "bid_date",
+                   "chainage_limits_m", "length_m", "report_total_length_km"],
+      "properties": {
+        "code": { "type": "string", "minLength": 1 },
+        "name": { "type": "string", "minLength": 1 },
+        "package": { "type": "string", "minLength": 1 },
+        "district": { "type": "string", "minLength": 1 },
+        "state": { "type": "string", "minLength": 1 },
+        "bid_date": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "chainage_limits_m": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": { "$ref": "#/$defs/decimal" }
+        },
+        "length_m": { "$ref": "#/$defs/decimal" },
+        "report_total_length_km": { "$ref": "#/$defs/decimal" }
+      }
+    },
+    "documents": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "type", "title", "path", "revision", "sha256", "pages"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "type": {
+            "enum": ["REPORT", "SCHEDULE_A", "SCHEDULE_B", "SCHEDULE_C", "SCHEDULE_D",
+                     "TCS_SCHEDULE", "DRAWING", "CURVE_WORKBOOK", "COST_WORKBOOK", "KMZ",
+                     "SLIDES", "OTHER"]
+          },
+          "title": { "type": "string", "minLength": 1 },
+          "path": { "type": "string", "minLength": 1 },
+          "revision": { "type": "string", "minLength": 1 },
+          "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+          "pages": { "type": ["integer", "null"], "minimum": 1 },
+          "sheets": { "type": "integer", "minimum": 1 }
+        }
+      }
+    },
+    "anchors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "doc_id", "revision", "entity_type", "entity_key", "attribute",
+                     "literal", "value_decimal", "unit", "chainage_m", "basis", "empty_state",
+                     "location", "extractor", "confidence"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^anc-[0-9a-f]{16}$" },
+          "doc_id": { "type": "string", "minLength": 1 },
+          "revision": { "type": "string", "minLength": 1 },
+          "entity_type": { "type": "string", "minLength": 1 },
+          "entity_key": { "type": "string", "minLength": 1 },
+          "attribute": { "type": "string", "minLength": 1 },
+          "literal": { "type": "string" },
+          "value_decimal": { "type": ["string", "null"], "pattern": "^-?[0-9]+(\\.[0-9]+)?$" },
+          "unit": { "type": ["string", "null"] },
+          "chainage_m": { "type": ["string", "null"], "pattern": "^-?[0-9]+(\\.[0-9]+)?$" },
+          "basis": { "enum": ["EXISTING", "DESIGN", "UNKNOWN"] },
+          "empty_state": { "enum": ["NIL", "MISSING", "UNREADABLE", "NOT_SUPPLIED", null] },
+          "location": {
+            "oneOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["page", "bbox"],
+                "properties": {
+                  "page": { "type": "integer", "minimum": 1 },
+                  "bbox": {
+                    "type": "array",
+                    "minItems": 4,
+                    "maxItems": 4,
+                    "items": { "type": "number" }
+                  },
+                  "axis": { "const": "bottom-left" }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["sheet", "cell"],
+                "properties": {
+                  "sheet": { "type": "string", "minLength": 1 },
+                  "cell": { "type": "string", "minLength": 1 }
+                }
+              }
+            ]
+          },
+          "extractor": { "const": "roadster-synth" },
+          "confidence": { "type": "number", "minimum": 0, "maximum": 1 }
+        }
+      }
+    },
+    "tables": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["doc_id", "rows", "cols"],
+        "properties": {
+          "doc_id": { "type": "string", "minLength": 1 },
+          "rows": { "type": "integer", "minimum": 0 },
+          "cols": { "type": "integer", "minimum": 0 },
+          "page": { "type": "integer", "minimum": 1 },
+          "sheet": { "type": "string", "minLength": 1 },
+          "bbox": {
+            "type": "array",
+            "minItems": 4,
+            "maxItems": 4,
+            "items": { "type": "number" }
+          }
+        }
+      }
+    },
+    "defects": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "family", "title", "expected_verdict", "expected_severity",
+                     "must_stay_silent", "anchor_ids", "note"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^(D|H)[0-9]{2}-[0-9]{2}$" },
+          "family": { "type": "string", "pattern": "^(D|H)[0-9]{2}$" },
+          "title": { "type": "string", "minLength": 1 },
+          "expected_verdict": {
+            "enum": ["CONFLICT", "NON_COMPLIANT", "LEGITIMATE_DIFFERENCE", "INCONCLUSIVE",
+                     "AUTHORITY_CONFLICT", "VERIFIED", null]
+          },
+          "expected_severity": {
+            "enum": ["CRITICAL", "MAJOR", "MINOR", "ADVISORY", null]
+          },
+          "must_stay_silent": { "type": "boolean" },
+          "anchor_ids": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "string", "pattern": "^anc-[0-9a-f]{16}$" },
+            "uniqueItems": true
+          },
+          "note": { "type": "string" }
+        }
+      }
+    },
+    "counts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["documents", "pages", "sheets", "anchors", "tables", "cells",
+                   "defects", "hard_negatives", "injected_families"],
+      "properties": {
+        "documents": { "type": "integer", "minimum": 1 },
+        "pages": { "type": "integer", "minimum": 0 },
+        "sheets": { "type": "integer", "minimum": 0 },
+        "anchors": { "type": "integer", "minimum": 1 },
+        "tables": { "type": "integer", "minimum": 0 },
+        "cells": { "type": "integer", "minimum": 0 },
+        "defects": { "type": "integer", "minimum": 1 },
+        "hard_negatives": { "type": "integer", "minimum": 1 },
+        "injected_families": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "notes": { "type": "array", "items": { "type": "string" } }
+  },
+  "$defs": {
+    "decimal": { "type": "string", "pattern": "^-?[0-9]+(\\.[0-9]+)?$" }
+  }
+}
