@@ -127,7 +127,7 @@ register_cmd() {
   [[ "$2" != *$'\n'* ]] || fail 'Platform must be one line'
   sync_comms
   local identity stamp
-  identity="$(git config user.name || printf 'unknown')"
+  identity="${ROADSTER_WORKER_ID:-$(git config user.name || printf 'unknown')}"
   stamp="$(ist_stamp)"
   printf '| %s | W | T%s | %s | unclaimed | %s |\n' "$identity" "$1" "$2" "$stamp" \
     >> "$COMMS_WT/orchestration/roster.md"
@@ -137,7 +137,7 @@ register_cmd() {
 claim_cmd() {
   local phase plan base lane tier claim_ref identity worker_tier
   phase="$(current_phase)"
-  identity="$(git config user.name || printf unknown)"
+  identity="${ROADSTER_WORKER_ID:-$(git config user.name || printf unknown)}"
   worker_tier="$(git -C "$COMMS_WT" show comms:orchestration/roster.md \
     | awk -F'|' -v who="$identity" '$2 == " " who " " && $3 ~ /W/ {gsub(/[[:space:]]/, "", $4); print substr($4,2)}' \
     | tail -1)"
