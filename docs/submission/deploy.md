@@ -1,6 +1,6 @@
 # Deploy the synthetic demo to Vercel
 
-Status: **draft.** The Vercel config, API entry and deployed-mode guard are not on this branch yet. This page covers the steps that apply now.
+Status: the config is on `chore/vercel-git`. The owner connects the repo; nothing has been deployed.
 
 ## Repository visibility
 
@@ -44,18 +44,10 @@ If any count is above zero, **stop. Do not push and do not connect Vercel.** Rew
 
 1. Vercel dashboard → **Add New → Project → Import Git Repository** → select `louji2308/Roadster`.
 2. **Root Directory:** repository root (leave default).
-3. **Framework Preset:** Other. Use FastAPI only once the API entry is on the branch and Vercel detects it.
-4. **Build Command:** `pnpm --dir ui install --frozen-lockfile && pnpm --dir ui build`
-5. **Output Directory:** `ui/dist`
-6. **Environment variables** (Production and Preview; planned, see status above):
-
-   | Name | Value | Why |
-   |---|---|---|
-   | `ROADSTER_DEPLOY` | `1` | Turns on deployed mode and its guard |
-   | `ROADSTER_MODE` | `SYNTHETIC` | Mode comes from config, not inference |
-   | `VITE_API_BASE` | *(empty)* | UI calls `/api` on the same origin |
-
-7. Deploy. Do not add a Vercel Storage or database integration; the demo does not use one.
+3. **Framework Preset:** leave on auto-detect (FastAPI, from `requirements.txt`).
+4. **Build and output settings:** leave the dashboard fields empty. `vercel.json` sets the build command (`pnpm --dir ui install --frozen-lockfile && VITE_API_BASE= pnpm --dir ui build`) and the output directory (`ui/dist`).
+5. **Environment variables:** none are required. `api/index.py` sets `ROADSTER_DEPLOY=1` and `ROADSTER_MODE=SYNTHETIC` itself. Optional: `ROADSTER_DATA_DIR`, which must be outside the repo and must not point under `.private/`, `Demo/`, `docs/sample/` or `data/public/`. Startup is refused otherwise.
+6. Deploy. Do not add a Vercel Storage or database integration; the demo does not use one.
 
 No Vercel token or GitHub app setting is needed beyond the normal Git import. Credentials stay with the owner.
 
@@ -71,4 +63,5 @@ No Vercel token or GitHub app setting is needed beyond the normal Git import. Cr
 
 - Open `/api/meta` on the deployment and confirm `"mode": "SYNTHETIC"`.
 - Open `/workbench` directly (not from the home page) to confirm the SPA fallback works.
-- Check the build log for the Python version and the install command Vercel actually ran.
+- Check the build log for the Python version and the install command Vercel actually ran. Confirm that only `requirements.txt` was installed, not the full `pyproject.toml` set.
+- Routing on Vercel's edge was not tested locally. If `/api/meta` returns HTML or `/workbench` returns 404, report it; the fix is in `vercel.json`.
