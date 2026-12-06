@@ -1,6 +1,8 @@
 from hashlib import sha256
+from typing import cast
 
-from contracts.models import DocType, Document
+from contracts.models import DocType, Document, PdfLocation
+from contracts.protocols import DocumentInput
 from reportlab.pdfgen import canvas
 from roadster.extract.claim_adapter import PdfClaimExtractor
 
@@ -23,17 +25,18 @@ def test_pdf_extractor_emits_anchored_contract_claims(tmp_path):
     )
     extractor = PdfClaimExtractor(lambda document: path)
 
-    claims = list(extractor.extract(doc))
+    claims = list(extractor.extract(cast(DocumentInput, doc)))
 
     assert claims[0].literal == "SYNTHETIC"
     assert len(claims) == 4
     assert all(claim.entity_type == "pdf_table_cell" for claim in claims)
     assert all(claim.literal != "OUTSIDE" for claim in claims)
     assert claims[0].anchor.doc_id == doc.id
+    assert isinstance(claims[0].anchor.location, PdfLocation)
     assert claims[0].anchor.location.page == 1
     assert extractor.coverage()[0].checked == 1
     assert [claim.id for claim in claims] == [
-        claim.id for claim in extractor.extract(doc)
+        claim.id for claim in extractor.extract(cast(DocumentInput, doc))
     ]
 
 
@@ -43,7 +46,7 @@ def test_digest_mismatch_abstains_without_reading_pdf(tmp_path):
     doc = Document(id="doc-1", type=DocType.REPORT, revision="1", sha256="0" * 64)
     extractor = PdfClaimExtractor(lambda document: path)
 
-    assert list(extractor.extract(doc)) == []
+    assert list(extractor.extract(cast(DocumentInput, doc))) == []
     assert extractor.coverage()[0].unassessed == 1
 
 
@@ -54,7 +57,7 @@ def test_unexpected_resolver_exception_reports_unreadable_coverage():
         raise RuntimeError("internal details must not be exposed")
 
     extractor = PdfClaimExtractor(resolver)
-    assert list(extractor.extract(doc)) == []
+    assert list(extractor.extract(cast(DocumentInput, doc))) == []
     assert extractor.coverage()[0].unassessed == 1
     assert extractor.error == "UNREADABLE"
 
@@ -82,5 +85,5 @@ def test_changed_document_during_read_abstains(tmp_path, monkeypatch):
     monkeypatch.setattr(claim_adapter, "extract_pdf_isolated", changed_during_read)
     extractor = PdfClaimExtractor(lambda document: path)
 
-    assert list(extractor.extract(doc)) == []
+    assert list(extractor.extract(cast(DocumentInput, doc))) == []
     assert extractor.coverage()[0].unassessed == 1
