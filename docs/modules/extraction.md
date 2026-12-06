@@ -11,7 +11,7 @@ An unreadable PDF produces an explicit error rather than an empty success.
 `PdfReadCache` holds up to 16 content-addressed results in memory and accepts an
 optional independent reader; it does not assert that two reads agree.
 `PdfClaimExtractor` accepts an injected document-to-path resolver, checks the
-document hash before and after reading, and emits anchored raw-word C1 claims.
+document hash before and after reading, and emits anchored table-cell C1 claims.
 These claims make no semantic or compliance determination.
 
 Workbook extraction retains sheet/cell references, formulas, available cached
