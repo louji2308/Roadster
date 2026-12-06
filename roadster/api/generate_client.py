@@ -15,10 +15,10 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-from pathlib import Path
 
 import yaml
 
+# pathlib.Path removed - no longer needed
 from roadster import REPO_ROOT
 
 CONTRACTS = REPO_ROOT / "contracts"
@@ -45,10 +45,9 @@ class Generator:
 
     # -- reference resolution -------------------------------------------
     def resolve(self, ref: str) -> tuple[str, object]:
-        if ref.startswith("#/") and not ref.startswith("#/components/schemas/"):
-            if ref.startswith("#/$defs/"):
-                name = ref.rsplit("/", 1)[-1]
-                return name, self.defs[name]
+        if ref.startswith("#/") and not ref.startswith("#/components/schemas/") and ref.startswith("#/$defs/"):
+            name = ref.rsplit("/", 1)[-1]
+            return name, self.defs[name]
         if ref.startswith("#/components/schemas/"):
             name = ref.rsplit("/", 1)[-1]
             schema = self.openapi["components"]["schemas"][name]
