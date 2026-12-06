@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from roadster.assure.mapping import families_of, overlaps
 from roadster.assure.wilson import wilson_interval
 
 RAISED_VERDICTS = frozenset({"CONFLICT", "NON_COMPLIANT"})
@@ -68,13 +69,30 @@ def _family_rows(manifest: dict[str, Any]) -> dict[str, dict[str, Any]]:
     return rows
 
 
-def _raised_by_family(findings: list[dict[str, Any]]) -> dict[str, int]:
-    counts: dict[str, int] = {}
+def _defects_by_family(manifest: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
+    index = {anchor["id"]: anchor for anchor in manifest.get("anchors", [])}
+    grouped: dict[str, list[dict[str, Any]]] = {}
+    for defect in manifest["defects"]:
+        anchors = [index[a] for a in defect["anchor_ids"] if a in index]
+        grouped.setdefault(defect["family"], []).append(
+            {"id": defect["id"], "title": defect["title"], "anchors": anchors}
+        )
+    return grouped
+
+
+def _match(defects: list[dict[str, Any]], findings: list[dict[str, Any]]) -> tuple[set[str], int]:
+    """Return (defect ids detected, raised findings anchored to a defect of the family)."""
+    detected: set[str] = set()
+    anchored = 0
     for finding in findings:
-        if finding.get("verdict") in RAISED_VERDICTS:
-            family = str(finding.get("family"))
-            counts[family] = counts.get(family, 0) + 1
-    return counts
+        hits = [d for d in defects if overlaps(finding, d["anchors"])]
+        if not hits:
+            continue
+        anchored += 1
+        open_hits = [d["id"] for d in hits if d["id"] not in detected]
+        if open_hits:
+            detected.add(open_hits[0])
+    return detected, anchored
 
 
 def build_scoreboard(
@@ -112,25 +130,42 @@ def build_scoreboard(
         ]
         return base
 
-    raised = _raised_by_family(findings)
-    total_raised = sum(raised.values())
+    raised_all = [f for f in findings if f.get("verdict") in RAISED_VERDICTS]
+    total_raised = len(raised_all)
+    by_defect: dict[str, list[dict[str, Any]]] = {}
+    by_hard_negative: dict[str, list[dict[str, Any]]] = {}
+    unmapped: dict[str, int] = {}
+    for finding in findings:
+        defect_family, hn_family = families_of(finding)
+        if defect_family is None and hn_family is None:
+            key = str(finding.get("rule_id", finding.get("family")))
+            unmapped[key] = unmapped.get(key, 0) + 1
+    for finding in raised_all:
+        defect_family, hn_family = families_of(finding)
+        if defect_family is not None:
+            by_defect.setdefault(defect_family, []).append(finding)
+        if hn_family is not None:
+            by_hard_negative.setdefault(hn_family, []).append(finding)
+
+    defects_index = _defects_by_family(manifest)
     detected_total = 0
-    tp_total = 0
     expected_total = 0
     hn_total = 0
     hn_violations = 0
+    anchored_total = 0
     out_rows: list[dict[str, Any]] = []
 
     for family, row in rows.items():
-        k = raised.get(family, 0)
         n = row["expected"]
         if row["kind"] == "hard_negative":
+            _, k = _match(defects_index.get(family, []), by_hard_negative.get(family, []))
             hn_total += n
             hn_violations += k
             out_rows.append(
                 {
                     **row,
                     "raised": k,
+                    "unanchored": len(by_hard_negative.get(family, [])) - k,
                     "silent": k == 0,
                     "detected": None,
                     "recall": None,
@@ -138,30 +173,40 @@ def build_scoreboard(
                 }
             )
             continue
-        detected = min(n, k)
+        raw = by_defect.get(family, [])
+        detected_ids, k = _match(defects_index.get(family, []), raw)
+        detected = len(detected_ids)
         expected_total += n
         detected_total += detected
-        tp_total += detected
+        anchored_total += k
         out_rows.append(
             {
                 **row,
                 "raised": k,
+                "unanchored": len(raw) - k,
                 "detected": detected,
                 "recall": _rate(detected, n),
                 "precision": _rate(detected, k),
             }
         )
-        if detected < n:
-            for defect_id in row["expected_ids"][detected:]:
-                title = next(d["title"] for d in manifest["defects"] if d["id"] == defect_id)
-                reason = "no raised finding in family" if k == 0 else "fewer findings than defects"
-                base["misses"].append(
-                    {"id": defect_id, "family": family, "title": title, "reason": reason}
-                )
+        for defect in defects_index.get(family, []):
+            if defect["id"] in detected_ids:
+                continue
+            if not raw:
+                reason = "no raised finding in family"
+            elif k == 0:
+                reason = "raised finding not anchored to a defect of this family"
+            else:
+                reason = "no anchored finding for this defect"
+            base["misses"].append(
+                {"id": defect["id"], "family": family, "title": defect["title"], "reason": reason}
+            )
 
-    unmatched = total_raised - sum(raised.get(f, 0) for f in rows)
+    tp_total = detected_total
     false_positives = total_raised - tp_total
     false_negatives = expected_total - detected_total
+    unmatched = total_raised - anchored_total - hn_violations
+    base["unmapped_rules"] = dict(sorted(unmapped.items()))
     base["families"] = out_rows
     base["accuracy"] = {
         "sample_size": expected_total + hn_total,
