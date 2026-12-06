@@ -65,6 +65,9 @@ e2e-extract:
 docker-config:
 	docker compose -f docker/compose.yaml config >/dev/null && echo "compose ok"
 
+archive:
+	$(UV) run python tools/build_archive.py
+
 clean:
 	rm -rf .pytest_cache .mypy_cache .ruff_cache dist build *.egg-info
 
