@@ -1,8 +1,0 @@
-# L1C — synthetic package (renderers + read-back verification).
-# Source of dependency truth is pyproject.toml [project]; this file mirrors the pip fallback.
-# reportlab: PDF schedules/report/drawing · openpyxl: BOQ and curve workbooks
-# python-pptx: DPR deck · pdfplumber: anchor read-back acceptance test
-reportlab>=4.2,<5
-openpyxl>=3.1,<4
-python-pptx>=1.0,<2
-pdfplumber>=0.11,<1
