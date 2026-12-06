@@ -25,16 +25,18 @@ def test_detail_route_reports_not_run_without_artifact(tmp_path, monkeypatch) ->
     body = response.json()
     assert body["status"] == "not run"
     assert body["accuracy"] is None
+    assert body["accuracy_state"] == "UNSCORED"
     assert response.headers["X-Roadster-Mode"] == "SYNTHETIC"
 
 
-def test_detail_route_serves_written_artifact(tmp_path, monkeypatch) -> None:
+def test_detail_route_flags_unverifiable_artifact_as_invalid(tmp_path, monkeypatch) -> None:
     (tmp_path / "scoreboard.json").write_text(
         '{"mode": "SYNTHETIC", "status": "scored", "run_id": "run-x"}', encoding="utf-8"
     )
     monkeypatch.setattr(assurance, "DEFAULT_OUT", tmp_path)
     body = _client().get("/api/assurance/detail").json()
-    assert body == {"mode": "SYNTHETIC", "status": "scored", "run_id": "run-x"}
+    assert body["accuracy_state"] == "INVALID_ARTIFACT"
+    assert body["run_id"] is None and body["accuracy"] is None
 
 
 def test_contract_view_validates_for_not_run(tmp_path) -> None:
