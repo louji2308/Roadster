@@ -7,19 +7,16 @@ geospatial computation beyond a fixed linear mapping of chainage.
 
 from __future__ import annotations
 
-import io
-import zipfile
 from decimal import Decimal
 from xml.sax.saxutils import escape
 
 from roadster.synth import defects as D
 from roadster.synth.anchors import Anchor, AnchorSpec, make_sheet_anchor
 from roadster.synth.model import ProjectTruth
-from roadster.synth.ooxml import normalise
+from roadster.synth.ooxml import write_zip
 from roadster.synth.variant import CANONICAL, Variant
 
 REVISION = "R3"
-FIXED_DATE = (1980, 1, 1, 0, 0, 0)
 SHEET = "placemarks"
 
 #: BR-02's marker is deliberately 50 m past its scheduled chainage (D19).
@@ -91,10 +88,4 @@ def build_kmz(truth: ProjectTruth, variant: Variant = CANONICAL) -> tuple[bytes,
         "</kml>\n"
     )
 
-    buffer = io.BytesIO()
-    with zipfile.ZipFile(buffer, "w", compression=zipfile.ZIP_DEFLATED) as archive:
-        info = zipfile.ZipInfo("doc.kml", date_time=FIXED_DATE)
-        info.compress_type = zipfile.ZIP_DEFLATED
-        info.external_attr = 0o600 << 16
-        archive.writestr(info, kml.encode("utf-8"))
-    return normalise(buffer.getvalue()), anchors
+    return write_zip([("doc.kml", kml.encode("utf-8"))]), anchors

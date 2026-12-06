@@ -37,7 +37,7 @@
       "title": "Schedule A - Existing site facts",
       "path": "schedules/schedule_a.pdf",
       "revision": "R3",
-      "sha256": "6340f23741c0486f04ebbd64d8696a1f97b9f22a1e7459f52690cc06ab36e8b9",
+      "sha256": "4f87d6aa3b204cdb9343a1a9ff62c4ced66d8fa449a2d7b9829cc38ba86ad60d",
       "pages": 1
     },
     {
@@ -46,7 +46,7 @@
       "title": "Schedule B - Proposed works",
       "path": "schedules/schedule_b.pdf",
       "revision": "R3",
-      "sha256": "8030285a4493194648dd30e945cb0050d3205e71d96b2deaea8e689a24ccb9bc",
+      "sha256": "4525bf6746f4bbf8a13c2d5fea0ca177b93f7377e82eff00632e501eef833f51",
       "pages": 2
     },
     {
@@ -55,7 +55,7 @@
       "title": "Schedule C - Facilities",
       "path": "schedules/schedule_c.pdf",
       "revision": "R3",
-      "sha256": "b8f5aa2c44bc37e1ed114503c95820e5ea54e367fff6696d08b285af22a5bf94",
+      "sha256": "ca8738bf0d216544032e1a08041c57f7144fca8d3c1db91adb77a89257020be5",
       "pages": 1
     },
     {
@@ -64,7 +64,7 @@
       "title": "Schedule D - Standards and deviations",
       "path": "schedules/schedule_d.pdf",
       "revision": "R3",
-      "sha256": "c97f038868394fdb131b4f1fce9d6ba091292647d71b459842c57c1d5cbe1614",
+      "sha256": "b04211264d3a4c415f0668dfc70f9a86712e22646c9c3b5633a8d1b765f3fb9e",
       "pages": 1
     },
     {
@@ -73,7 +73,7 @@
       "title": "Traffic control section schedule",
       "path": "schedules/tcs_schedule.pdf",
       "revision": "R3",
-      "sha256": "b8eb5ffe3be2e026a3147c1ce0b6b8b7c8361a539e8a5bce78573d3c6c6a7864",
+      "sha256": "ae0c4676c87276ffb3ff3aafa7f1f4398dcfca094c8dc5f71d76c65840b7ae1b",
       "pages": 1
     },
     {
@@ -82,7 +82,7 @@
       "title": "DPR Volume I - Report",
       "path": "report/dpr_report.pdf",
       "revision": "R3",
-      "sha256": "8c6e031a0d2868cf84eccd2bd768deb2b4f06795a3803b4403ccadf3b44b0742",
+      "sha256": "a8773461ea343409a64c40cb55a091d0963820223b4020153a7b4fe25788de62",
       "pages": 8
     },
     {
@@ -91,7 +91,7 @@
       "title": "Drawing-lite general arrangement",
       "path": "drawings/br04_general_arrangement.pdf",
       "revision": "R3",
-      "sha256": "2f1e0a7634b50b84ce7b2e3f32514cafc7ff919468c071459a63d50fd0fe1a84",
+      "sha256": "32633bdb5468f94aa0debe67345cf95ceeda299cb9438cb09b5fd6d48cf8de76",
       "pages": 1
     },
     {
@@ -100,7 +100,7 @@
       "title": "Cost workbook",
       "path": "workbooks/cost_workbook.xlsx",
       "revision": "R3",
-      "sha256": "cb9ed991943d648abe710162e37079a3cc1ce597212399456cfc400deeabdd25",
+      "sha256": "302b74dcdaa3d98ac2a59d71363468f9d3eac1de23b4df8f34d9fa3243f4d936",
       "pages": null,
       "sheets": 2
     },
@@ -110,7 +110,7 @@
       "title": "Curve workbook",
       "path": "workbooks/curve_workbook.xlsx",
       "revision": "R3",
-      "sha256": "badf3d0c02adb13cf64463855768d61d7d6c529798a94ca1abb08647940eb919",
+      "sha256": "35a2aba36962551c83b0a71aeeda7c9baeb2e57a48d40cede6537bfd300a2069",
       "pages": null,
       "sheets": 2
     },
@@ -120,7 +120,7 @@
       "title": "KMZ alignment markers",
       "path": "kmz/alignment_markers.kmz",
       "revision": "R3",
-      "sha256": "41a868f4d7999ff3a861f30d8a0b7a25de63725cf49306e8a907792f4e415947",
+      "sha256": "5698b40fde6ce26eee3d6a44dd303a85dabbffdb4442f6e73944330aae8af5c8",
       "pages": null
     },
     {
@@ -129,7 +129,7 @@
       "title": "DPR presentation deck",
       "path": "slides/dpr_deck.pptx",
       "revision": "R3",
-      "sha256": "e08f8597fc25e2fecad1cd859c00f3e8d02c6f39a1a15e69eb076d1f16f383c9",
+      "sha256": "0867c0761c12214235985c42cfe9eea6df9596de3874ac1dfde853b90773192f",
       "pages": null,
       "sheets": 6
     }

@@ -143,7 +143,9 @@ def build_package(
         "notes": list(truth.notes),
     }
     M.validate(manifest)
-    (root / MANIFEST_NAME).write_text(M.dumps(manifest), encoding="utf-8")
+    # Write bytes, not text: text mode would translate "\n" to os.linesep and make the
+    # manifest differ between Windows and Linux for the same seed.
+    (root / MANIFEST_NAME).write_bytes(M.dumps(manifest).encode("utf-8"))
     return PackageResult(root=root, manifest=manifest)
 
 
