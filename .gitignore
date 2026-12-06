@@ -33,3 +33,8 @@ docs/sample/
 
 # Visual review captures (synthetic, local only)
 artifacts/ui-review/
+
+.vercel/
+
+.vercel
+.env*
