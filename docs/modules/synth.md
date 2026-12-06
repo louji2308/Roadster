@@ -21,7 +21,7 @@ file and checks each anchor; it is the "anchors read back" acceptance test.
 7 PDFs (Schedules A–D, TCS schedule, DPR report, drawing-lite general arrangement),
 2 XLSX (cost workbook, curve workbook), 1 KMZ, 1 PPTX. Measured: 11 documents, 15 pages,
 10 sheets, 329 anchors, 18 table segments, 23 injected defects + 7 hard negatives
-(19 of 20 defect families), ~312 KB, build ≈ 2 s on laptop CPU.
+(19 of 20 defect families), 279 KiB, build < 1 s on laptop CPU.
 
 ## Manifest
 
