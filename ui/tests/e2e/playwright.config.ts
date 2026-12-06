@@ -8,7 +8,7 @@ process.env.ROADSTER_E2E_DATA_DIR = dataDir;
 
 export default defineConfig({
   testDir: '.',
-  testMatch: 'smoke.spec.ts',
+  testMatch: ['smoke.spec.ts', 'workbench-core.spec.ts'],
   workers: 1,
   use: { baseURL: 'http://127.0.0.1:5173', headless: true },
   webServer: [

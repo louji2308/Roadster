@@ -4,6 +4,7 @@ import type { Review } from '../../api/types';
 import { Button } from '../kit';
 
 type ReasonCode = NonNullable<Review['reason_code']>;
+type Verdict = 'CONFIRMED' | 'NOT_USEFUL';
 
 const REASONS: { code: ReasonCode; label: string }[] = [
   { code: 'WRONG_VALUE_READ', label: 'Wrong value read' },
@@ -15,28 +16,50 @@ const REASONS: { code: ReasonCode; label: string }[] = [
   { code: 'OTHER', label: 'Other' },
 ];
 
+const STATUS_LABEL: Record<string, string> = {
+  OPEN: 'Open',
+  CONFIRMED: 'Confirmed',
+  NOT_USEFUL: 'Not useful',
+  RESOLVED: 'Resolved',
+  FOLLOW_UP: 'Follow up',
+};
+
 export interface ReviewActionsProps {
   findingId: string;
+  initialStatus?: string | null;
   disabled?: boolean;
   disabledReason?: string;
 }
 
-export function ReviewActions({ findingId, disabled = false, disabledReason }: ReviewActionsProps) {
+export function ReviewActions({ findingId, initialStatus, disabled = false, disabledReason }: ReviewActionsProps) {
   const [officer, setOfficer] = useState('');
   const [reason, setReason] = useState<ReasonCode | ''>('');
   const [remarks, setRemarks] = useState('');
+  const [staged, setStaged] = useState<Verdict | null>(null);
+  const [status, setStatus] = useState<string>(initialStatus ?? 'OPEN');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  async function submit(status: 'CONFIRMED' | 'NOT_USEFUL') {
+  function stage(verdict: Verdict) {
     setError(null);
     setMessage(null);
-    if (!officer.trim()) {
-      setError('Enter the officer name before recording a review.');
+    setStaged(verdict);
+    if (verdict === 'NOT_USEFUL' && !reason) {
+      setError('Choose a reason before marking the finding not useful.');
       return;
     }
-    if (status === 'NOT_USEFUL' && !reason) {
+    setMessage(`Verdict staged: ${STATUS_LABEL[verdict]}. Save review to record it.`);
+  }
+
+  async function save() {
+    setError(null);
+    setMessage(null);
+    if (!staged) {
+      setError('Choose Confirm finding or Not useful first.');
+      return;
+    }
+    if (staged === 'NOT_USEFUL' && !reason) {
       setError('Choose a reason before marking the finding not useful.');
       return;
     }
@@ -45,12 +68,14 @@ export function ReviewActions({ findingId, disabled = false, disabledReason }: R
       await reviewFinding({
         finding_id: findingId,
         officer: officer.trim(),
-        status,
-        reason_code: status === 'NOT_USEFUL' && reason ? reason : null,
+        status: staged,
+        reason_code: staged === 'NOT_USEFUL' && reason ? reason : null,
         remarks: remarks.trim() || null,
         ts: new Date().toISOString(),
       });
-      setMessage(status === 'CONFIRMED' ? 'Recorded: confirmed by officer.' : 'Recorded: marked not useful.');
+      setStatus(staged);
+      setStaged(null);
+      setMessage(`Recorded: ${STATUS_LABEL[staged]}.`);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Review could not be saved.');
     } finally {
@@ -59,9 +84,10 @@ export function ReviewActions({ findingId, disabled = false, disabledReason }: R
   }
 
   return (
-    <section className="review-actions" aria-labelledby="review-actions-title">
-      <h3 id="review-actions-title" className="state-panel__title">Officer review</h3>
+    <div className="review-actions">
+      <h3 className="state-panel__title">Officer review</h3>
       {disabled && <p className="muted small">{disabledReason ?? 'Review is unavailable for this item.'}</p>}
+      {!disabled && <p>Review status: {STATUS_LABEL[status] ?? status}</p>}
       <div className="filter-group">
         <label htmlFor="review-officer">Officer</label>
         <input
@@ -97,13 +123,14 @@ export function ReviewActions({ findingId, disabled = false, disabledReason }: R
         />
       </div>
       <div className="workbench-actions">
-        <Button disabled={disabled || busy} onClick={() => submit('CONFIRMED')}>Confirm finding</Button>
-        <Button variant="ghost" disabled={disabled || busy} onClick={() => submit('NOT_USEFUL')}>
+        <Button disabled={disabled || busy} onClick={() => stage('CONFIRMED')}>Confirm finding</Button>
+        <Button variant="ghost" disabled={disabled || busy} onClick={() => stage('NOT_USEFUL')}>
           Not useful
         </Button>
+        <Button variant="filled" disabled={disabled || busy} onClick={save}>Save review</Button>
       </div>
       {message && <p role="status">{message}</p>}
       {error && <p role="alert">{error}</p>}
-    </section>
+    </div>
   );
 }
