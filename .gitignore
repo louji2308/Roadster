@@ -26,3 +26,4 @@ dist/
 *.log
 artifacts/e2e/
 artifacts/assure/
+artifacts/demo/
