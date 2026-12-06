@@ -48,8 +48,7 @@ verify-lane: verify-fast
 	@if [ -z "$(LANE)" ]; then echo "usage: make verify-lane LANE=L1A"; exit 2; fi
 	$(UV) run python tools/scope_check.py --lane $(LANE) --base $(BASE)
 
-verify-phase:
-	$(MAKE) verify-fast
+verify-phase: verify-fast
 	@echo "phase gate: add phase-specific acceptance commands from the plan"
 
 demo:
