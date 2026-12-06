@@ -171,6 +171,31 @@ def _compare_package(reference: Path, candidate: Path) -> list[str]:
     return problems
 
 
+def _assure(args: argparse.Namespace) -> int:
+    """Write the scoreboard and coverage JSON; refuses sample and Demo paths."""
+    from roadster.assure import ForbiddenPathError, run_assurance
+
+    kwargs = {
+        key: value
+        for key, value in (
+            ("findings", args.findings),
+            ("manifest", args.manifest),
+            ("extraction", args.extraction),
+            ("out", args.out),
+        )
+        if value is not None
+    }
+    try:
+        result = run_assurance(**kwargs)
+    except ForbiddenPathError as error:
+        print(f"assure: {error}", file=sys.stderr)
+        return 2
+    board = result.scoreboard
+    print(f"assure scoreboard {board['status']} · run {board['run_id'] or 'none'}")
+    print(f"assure coverage {result.coverage['status']} -> {result.out}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog=PROG, description="Roadster officer-review tooling")
     parser.add_argument("--version", action="version", version=f"{PROG} {__version__}")
@@ -185,6 +210,12 @@ def build_parser() -> argparse.ArgumentParser:
     demo.add_argument("--port", type=int, default=8000)
 
     from roadster.synth.variant import TRANSFORMS
+
+    assure = sub.add_parser("assure", help="write the scoreboard and coverage JSON")
+    assure.add_argument("--findings", default=None, help="findings JSON list from a recorded run")
+    assure.add_argument("--manifest", default=None, help="synthetic manifest to score against")
+    assure.add_argument("--extraction", default=None, help="extraction records JSON")
+    assure.add_argument("--out", default=None, help="output directory")
 
     synth = sub.add_parser("synth", help="render the deterministic synthetic package")
     synth.add_argument("--seed", type=int, default=0)
@@ -211,6 +242,8 @@ def main(argv: list[str] | None = None) -> int:
         return _demo(args.host, args.port)
     if args.command == "synth":
         return _synth(args)
+    if args.command == "assure":
+        return _assure(args)
     build_parser().print_help()
     return 0
 
