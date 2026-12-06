@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import type { DataMode } from '../../../design/tokens';
 import { Watermark } from '../../../components/kit';
 import type { TemplateSpec, TextOverrides } from './types';
+import '@fontsource/lilita-one/400.css';
 import './template.css';
 
 export interface TemplateScreenProps {
