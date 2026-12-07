@@ -53,7 +53,7 @@ function useExportData(reloadKey: number): LoadState {
           if (active) setState({ status: 'ready', data: { project: null, findings: [], total: 0, mode: meta.mode } });
           return;
         }
-        const response = await listFindings(project.id, { status: 'CONFIRMED' });
+        const response = await listFindings(project.id);
         if (active) {
           setState({
             status: 'ready',
@@ -109,12 +109,12 @@ function slotsFor(screen: ExportScreen, data: ExportData): Slots {
   if (screen === 'reports') {
     return {
       ...shared,
-      includedLine: `${count} confirmed ${count === 1 ? 'observation' : 'observations'} after`,
+      includedLine: `${count} ${count === 1 ? 'observation' : 'observations'} from this workspace's run`,
       obsTitle: first ? `01   ${humanise(first.family)}` : undefined,
       obsBody: first ? (
         <span className="exports-body" style={{ width: 546, lineHeight: '23px' }}>{first.observation_text}</span>
       ) : (
-        'No confirmed observations available.'
+        'This run raised no observations.'
       ),
       revisionNote: 'Not provided by the server.',
     };
@@ -123,12 +123,12 @@ function slotsFor(screen: ExportScreen, data: ExportData): Slots {
   if (screen === 'letter') {
     return {
       ...shared,
-      fileLine: code ? `${code} · draft letter (.docx)` : undefined,
+      fileLine: code ? `${code} · draft review letter (.pdf)` : undefined,
       obsTitle: first ? `Observation 01 · ${humanise(first.family)}` : undefined,
       obsBody: first ? (
         <span className="exports-body" style={{ width: 860, lineHeight: '29px' }}>{first.observation_text}</span>
       ) : (
-        'No confirmed observations available.'
+        'This run raised no observations.'
       ),
       evidenceA: anchors[0] ? `A   ${anchorLabel(anchors[0])}` : undefined,
       evidenceB: anchors[1] ? `B   ${anchorLabel(anchors[1])}` : undefined,
@@ -137,7 +137,7 @@ function slotsFor(screen: ExportScreen, data: ExportData): Slots {
 
   return {
     ...shared,
-    fileLine: code ? `${code} · confirmed observations (.xlsx)` : undefined,
+    fileLine: code ? `${code} · observations and coverage (.xlsx)` : undefined,
   };
 }
 
@@ -196,7 +196,7 @@ function WorkbookRows({ findings }: { findings: Finding[] }) {
           finding.id,
           humanise(finding.family),
           severityLabel(finding.severity),
-          'Confirmed',
+          humanise(finding.verdict),
           evidenceSummary(finding),
         ];
         return cells.map((cell, column) => (
@@ -285,7 +285,7 @@ function ExportsScreen({ screen }: { screen: ExportScreen }) {
       <Canvas layout={layout} slots={slots} mode={data.mode}>
         {screen === 'reports' && (
           <>
-            <ExportLink href={letterHref} left={1056} top={492} width={240} height={48} label="Download letter (.docx)" />
+            <ExportLink href={letterHref} left={1056} top={492} width={240} height={48} label="Download letter (.pdf)" />
             <ExportLink href={workbookHref} left={1056} top={558} width={250} height={48} label="Download workbook (.xlsx)" />
           </>
         )}

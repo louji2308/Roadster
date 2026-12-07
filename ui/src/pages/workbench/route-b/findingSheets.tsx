@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { evidenceCropUrl } from '../../../api/client';
+import { EvidenceCrop } from '../../../components/evidence/EvidenceCrop';
 import type { Claim } from '../../../api/types';
 import { VERDICT_LABEL } from '../../../design/tokens';
 import type { FindingScreenData } from '../findingData';
@@ -257,11 +257,9 @@ export function evidenceSheet(d: FindingScreenData): FindingSheetResult {
   for (const key of hidden) copy[key] = null;
   const cropId = f.values[0]?.claim_id;
   const overlay = cropId ? (
-    <img
-      className="rb-crop"
-      src={evidenceCropUrl(cropId)}
-      alt="Source page crop with the extracted value highlighted"
-      style={{ position: 'absolute', left: 96, top: 380, width: 540, height: 430, objectFit: 'contain', background: '#ffffff', border: '1px solid #202722', borderRadius: 10 }}
+    <EvidenceCrop
+      claimId={cropId}
+      style={{ position: 'absolute', left: 96, top: 380, width: 540, height: 430 }}
     />
   ) : null;
   return {

@@ -46,14 +46,14 @@ test('reports page shows the template copy, the review notice and the server obs
   await page.goto('/exports');
   await expect(page.getByText('Prepare the review package')).toBeVisible();
   await expect(page.getByText('MACHINE-GENERATED — FOR OFFICER REVIEW').first()).toBeVisible();
-  await expect(page.getByText('1 confirmed observation after')).toBeVisible();
+  await expect(page.getByText("1 observation from this workspace's run")).toBeVisible();
   await expect(page.getByText('Schedule B lists three spans; the design report lists four.')).toBeVisible();
 });
 
 test('export links use the contract endpoint for the letter and the workbook', async ({ page }) => {
   await mockApi(page);
   await page.goto('/exports');
-  await expect(page.getByLabel('Download letter (.docx)')).toHaveAttribute('href', /\/api\/projects\/route-e-project\/export\?kind=letter$/);
+  await expect(page.getByLabel('Download letter (.pdf)')).toHaveAttribute('href', /\/api\/projects\/route-e-project\/export\?kind=letter$/);
   await expect(page.getByLabel('Download workbook (.xlsx)')).toHaveAttribute('href', /\/api\/projects\/route-e-project\/export\?kind=workbook$/);
 });
 

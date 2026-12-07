@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { createProject, importProject, runProject } from '../../api/client';
-import type { JobResponse, Project } from '../../api/types';
+import { createProject, importProject, runProject, uploadPackage } from '../../api/client';
+import type { JobResponse, PackageManifest, Project } from '../../api/types';
 import { rememberWorkspace } from '../../api/workspace';
 import { StatePanel } from '../../components/kit';
 import { TemplateDataContext, type TemplateData } from '../../design/templateData';
@@ -13,6 +13,7 @@ import {
   EMPTY_DRAFT,
   buildProject,
   importBody,
+  needsImport,
   parseChainage,
   waitForJob,
   type IntakeDraft,
@@ -35,6 +36,9 @@ export function IntakePage() {
 
   const [draft, setDraft] = useState<IntakeDraft>(EMPTY_DRAFT);
   const [project, setProject] = useState<Project | null>(null);
+  const [zipFile, setZipFile] = useState<File | null>(null);
+  const [manifest, setManifest] = useState<PackageManifest | null>(null);
+  const [uploadFraction, setUploadFraction] = useState<number | null>(null);
   const [job, setJob] = useState<JobResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -58,6 +62,12 @@ export function IntakePage() {
   // Template sample copy on these screens shows this workspace's code, or an em dash before one exists.
   const templateData: TemplateData = { projectCode: project?.code ?? null, firstFindingId: null };
 
+  function chooseZip(file: File | null) {
+    setZipFile(file);
+    setManifest(null);
+    setError(null);
+  }
+
   async function createWorkspace() {
     if (meta.status !== 'ready' || !chainage.ok || draft.code.trim() === '') return;
     setBusy(true);
@@ -75,6 +85,40 @@ export function IntakePage() {
     }
   }
 
+  /** A zip is uploaded now, so the server lists and checks it before the reading starts. */
+  async function addPackage() {
+    if (!project) {
+      setError('Create the workspace before adding a package.');
+      return;
+    }
+    if (draft.source !== 'zip' || manifest !== null) {
+      goTo('review');
+      return;
+    }
+    if (!zipFile) {
+      setError('Choose a zip file first.');
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    setUploadFraction(0);
+    try {
+      const stored = await uploadPackage(project.id, zipFile, (fraction) => {
+        if (alive.current) setUploadFraction(fraction);
+      });
+      if (!alive.current) return;
+      setManifest(stored);
+      goTo('review');
+    } catch (caught) {
+      if (alive.current) setError(messageOf(caught));
+    } finally {
+      if (alive.current) {
+        setBusy(false);
+        setUploadFraction(null);
+      }
+    }
+  }
+
   async function startReading() {
     if (!project) {
       setError('Create the workspace before starting a reading.');
@@ -83,14 +127,19 @@ export function IntakePage() {
     setBusy(true);
     setError(null);
     try {
-      const imported = await importProject(project.id, importBody(draft));
-      if (!alive.current) return;
-      setJob(null);
-      goTo('processing');
-      const importJob = await waitForJob(imported.job_id, setJob, () => alive.current);
-      if (!importJob || importJob.status === 'FAILED') {
-        if (importJob) goTo('paused');
-        return;
+      if (needsImport(draft)) {
+        const imported = await importProject(project.id, importBody(draft));
+        if (!alive.current) return;
+        setJob(null);
+        goTo('processing');
+        const importJob = await waitForJob(imported.job_id, setJob, () => alive.current);
+        if (!importJob || importJob.status === 'FAILED') {
+          if (importJob) goTo('paused');
+          return;
+        }
+      } else {
+        setJob(null);
+        goTo('processing');
       }
       const run = await runProject(project.id);
       const runJob = await waitForJob(run.job_id, setJob, () => alive.current);
@@ -102,6 +151,7 @@ export function IntakePage() {
     }
   }
 
+  const zipName = zipFile?.name ?? null;
   const needsWorkspace = (step === 'package' || step === 'review') && project === null;
 
   return (
@@ -142,7 +192,11 @@ export function IntakePage() {
             onDraft={patch}
             busy={busy}
             error={error}
-            onContinue={() => goTo('review')}
+            zipName={zipName}
+            manifest={manifest}
+            uploadFraction={uploadFraction}
+            onChooseZip={chooseZip}
+            onContinue={addPackage}
             onBack={() => goTo('identify')}
           />
         ) : step === 'review' ? (
@@ -153,6 +207,8 @@ export function IntakePage() {
             onDraft={patch}
             busy={busy}
             error={error}
+            zipName={zipName}
+            manifest={manifest}
             onStart={startReading}
             onBack={() => goTo('package')}
           />

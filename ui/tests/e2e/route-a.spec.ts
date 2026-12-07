@@ -40,7 +40,8 @@ test('landing shows an API error panel when meta cannot be read', async ({ page 
   await expect(page.getByRole('main').getByText('MODE UNAVAILABLE').first()).toBeVisible();
 });
 
-test('intake walks identify, package and review; a new workspace is reported as not read', async ({ page }) => {
+test('intake walks identify, package and review; the synthetic seed is read by the real pipeline', async ({ page }) => {
+  test.setTimeout(180000);
   const failures = trackApi(page);
   await page.goto('/intake');
   await expect(page.getByRole('region', { name: 'New workspace · Identify' })).toBeVisible();
@@ -58,9 +59,8 @@ test('intake walks identify, package and review; a new workspace is reported as 
   await page.getByLabel('I understand observations are for officer review.').check();
   await start.click();
 
-  await expect(page.getByRole('region', { name: 'Run paused' })).toBeVisible();
-  await expect(page.getByText(/does not read packages into a new workspace yet/)).toBeVisible();
-  await expect(page.getByRole('link', { name: /View completed run/ })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: /View completed run/ })).toBeVisible({ timeout: 150000 });
+  await expect(page.getByRole('region', { name: 'Run paused' })).toHaveCount(0);
   expect(failures).toEqual([]);
 });
 

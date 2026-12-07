@@ -9,6 +9,7 @@ strings) and carries the data mode, so the UI can watermark synthetic results.
 from __future__ import annotations
 
 import os
+import re
 from pathlib import Path
 from typing import Annotated, Any, Literal
 
@@ -44,17 +45,27 @@ from roadster.api import mock
 from roadster.api.deploy import check_deployed_config, is_deployed
 from roadster.api.gate import DEMO_PROJECT_ID, blocked
 from roadster.api.jobs import JobRegistry
-from roadster.api.png import evidence_png
 from roadster.api.responses import error_response, json_response
 from roadster.api.routes import assurance as assurance_routes
-from roadster.api.routes import export as export_routes
 from roadster.api.store import PROJECT_ID_PATTERN, Store
 from roadster.assure.paths import ForbiddenPathError, guard_path
 from roadster.assure.scoreboard import contract_view
 from roadster.assure.state import SCORED
+from roadster.export import build_context, build_letter_pdf, build_workbook_xlsx
+from roadster.pipeline.cache import read_json
+from roadster.workspace.crops import (
+    CROPS_DIR,
+    CropError,
+    SourceDocument,
+    load_documents,
+    page_crop,
+    sha256_file,
+)
 from roadster.workspace.errors import WorkspaceError
 from roadster.workspace.limits import MB, PackageLimits, limits_from_env
 from roadster.workspace.packages import (
+    PACKAGE_DIR,
+    RUN_DIR,
     clear_run,
     read_package_manifest,
     store_folder,
@@ -63,7 +74,6 @@ from roadster.workspace.packages import (
 from roadster.workspace.run import run_workspace
 
 MODE_ENV = "ROADSTER_MODE"
-REVIEW_NOTICE = "MACHINE-GENERATED \u2014 FOR OFFICER REVIEW"
 INCOMING_FILE = ".incoming.zip"
 DEPLOY_MESSAGE = (
     "deployed mode is read-only: uploads, imports and runs are refused; "
@@ -72,6 +82,9 @@ DEPLOY_MESSAGE = (
 DEMO_UPLOAD_MESSAGE = (
     "the demo workspace keeps its recorded run; create a new workspace to upload a package"
 )
+DEMO_PACKAGE = REPO_ROOT / "fixtures" / "synthetic" / "seed-0"
+DEMO_CROPS_DIR = "demo-crops"
+XLSX_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 UPLOAD_CHUNK = MB
 
 
@@ -102,6 +115,46 @@ def _receive(upload: UploadFile, target: Path, max_bytes: int) -> None:
         raise WorkspaceError("NOT_A_ZIP", "the upload is empty")
 
 
+def demo_not_built(stage: str) -> ApiError:
+    return ApiError(
+        code=f"DEMO_{stage.upper()}_NOT_BUILT",
+        message=(
+            "the demo workspace shows its recorded run and is not re-run by the API; "
+            "create a workspace and add a package to run the pipeline"
+        ),
+    )
+
+
+def demo_document(doc_id: str) -> SourceDocument | None:
+    """The synthetic seed package file of the demo's document type, or None when there is none."""
+    document = next((item for item in mock.DOCUMENTS if item.id == doc_id), None)
+    if document is None:
+        return None
+    manifest = read_json(DEMO_PACKAGE / "manifest.json")
+    entries = manifest.get("documents", []) if isinstance(manifest, dict) else []
+    entry = next(
+        (
+            item
+            for item in entries
+            if isinstance(item, dict)
+            and item.get("type") == document.type.value
+            and str(item.get("path", "")).lower().endswith(".pdf")
+        ),
+        None,
+    )
+    if entry is None:
+        return None
+    path = DEMO_PACKAGE / str(entry["path"])
+    if not path.is_file():
+        return None
+    return SourceDocument(doc_id, path, sha256_file(path))
+
+
+def safe_stem(code: str) -> str:
+    stem = re.sub(r"[^A-Za-z0-9._-]+", "-", code).strip("-.")
+    return stem or "workspace"
+
+
 def _run_status(response: JobResponse) -> dict[str, Any]:
     return {
         "job_id": response.job_id,
@@ -129,7 +182,7 @@ def create_app(
     app.state.store = repo
     app.state.jobs = registry
     app.state.limits = package_limits
-    for route_module in (export_routes, assurance_routes):
+    for route_module in (assurance_routes,):
         app.include_router(route_module.router)
 
     app.add_middleware(
@@ -232,15 +285,13 @@ def create_app(
 
     @app.post("/api/projects/{project_id}/import", status_code=202)
     def import_project(project_id: str, request: ImportRequest) -> JSONResponse:
-        if is_deployed():
-            return _error(403, "DEPLOY_READ_ONLY", "uploads and imports are disabled in the deployed demo")
         require_project(project_id)
         if is_deployed():
             return deploy_refused()
         if request.local_path is not None and not Path(request.local_path).is_dir():
             return error_response(422, "PATH_NOT_FOUND", "local_path is not an existing folder")
         if project_id == DEMO_PROJECT_ID:
-            job = registry.accept("import", repo.mode)
+            job = registry.fail_now("import", repo.mode, demo_not_built("import"), owner=project_id)
             return json_response(job, repo.mode, status_code=202)
         if (refused := busy(project_id)) is not None:
             return refused
@@ -270,7 +321,7 @@ def create_app(
         if is_deployed():
             return deploy_refused()
         if project_id == DEMO_PROJECT_ID:
-            job = registry.accept("run", repo.mode)
+            job = registry.fail_now("run", repo.mode, demo_not_built("run"), owner=project_id)
             return json_response(job, repo.mode, status_code=202)
         if (refused := busy(project_id)) is not None:
             return refused
@@ -355,20 +406,25 @@ def create_app(
     # -- evidence --------------------------------------------------------
     @app.get("/api/evidence/{claim_id}/crop")
     def get_evidence_crop(claim_id: str) -> Response:
-        owner = repo.claim_owner(claim_id)
-        if owner is None:
+        claim, owner = repo.claim(claim_id), repo.claim_owner(claim_id)
+        if claim is None or owner is None:
             return error_response(404, "UNKNOWN_CLAIM", f"unknown claim {claim_id}")
-        if owner != DEMO_PROJECT_ID:
-            return error_response(
-                404,
-                "CROP_NOT_RENDERED",
-                "evidence crops are not rendered for workspace packages yet; "
-                "the source anchor is listed with the finding",
-            )
+        try:
+            if owner == DEMO_PROJECT_ID:
+                source = demo_document(claim.anchor.doc_id)
+                cache = repo.data_dir / DEMO_CROPS_DIR
+            else:
+                workspace = repo.workspace_dir(owner)
+                run = workspace / RUN_DIR
+                source = load_documents(run, workspace / PACKAGE_DIR).get(claim.anchor.doc_id)
+                cache = run / CROPS_DIR
+            png = page_crop(claim.anchor, source, cache)
+        except CropError as exc:
+            return error_response(422, exc.code, exc.message)
         return Response(
-            content=evidence_png(),
+            content=png,
             media_type="image/png",
-            headers={"X-Roadster-Mode": repo.mode.value},
+            headers={"X-Roadster-Mode": repo.mode_for(owner).value},
         )
 
     @app.get("/api/evidence/{claim_id}/cells")
@@ -488,36 +544,26 @@ def create_app(
         project = require_project(project_id)
         if (refused := blocked(repo, registry, project_id)) is not None:
             return refused
-        if project_id == DEMO_PROJECT_ID:
-            body = (
-                f"{REVIEW_NOTICE}\n"
-                f"SYNTHETIC export placeholder ({kind}) for {project.code}\n"
-                "No findings are approved by this file; use the workbench review trail.\n"
-            )
-            mode = repo.mode
+        mode = repo.mode_for(project_id)
+        coverage = repo.coverage if project_id == DEMO_PROJECT_ID else repo.workspace_view(project_id).coverage
+        context = build_context(
+            project.code,
+            mode.value,
+            repo.list_findings(project_id=project_id),
+            lambda finding_id: repo.status_of(finding_id).value,
+            coverage,
+        )
+        stem = safe_stem(project.code)
+        if kind == "letter":
+            body, media_type, name = build_letter_pdf(context), "application/pdf", f"{stem}-letter.pdf"
         else:
-            view = repo.workspace_view(project_id)
-            mode = view.mode
-            lines = [
-                REVIEW_NOTICE,
-                f"{mode.value} {kind} export for {project.code}",
-                "No findings are approved by this file; use the workbench review trail.",
-                f"{len(view.findings)} machine-generated observation(s) listed below.",
-            ]
-            for finding in view.findings:
-                lines.append(
-                    f"{finding.id} | {finding.severity.value} | {finding.verdict.value} | "
-                    f"{finding.rule_id} | {finding.observation_text}"
-                )
-            body = "\n".join(lines) + "\n"
+            body, media_type, name = build_workbook_xlsx(context), XLSX_TYPE, f"{stem}-workbook.xlsx"
         return Response(
-            content=body.encode("utf-8"),
-            media_type="application/octet-stream",
+            content=body,
+            media_type=media_type,
             headers={
                 "X-Roadster-Mode": mode.value,
-                # HTTP headers are latin-1; the em dash lives in the body and UI banner.
-                "X-Roadster-Review-Notice": REVIEW_NOTICE.replace("\u2014", "-"),
-                "Content-Disposition": f'attachment; filename="{project.code}-{kind}.txt"',
+                "Content-Disposition": f'attachment; filename="{name}"',
             },
         )
 

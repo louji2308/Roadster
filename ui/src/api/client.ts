@@ -8,6 +8,7 @@ import type {
   FindingListResponse,
   JobAccepted,
   JobResponse,
+  PackageManifest,
   Project,
   ProjectListResponse,
   Review,
@@ -73,6 +74,42 @@ export async function importProject(
   });
 }
 
+/** Uploads a zip package and reports the bytes sent so far (0 to 1). Rejects with "CODE: message". */
+export function uploadPackage(
+  projectId: string,
+  file: File,
+  onProgress: (fraction: number) => void,
+): Promise<PackageManifest> {
+  return new Promise((resolve, reject) => {
+    const body = new FormData();
+    body.append('file', file, file.name);
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', `${API_BASE}/api/projects/${encodeURIComponent(projectId)}/package`);
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable && event.total > 0) onProgress(event.loaded / event.total);
+    };
+    xhr.onerror = () => reject(new Error('API unreachable: the upload did not reach the server'));
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        resolve(JSON.parse(xhr.responseText) as PackageManifest);
+        return;
+      }
+      reject(new Error(errorText(xhr.responseText, xhr.status)));
+    };
+    xhr.send(body);
+  });
+}
+
+function errorText(raw: string, status: number): string {
+  try {
+    const detail = JSON.parse(raw) as ApiError;
+    if (detail.code && detail.message) return `${detail.code}: ${detail.message}`;
+  } catch {
+    // Not JSON: fall through to the status line.
+  }
+  return `HTTP_ERROR: the request failed with ${status}`;
+}
+
 export async function runProject(projectId: string): Promise<JobAccepted> {
   return request<JobAccepted>(`/api/projects/${encodeURIComponent(projectId)}/run`, {
     method: 'POST',
@@ -118,8 +155,13 @@ export async function reviewFinding(review: Review): Promise<ReviewResponse> {
   });
 }
 
-export function evidenceCropUrl(claimId: string): string {
-  return `${API_BASE}/api/evidence/${encodeURIComponent(claimId)}/crop`;
+/** The cropped page region as an object URL. Rejects with "CODE: reason" when it cannot be rendered. */
+export async function fetchEvidenceCrop(claimId: string): Promise<string> {
+  const response = await fetch(`${API_BASE}/api/evidence/${encodeURIComponent(claimId)}/crop`);
+  if (!response.ok) {
+    throw new Error(errorText(await response.text(), response.status));
+  }
+  return URL.createObjectURL(await response.blob());
 }
 
 export async function getEvidenceCells(claimId: string): Promise<EvidenceCellsResponse> {

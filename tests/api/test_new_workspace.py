@@ -123,7 +123,19 @@ def test_run_of_a_new_workspace_without_a_package_fails_honestly(client: TestCli
     assert job["error"]["code"] == "NO_PACKAGE"
 
 
-def test_demo_run_is_not_marked_failed(client: TestClient) -> None:
+def test_demo_run_says_it_is_not_built(client: TestClient) -> None:
     response = client.post(f"/api/projects/{DEMO_PROJECT_ID}/run")
     assert response.status_code == 202
-    assert _wait(client, response.json()["job_id"])["status"] != "FAILED"
+    job = _wait(client, response.json()["job_id"])
+    assert job["status"] == "FAILED"
+    assert job["error"]["code"] == "DEMO_RUN_NOT_BUILT"
+
+
+def test_demo_import_says_it_is_not_built(client: TestClient) -> None:
+    response = client.post(
+        f"/api/projects/{DEMO_PROJECT_ID}/import", json={"synthetic_seed": 0}
+    )
+    assert response.status_code == 202
+    job = _wait(client, response.json()["job_id"])
+    assert job["status"] == "FAILED"
+    assert job["error"]["code"] == "DEMO_IMPORT_NOT_BUILT"

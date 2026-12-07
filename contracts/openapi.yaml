@@ -6,7 +6,16 @@ info:
     Local-only officer review API. All findings are machine-generated for officer review.
     Contract 1.1.0 adds the workspace package upload (POST /api/projects/{project_id}/package),
     the optional project_id on the assurance endpoints, CoverageResponse.units, and documents
-    the error codes below. Every other 1.0.0 path and field is unchanged.
+    the error codes below. It also makes evidence crops real (GET /api/evidence/{claim_id}/crop
+    renders the cited PDF page at 150 dpi, or refuses with a reason), makes the officer exports
+    real (GET /api/projects/{project_id}/export returns a PDF letter or an XLSX workbook built
+    from the workspace's findings), and makes the demo's import and run answer FAILED with
+    DEMO_IMPORT_NOT_BUILT or DEMO_RUN_NOT_BUILT instead of a timed stub. Every other 1.0.0 path
+    and field is unchanged.
+    Crop error codes (422 with the reason in message): NOT_A_PAGE (the cited value is a workbook
+    cell, or the document is not a PDF), DOCUMENT_MISSING, PAGE_NOT_IN_DOCUMENT, BBOX_OUTSIDE_PAGE
+    (the cited region has no area on the page), PDF_UNREADABLE. 404 UNKNOWN_CLAIM when the claim is
+    not known.
     Error codes: NOT_RUN (409, no run exists for the workspace), RUN_FAILED (409, the last run
     failed; the message gives the reason), RUN_IN_PROGRESS (409), DEMO_WORKSPACE (409, the demo
     keeps its recorded run), DEPLOY_READ_ONLY (403, deployed mode accepts no uploads, imports or
@@ -14,7 +23,8 @@ info:
     UPLOAD_TOO_LARGE (413), ZIP_* and PACKAGE_* (422, refused package content, see
     PackageManifest). Job error codes (JobResponse.error.code): NO_PACKAGE, NO_READABLE_DOCUMENTS,
     PACKAGE_EMPTY, PACKAGE_UNSAFE_PATH, PACKAGE_TOO_LARGE, PACKAGE_TOO_MANY_ENTRIES,
-    FOLDER_SYMLINK, SEED_NOT_FOUND, PIPELINE_ERROR, RUN_FAILED, IMPORT_FAILED.
+    FOLDER_SYMLINK, SEED_NOT_FOUND, PIPELINE_ERROR, RUN_FAILED, IMPORT_FAILED, DEMO_IMPORT_NOT_BUILT,
+    DEMO_RUN_NOT_BUILT.
 servers:
   - url: http://127.0.0.1:8000
 paths:
@@ -64,6 +74,7 @@ paths:
       description: >-
         Workspaces copy a local folder (local mode only) or a synthetic seed into the workspace
         package. The job reports COMPLETED or FAILED with an error code. Refused in deployed mode.
+        The demo workspace is not imported: its job is FAILED with DEMO_IMPORT_NOT_BUILT.
       responses:
         '202':
           description: Import job accepted
@@ -111,7 +122,8 @@ paths:
       operationId: runProject
       description: >-
         Runs the real pipeline on the workspace package and writes its run output. The job reports
-        RUNNING stages, then COMPLETED, or FAILED with a reason. Refused in deployed mode.
+        RUNNING stages, then COMPLETED, or FAILED with a reason. Refused in deployed mode. The demo
+        workspace is not re-run: its job is FAILED with DEMO_RUN_NOT_BUILT.
       parameters:
         - { name: project_id, in: path, required: true, schema: { type: string } }
       responses:
@@ -186,15 +198,22 @@ paths:
       operationId: getEvidenceCrop
       parameters:
         - { name: claim_id, in: path, required: true, schema: { type: string } }
+      description: >-
+        The cited page region of the document the run read, rendered from that document's own file
+        at 150 dpi with a red outline around the cited region. Rendered once per document digest,
+        page and region, then kept in the run's crops folder. Demo claims render from the synthetic
+        seed-0 package. A region that cannot be rendered is refused with its reason, never replaced.
       responses:
         '200':
-          description: Evidence image with highlight
+          description: Cropped PNG of the cited region
           headers:
             X-Roadster-Mode:
               schema: { enum: [REAL, SYNTHETIC] }
           content:
             image/png:
               schema: { type: string, format: binary }
+        '404': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
   /api/evidence/{claim_id}/cells:
     get:
       operationId: getEvidenceCells
@@ -321,20 +340,30 @@ paths:
   /api/projects/{project_id}/export:
     get:
       operationId: exportProject
+      description: >-
+        Builds an officer export from this workspace's findings only: every finding with its
+        observation, values, both evidence references, governing source, suggested action, confidence
+        and the review status the officer recorded, plus the run's coverage. kind=letter returns a PDF
+        (application/pdf); kind=workbook returns an XLSX (openpyxl) with a Findings sheet and a Coverage
+        sheet. Both carry the line "MACHINE-GENERATED — FOR OFFICER REVIEW". A run that raised nothing
+        exports an empty list and says so. Synthetic exports are marked SYNTHETIC.
       parameters:
         - { name: project_id, in: path, required: true, schema: { type: string } }
         - { name: kind, in: query, required: true, schema: { enum: [letter, workbook] } }
       responses:
         '200':
-          description: Officer-review-marked export
+          description: The export file
           headers:
             X-Roadster-Mode:
               schema: { enum: [REAL, SYNTHETIC] }
-            X-Roadster-Review-Notice:
-              schema: { type: string, const: 'MACHINE-GENERATED - FOR OFFICER REVIEW' }
+            Content-Disposition:
+              schema: { type: string }
           content:
-            application/octet-stream:
+            application/pdf:
               schema: { type: string, format: binary }
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema: { type: string, format: binary }
+        '404': { $ref: '#/components/responses/Error' }
         '409': { $ref: '#/components/responses/Error' }
 components:
   schemas:

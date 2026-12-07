@@ -1,7 +1,7 @@
 import { getJob } from '../../api/client';
-import type { JobResponse, Project } from '../../api/types';
+import type { JobResponse, PackageManifest, Project } from '../../api/types';
 
-export type PackageSource = 'synthetic' | 'local';
+export type PackageSource = 'zip' | 'local' | 'synthetic';
 
 export interface IntakeDraft {
   code: string;
@@ -23,7 +23,9 @@ export const EMPTY_DRAFT: IntakeDraft = {
 
 export const SYNTHETIC_SEED = 0;
 
-export const STAGES = ['Received', 'Typed', 'Read', 'Aligned', 'Compared', 'Challenged', 'Ready'] as const;
+/** The run's own steps, in the order the pipeline reports them (see roadster/workspace/run.py). */
+export const STAGES = ['Ingest', 'Extract', 'Ledger', 'Engines', 'Skeptic', 'Store', 'Done'] as const;
+const REPORTED_STAGES: readonly string[] = ['ingest', 'extract', 'ledger', 'engines', 'skeptic', 'store', 'done'];
 
 const CHAINAGE_INPUT = /^\s*(\d+)\+(\d{3})\s*[–-]\s*(\d+)\+(\d{3})\s*$/;
 
@@ -76,23 +78,47 @@ export function importBody(draft: IntakeDraft): { synthetic_seed: number } | { l
     : { local_path: draft.localPath.trim() };
 }
 
-export function packageDescription(draft: IntakeDraft): string {
-  return draft.source === 'synthetic' ? `Synthetic package, seed ${SYNTHETIC_SEED}` : draft.localPath.trim();
+export function packageDescription(draft: IntakeDraft, zipName: string | null = null): string {
+  if (draft.source === 'synthetic') return `Synthetic package, seed ${SYNTHETIC_SEED}`;
+  if (draft.source === 'zip') return zipName ?? 'No zip chosen';
+  return draft.localPath.trim();
+}
+
+/** Only a zip is stored by the upload; a folder or a synthetic seed is copied when the reading starts. */
+export function needsImport(draft: IntakeDraft): boolean {
+  return draft.source !== 'zip';
+}
+
+/** One line from what the server listed: counts from the manifest, never estimated here. */
+export function manifestSummary(manifest: PackageManifest): string {
+  const files = manifest.files.length;
+  return `${files} ${files === 1 ? 'file' : 'files'} listed · ${manifest.readable} readable · ${manifest.not_read} not read`;
+}
+
+export function bytesText(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
 export interface StageProgress {
   done: number;
   percent: number;
   finished: boolean;
+  /** The step the run reported last, as the pipeline names it; empty before the run starts. */
+  reported: string;
 }
 
-/** Stage position from the server's percent. Stages are shown as reported, never estimated. */
+/** The step the run reports now. Steps are shown as reported; nothing is estimated from a percent. */
 export function stageProgress(job: JobResponse | null): StageProgress {
-  if (!job) return { done: 0, percent: 0, finished: false };
-  if (job.status === 'COMPLETED') return { done: STAGES.length, percent: 100, finished: true };
+  if (!job) return { done: 0, percent: 0, finished: false, reported: '' };
+  if (job.status === 'COMPLETED') {
+    return { done: STAGES.length, percent: 100, finished: true, reported: 'done' };
+  }
   const percent = Math.min(100, Math.max(0, job.progress.percent));
-  const done = Math.min(STAGES.length - 1, Math.floor((percent / 100) * STAGES.length));
-  return { done, percent: Math.round(percent), finished: false };
+  const index = REPORTED_STAGES.indexOf(job.progress.stage);
+  const done = index >= 0 ? index : 0;
+  return { done, percent: Math.round(percent), finished: false, reported: job.progress.stage };
 }
 
 /** Polls a job until it completes or fails. Resolves null when the caller is gone. */

@@ -181,3 +181,28 @@ def test_deployed_mode_refuses_upload_and_run(monkeypatch: pytest.MonkeyPatch, t
     run = client.post("/api/projects/SYN-PROJECT-01/run")
     assert run.status_code == 403
     assert run.json()["code"] == "DEPLOY_READ_ONLY"
+
+
+def test_deployed_mode_serves_demo_exports_and_refuses_a_missing_crop(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setenv("ROADSTER_DEPLOY", "1")
+    monkeypatch.setenv("ROADSTER_MODE", "SYNTHETIC")
+    monkeypatch.delenv("ROADSTER_PRIVATE", raising=False)
+    monkeypatch.setenv("ROADSTER_DATA_DIR", str(tmp_path / "state"))
+    client = TestClient(create_app(store=Store(data_dir=tmp_path / "state"), limits=LIMITS))
+    letter = client.get("/api/projects/SYN-PROJECT-01/export", params={"kind": "letter"})
+    assert letter.status_code == 200
+    assert letter.headers["content-type"] == "application/pdf"
+    assert letter.content.startswith(b"%PDF-")
+    workbook = client.get("/api/projects/SYN-PROJECT-01/export", params={"kind": "workbook"})
+    assert workbook.status_code == 200
+    assert workbook.content.startswith(b"PK")
+    crop = client.get("/api/evidence/SYN-C-001/crop")
+    assert crop.status_code == 422
+    assert crop.json()["code"] == "PAGE_NOT_IN_DOCUMENT"
+    imported = client.post(
+        "/api/projects/SYN-PROJECT-01/import", json={"local_path": str(tmp_path)}
+    )
+    assert imported.status_code == 403
+    assert imported.json()["code"] == "DEPLOY_READ_ONLY"

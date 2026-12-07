@@ -1,12 +1,13 @@
 import type { CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
+import type { PackageManifest } from '../../api/types';
 import { TemplateScreen } from '../landing/template/TemplateScreen';
 import { chromeOverrides, MODE_SHORT, type ModeLabel } from '../landing/template/chrome';
 import type { TextOverrides } from '../landing/template/types';
 import { addPackage } from '../landing/template/screens/new-workspace-add-package';
 import { identify } from '../landing/template/screens/new-workspace-identify';
 import { review } from '../landing/template/screens/new-workspace-review';
-import { STAGES, packageDescription, type IntakeDraft } from './intakeModel';
+import { STAGES, manifestSummary, packageDescription, type IntakeDraft } from './intakeModel';
 
 interface EntryProps {
   mode: ModeLabel;
@@ -120,6 +121,10 @@ export function IdentifyScreen({
 }
 
 interface AddPackageProps extends EntryProps {
+  zipName: string | null;
+  manifest: PackageManifest | null;
+  uploadFraction: number | null;
+  onChooseZip: (file: File | null) => void;
   onContinue: () => void;
   onBack: () => void;
 }
@@ -131,11 +136,17 @@ export function AddPackageScreen({
   onDraft,
   busy,
   error,
+  zipName,
+  manifest,
+  uploadFraction,
+  onChooseZip,
   onContinue,
   onBack,
 }: AddPackageProps) {
   const synthetic = draft.source === 'synthetic';
-  const missingPath = !synthetic && draft.localPath.trim() === '';
+  const folder = draft.source === 'local';
+  const missingZip = draft.source === 'zip' && zipName === null;
+  const missingPath = folder && draft.localPath.trim() === '';
   const text: TextOverrides = {
     ...chromeOverrides(addPackage, mode, codeOf(draft) || 'No project yet'),
     t13: 'Choose the DPR package',
@@ -145,11 +156,11 @@ export function AddPackageScreen({
     t19: null,
     t20: limitsRow(draft),
     t21: modeRow(mode),
-    t26: packageDescription(draft) || 'No folder entered',
-    t27: 'Listed after the import job runs.',
+    t26: packageDescription(draft, zipName),
+    t27: manifest ? manifestSummary(manifest) : folder ? 'Copied when the reading starts.' : 'Stored by the upload.',
     t29: (
-      <button type="button" onClick={onContinue} disabled={busy || missingPath}>
-        Continue   →
+      <button type="button" onClick={onContinue} disabled={busy || missingZip || missingPath}>
+        {busy ? 'Uploading…' : 'Continue   →'}
       </button>
     ),
     t30: (
@@ -167,21 +178,72 @@ export function AddPackageScreen({
           className="tpl-check"
           aria-label="Use synthetic package"
           checked={synthetic}
-          onChange={(event) => onDraft({ source: event.target.checked ? 'synthetic' : 'local' })}
+          disabled={busy}
+          onChange={(event) => onDraft({ source: event.target.checked ? 'synthetic' : 'zip' })}
         />
       </label>
       {!synthetic && (
+        <fieldset disabled={busy} style={{ position: 'absolute', left: 113, top: 462, border: 0, margin: 0, padding: 0, display: 'flex', gap: 24, font: '400 14px/1.2 Inter, sans-serif' }}>
+          <label>
+            <input
+              type="radio"
+              name="package-source"
+              checked={draft.source === 'zip'}
+              onChange={() => onDraft({ source: 'zip' })}
+            />{' '}
+            Upload a zip
+          </label>
+          <label>
+            <input
+              type="radio"
+              name="package-source"
+              checked={draft.source === 'local'}
+              onChange={() => onDraft({ source: 'local' })}
+            />{' '}
+            Local folder path
+          </label>
+        </fieldset>
+      )}
+      {!synthetic && draft.source === 'zip' && (
+        <input
+          className="tpl-field"
+          type="file"
+          accept=".zip,application/zip"
+          aria-label="Zip package"
+          disabled={busy}
+          onChange={(event) => onChooseZip(event.target.files?.[0] ?? null)}
+          style={{ left: 113, top: 500, width: 392, height: 30, fontWeight: 400 }}
+        />
+      )}
+      {folder && (
         <input
           className="tpl-field"
           aria-label="Local folder path"
           placeholder="C:\\path\\to\\package"
           value={draft.localPath}
+          disabled={busy}
           onChange={(event) => onDraft({ localPath: event.target.value })}
           style={{ left: 113, top: 500, width: 392, height: 30, fontWeight: 400 }}
         />
       )}
+      {uploadFraction !== null && (
+        <div
+          role="progressbar"
+          aria-label="Upload progress"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(uploadFraction * 100)}
+          style={{ position: 'absolute', left: 113, top: 540, width: 392, height: 10, border: '1px solid #202722', background: '#ffffff', boxSizing: 'border-box' }}
+        >
+          <div style={{ width: `${Math.round(uploadFraction * 100)}%`, height: '100%', background: '#ffe078' }} />
+        </div>
+      )}
       <AlertLine
-        error={error ?? (missingPath ? 'Enter a local folder path, or use the synthetic package.' : null)}
+        error={
+          error ??
+          (missingZip ? 'Choose a zip file, or use the synthetic package.' : null) ??
+          (missingPath ? 'Enter a local folder path, or use the synthetic package.' : null)
+        }
         top={760}
       />
     </TemplateScreen>
@@ -189,17 +251,19 @@ export function AddPackageScreen({
 }
 
 interface ReviewProps extends EntryProps {
+  zipName: string | null;
+  manifest: PackageManifest | null;
   onStart: () => void;
   onBack: () => void;
 }
 
-export function ReviewScreen({ mode, watermark, draft, onDraft, busy, error, onStart, onBack }: ReviewProps) {
+export function ReviewScreen({ mode, watermark, draft, onDraft, busy, error, zipName, manifest, onStart, onBack }: ReviewProps) {
   const text: TextOverrides = {
     ...chromeOverrides(review, mode, codeOf(draft) || 'No project yet'),
     t19: codeOf(draft) || '—',
-    t20: packageDescription(draft) || 'No folder entered',
+    t20: packageDescription(draft, zipName),
     t21: draft.chainage.trim() ? `Design · ${draft.chainage.trim()}` : 'Design · not set',
-    t22: `${STAGES.length} stages · Local processing`,
+    t22: manifest ? manifestSummary(manifest) : `${STAGES.length} steps reported by the run`,
     t24: titleOf(draft),
     t25: `Project      ${codeOf(draft) || '—'}`,
     t26: null,

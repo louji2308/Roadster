@@ -4,18 +4,22 @@ from __future__ import annotations
 
 import json
 from datetime import UTC, datetime
+from io import BytesIO
 from pathlib import Path
 
+import pdfplumber
 import pytest
 import roadster.api.store as store_module
 import yaml
 from contracts.models import NotUsefulReason, Review, ReviewStatus
 from fastapi.testclient import TestClient
 from jsonschema import Draft202012Validator
+from openpyxl import load_workbook
 from referencing import Registry, Resource
 from roadster.api import mock
 from roadster.api.app import create_app
 from roadster.api.store import Store
+from roadster.export.model import MACHINE_LINE
 
 ROOT = Path(__file__).resolve().parents[2]
 CONTRACTS = ROOT / "contracts"
@@ -200,11 +204,24 @@ def test_evidence_cells_and_crop(client: TestClient) -> None:
     assert cells.status_code == 200
     validate(cells.json(), component("EvidenceCellsResponse"))
 
-    crop = client.get("/api/evidence/SYN-C-021/crop")
-    assert crop.status_code == 200
-    assert crop.headers["content-type"] == "image/png"
-    assert crop.headers["x-roadster-mode"] == "SYNTHETIC"
-    assert crop.content.startswith(b"\x89PNG\r\n\x1a\n")
+    workbook_crop = client.get("/api/evidence/SYN-C-021/crop")
+    assert workbook_crop.status_code == 422
+    assert workbook_crop.headers["x-roadster-mode"] == "SYNTHETIC"
+    validate(workbook_crop.json(), component("ApiError"))
+    assert workbook_crop.json()["code"] == "NOT_A_PAGE"
+
+    crop = client.get("/api/evidence/SYN-C-001/crop")
+    assert crop.status_code == 422
+    refusal = crop.json()
+    validate(refusal, component("ApiError"))
+    assert refusal["code"] == "PAGE_NOT_IN_DOCUMENT"
+    assert "is not in the cited PDF" in refusal["message"]
+
+
+def test_crop_of_an_unknown_claim_is_404(client: TestClient) -> None:
+    response = client.get("/api/evidence/SYN-C-NOPE/crop")
+    assert response.status_code == 404
+    assert response.json()["code"] == "UNKNOWN_CLAIM"
 
 
 def test_coverage_and_spine(client: TestClient) -> None:
@@ -269,15 +286,29 @@ def test_import_requires_exactly_one_source(client: TestClient) -> None:
     validate(response.json(), component("ApiError"))
 
 
-def test_export_is_marked_for_review(client: TestClient) -> None:
+def test_letter_export_is_a_pdf_marked_for_review(client: TestClient) -> None:
     response = client.get("/api/projects/SYN-PROJECT-01/export", params={"kind": "letter"})
     assert response.status_code == 200
-    # Latin-1 headers cannot carry the em dash; the notice text in the body is exact.
-    assert response.headers["x-roadster-review-notice"] == (
-        "MACHINE-GENERATED - FOR OFFICER REVIEW"
-    )
-    assert "MACHINE-GENERATED — FOR OFFICER REVIEW".encode() in response.content
-    assert b"SYNTHETIC" in response.content
+    assert response.headers["content-type"] == "application/pdf"
+    assert response.headers["x-roadster-mode"] == "SYNTHETIC"
+    assert response.headers["content-disposition"].endswith('SYN-DPR-001-letter.pdf"')
+    assert response.content.startswith(b"%PDF-")
+    text = "\n".join(page.extract_text() or "" for page in pdfplumber.open(BytesIO(response.content)).pages)
+    assert MACHINE_LINE in text
+    assert "SYN-F-001" in text
+    assert "SYNTHETIC" in text
+
+
+def test_workbook_export_is_an_xlsx_with_the_findings(client: TestClient) -> None:
+    response = client.get("/api/projects/SYN-PROJECT-01/export", params={"kind": "workbook"})
+    assert response.status_code == 200
+    assert response.headers["content-type"].endswith("spreadsheetml.sheet")
+    assert response.headers["content-disposition"].endswith('SYN-DPR-001-workbook.xlsx"')
+    sheet = load_workbook(BytesIO(response.content))["Findings"]
+    assert sheet["A1"].value == MACHINE_LINE
+    assert sheet["A8"].value == "SYN-F-001"
+    assert sheet["D8"].value == "CRITICAL"
+    assert sheet["M8"].value == "OPEN"
 
 
 def test_cors_allows_local_ui(client: TestClient) -> None:
