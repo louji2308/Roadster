@@ -19,19 +19,22 @@ Do not delete items. If an item becomes impossible, change it to a logged decisi
   - Evidence: `PLAN.md` v2.0 written 8 Dec 2026.
 - [x] P0-02 Write this TODO with the three states — done when: `TODO.md` exists, every phase has testable done-criteria.
   - Evidence: this file.
-- [ ] P0-03 Rewrite `AGENTS.md` as a short charter (≤ 120 lines) — done when: it names `PLAN.md` and `TODO.md` as the first read, states the confidentiality rules (D-02, D-03, D-16), the three states, the change rule, and no longer mentions lanes, claims, roles O/W/V, DESIGN.md, or orch.sh.
-- [ ] P0-04 Add ignore rules so that sample-named and junk paths can never be staged — done when: `git check-ignore -v` returns a match for `roadster-stage-80qz7hm6/x.pdf`, `roadster-stage-ttx7zr08/x.pdf`, `Demo/x.zip`, `$TEMP/x`, `ui/src/assets/Road.png`, and `.vercelignore` lists `Demo/`, `docs/sample/`, `roadster-stage-*`, `submission/private-outputs/`, `$TEMP/`.
-- [ ] P0-05 Create the archive folder outside the repo — done when: `~/roadster-private/` and `~/roadster-archive/` exist and are not inside the repo path (checked with `Resolve-Path`).
-- [ ] P0-06 Move sample-bearing folders out of the repo working tree (D-17, H-05 default) by path-only moves — done when: `Demo/`, `roadster-stage-80qz7hm6/`, `roadster-stage-ttx7zr08/`, and `submission/private-outputs/` no longer exist under the repo; they exist under `~/roadster-private/`. No file in them is opened. Evidence: the destination listing by name and count only.
-- [ ] P0-07 Move the reference images out of the product (C-10, H-06 default) — done when: `ui/src/assets/Design.png`, `Home page.png`, `Image.png`, `Image1.png`, `Road.png` are gone from the repo and exist under `~/roadster-private/design-reference/`.
-- [ ] P0-08 Delete `$TEMP/` after its worktree is removed (see P1-02) — done when: the folder is gone and `git worktree list` does not list it.
-- [ ] P0-09 Check git history for sample-named paths (C-11) — done when: `git log --all --name-only --format= ` piped through a path filter finds no `Demo/`, `roadster-stage`, `docs/sample`, `private-outputs`, or `$TEMP` entries. Record the count (expected 0; hygiene audit already found none).
-- [ ] P0-10 Commit owner source documents to git (G-4, D-13) — done when: `docs/Idea.md`, `docs/Architecture.md`, `docs/IMPLEMENTATION_PLAN.md`, `docs/Tools & technologies.md`, `docs/WORKFLOW.md`, `docs/Hackathon Notice.pdf`, `docs/HTML Template.html`, `docs/Figma Design Template.pdf`, and `orchestration/decisions.md` are tracked on `main`. Before commit, scrub the sample-folder term found in `docs/Architecture.md` (hygiene §3) and remove the "INTERNAL TEAM NOTES" sections from `docs/Architecture.md` and `docs/Tools & technologies.md` in the same commit (they are removed for good in P6).
+- [x] P0-03 Rewrite `AGENTS.md` as a short charter (≤ 120 lines) — done when: it names `PLAN.md` and `TODO.md` as the first read, states the confidentiality rules (D-02, D-03, D-16), the three states, the change rule, and no longer mentions lanes, claims, roles O/W/V, DESIGN.md, or orch.sh.
+- [x] P0-04 Add ignore rules so that sample-named and junk paths can never be staged — done when: `git check-ignore -v` returns a match for `roadster-stage-80qz7hm6/x.pdf`, `roadster-stage-ttx7zr08/x.pdf`, `Demo/x.zip`, `$TEMP/x`, `ui/src/assets/Road.png`, and `.vercelignore` lists `Demo/`, `docs/sample/`, `roadster-stage-*`, `submission/private-outputs/`, `$TEMP/`.
+- [x] P0-05 Create the archive folder outside the repo — done when: `~/roadster-private/` and `~/roadster-archive/` exist and are not inside the repo path (checked with `Resolve-Path`).
+- [x] P0-06 Move sample-bearing folders out of the repo working tree (D-17, H-05 default) by path-only moves — done when: `Demo/`, `roadster-stage-80qz7hm6/`, `roadster-stage-ttx7zr08/`, and `submission/private-outputs/` no longer exist under the repo; they exist under `~/roadster-private/`. No file in them is opened. Evidence: the destination listing by name and count only.
+- [x] P0-07 Move the reference images out of the product (C-10, H-06 default) — done when: `ui/src/assets/Design.png`, `Home page.png`, `Image.png`, `Image1.png`, `Road.png` are gone from the repo and exist under `~/roadster-private/design-reference/`.
+- [x] P0-08 Delete `$TEMP/` after its worktree is removed (see P1-02)
+  - Evidence: repo `$TEMP/` moved to `~/roadster-archive/repo-TEMP-leftover` (robocopy /MOVE); folder gone from repo. — done when: the folder is gone and `git worktree list` does not list it.
+- [x] P0-09 Check git history for sample-named paths and sample-derived identifiers (C-11) — done when: path filter finds no `Demo/`, `roadster-stage`, `docs/sample`, `private-outputs`, `$TEMP` entries; identifier search finds at most the items recorded as P0-16.
+  - Evidence: path check 0 (hygiene §9). Identifier search: `753`, `[redacted-name]`, `[redacted-name]`, `Bijni`, `569 placemarks` in history = 0. `[redacted-count]` = 1 commit (see P0-16).
+- [x] P0-10 Commit owner source documents to git (G-4, D-13) — done when: `docs/Idea.md`, `docs/Architecture.md`, `docs/IMPLEMENTATION_PLAN.md`, `docs/Tools & technologies.md`, `docs/WORKFLOW.md`, `docs/Hackathon Notice.pdf`, `docs/HTML Template.html`, `docs/Figma Design Template.pdf`, and `orchestration/decisions.md` are tracked on `main`. Before commit, scrub the sample-folder term found in `docs/Architecture.md` (hygiene §3) and remove the "INTERNAL TEAM NOTES" sections from `docs/Architecture.md` and `docs/Tools & technologies.md` in the same commit (they are removed for good in P6).
 - [ ] P0-11 Record the waiver status in `orchestration/decisions.md` — done when: a line states "H-02 default applied: blind access; DP-06-WAIVER and DP-06-WAIVER-3 are on file and unused by the executor (D-16)". Do not edit the waiver text.
-- [ ] P0-12 Commit this governance set on `main` — done when: `PLAN.md`, `TODO.md`, `AGENTS.md`, the ignore changes and P0-10 are pushed to `origin/main`.
+- [x] P0-12 Commit this governance set on `main` — done when: `PLAN.md`, `TODO.md`, `AGENTS.md`, the ignore changes and P0-10 are pushed to `origin/main`.
 - [ ] P0-13 (H) Take the synthetic Vercel alias offline (C-8, H-04 default) — done when: `https://roadster-louji2308-7257s-projects.vercel.app/api/meta` no longer returns SYNTHETIC data. H performs this in the Vercel dashboard; the executor only checks the URL.
 - [ ] P0-14 (H) Confirm the repository visibility (C-9, H-03 default: private until release) — done when: H records the visibility in `orchestration/decisions.md`.
 - [ ] P0-15 (H) Provide evidence of the deadline extension (G-1, H-01) — done when: H records the evidence reference in `orchestration/decisions.md`. Until then D-15 applies.
+- [ ] P0-16 (H) Decide on the one historical commit that contains a sample-derived structure count (`[redacted-count]`, found by `git log --all -S "[redacted-count]"`) — default: leave history, disclose in `docs/LIMITATIONS.md`, and rewrite only if the repository is or becomes public (H-03). Done when: recorded in `orchestration/decisions.md`.
 
 **Phase P0 exit:** P0-03, P0-04, P0-06, P0-07, P0-09, P0-10, P0-12 are `[x]`.
 
@@ -40,13 +43,14 @@ Do not delete items. If an item becomes impossible, change it to a logged decisi
 ## P1 — Clean slate (Tue 8 Dec evening – Wed 9 Dec)
 
 ### P1-A Git hygiene (archive first, then delete)
-- [ ] P1-01 Write the archive bundle of all refs before any deletion — done when: `git bundle create ~/roadster-archive/roadster-refs-2026-12-08.bundle --all` succeeds and `git bundle verify` passes. Record the sha256 of the bundle in `orchestration/decisions.md`.
-- [ ] P1-02 Save the dirty worktree changes as patches, then remove worktrees — done when: for each of the 24 merged worktrees with uncommitted edits and the 3 unmerged-dirty ones (`roadster-live-screens`, `L1E-3c65a8a`, `comms`), `git -C <dir> diff HEAD` and untracked files are saved under `~/roadster-archive/worktree-patches/<name>/` before `git worktree remove --force <dir>`. `git worktree list` shows only `main`.
-- [ ] P1-03 Prune and confirm — done when: `git worktree prune` runs, and `git worktree list` prints one line.
-- [ ] P1-04 Delete local branches merged into `origin/main` — done when: `git branch --merged origin/main` lists only `main`, and the deleted list is saved to `~/roadster-archive/deleted-branches.txt`.
-- [ ] P1-05 Delete the 11 unmerged local branches and the 6 unmerged remote branches only after P1-01 is verified — done when: the names are listed in `orchestration/decisions.md` with their last commit sha and the bundle reference. `comms` is included.
-- [ ] P1-06 Delete remote branches merged into `origin/main`, including every `claim/*` ref — done when: `git branch -r` shows only `origin/main` and `origin/HEAD`.
-- [ ] P1-07 Delete the local `.git/info/exclude` workarounds that hide `$TEMP/` — done when: `$TEMP/` is gone (P0-08) and the exclude file has no reference to it.
+- [x] P1-01 Write the archive bundle of all refs before any deletion — done when: `git bundle create ~/roadster-archive/roadster-refs-2026-12-08.bundle --all` succeeds and `git bundle verify` passes. Record the sha256 of the bundle in `orchestration/decisions.md`.
+- [x] P1-02 Save the dirty worktree changes as patches, then remove worktrees
+  - Evidence: 28 dirty worktrees saved to `~/roadster-archive/worktree-patches/` (tracked patch and untracked-name list each). `git worktree list` = main only. One folder `C:\Users\LOUJAN B\wt\L1A` is still locked by another process; re-run `robocopy` to `~/roadster-archive/wt-leftover/` after it is closed (open item P1-30). — done when: for each of the 24 merged worktrees with uncommitted edits and the 3 unmerged-dirty ones (`roadster-live-screens`, `L1E-3c65a8a`, `comms`), `git -C <dir> diff HEAD` and untracked files are saved under `~/roadster-archive/worktree-patches/<name>/` before `git worktree remove --force <dir>`. `git worktree list` shows only `main`.
+- [x] P1-03 Prune and confirm — done when: `git worktree prune` runs, and `git worktree list` prints one line.
+- [x] P1-04 Delete local branches merged into `origin/main` — done when: `git branch --merged origin/main` lists only `main`, and the deleted list is saved to `~/roadster-archive/deleted-branches.txt`.
+- [x] P1-05 Delete the 11 unmerged local branches and the 6 unmerged remote branches only after P1-01 is verified — done when: the names are listed in `orchestration/decisions.md` with their last commit sha and the bundle reference. `comms` is included.
+- [x] P1-06 Delete remote branches merged into `origin/main`, including every `claim/*` ref — done when: `git branch -r` shows only `origin/main` and `origin/HEAD`.
+- [x] P1-07 Delete the local `.git/info/exclude` workarounds that hide `$TEMP/` — done when: `$TEMP/` is gone (P0-08) and the exclude file has no reference to it.
 
 ### P1-B Remove synthetic and mock product code
 - [ ] P1-08 Remove the synthetic generator — done when: `roadster/synth/`, `tests/synth/`, `tools/make_ui_fixtures.py`, `tests/ui_fixtures/`, `tools/e2e_extract.py`, `tools/evaluate_seeds.py`, `tools/diagnose_defects.py`, `tools/advisory_adjudication.py` are deleted; `grep -r "roadster.synth"` in `roadster/`, `tests/`, `tools/`, and `api/` returns nothing.
@@ -74,6 +78,10 @@ Do not delete items. If an item becomes impossible, change it to a logged decisi
 - [ ] P1-26 Update the Makefile — done when: `make demo`, `make e2e`, `make e2e-extract`, `make assure`, `make synth` targets are removed; `make verify-fast` exists and runs lint, types and tests; `make sample-*` targets remain only if P1-13 keeps the sample CLI.
 - [ ] P1-27 Update `pyproject.toml` and `requirements/` — done when: no dependency is left for a deleted module, and `LICENSES.csv` matches the remaining dependencies.
 - [ ] P1-28 Make the tree green after the deletions — done when: `uv run pytest -q -x` on the remaining tests passes or each failing test is deleted with a reason in the TODO change log at the bottom. Record the count.
+
+- [ ] P1-30 Finish moving the locked worktree folder — done when: `C:\Users\LOUJAN B\wt` no longer exists; the remaining contents are moved with `robocopy /E /MOVE` into `~/roadster-archive/wt-leftover/` (the folder `L1A` was in use by another process on 8 Dec).
+- [x] P1-31 Move five leftover repository clones out of Temp — done when: `l1c-clone`, `roadster-clone-final`, `roadster-clone-test`, `hack-agents-clean-clone-44lf_ea9`, `vercel-clone` are under `~/roadster-private/temp-clones/` (they may hold sample copies; moved, not read).
+  - Evidence: 5 folders in `~/roadster-private/temp-clones/`.
 
 **Phase P1 exit:** P1-01 through P1-28 are `[x]`; `make verify-fast` green; `git worktree list` prints one line; `git branch -a` shows only `main` and `origin/main`.
 
