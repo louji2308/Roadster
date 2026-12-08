@@ -91,13 +91,14 @@ The diagnose output matches 14 of 23 defect IDs.
 
 ## Deployment
 
-- Vercel project `louji2308-7257s-projects/roadster`. `npx vercel ls roadster` on 2026-12-08 lists
-  as the newest Production deployment `roadster-4ueqhfzss-louji2308-7257s-projects.vercel.app`,
-  Ready, about 10 minutes old at check time.
-- That deployment's `/api/meta` returns `302` to Vercel SSO (Deployment Protection). Previews are
-  protected too.
-- The production domain `roadster.p0s.dev` did not resolve here (`curl` `000`). The owner states
-  it is a Deployment Protection Exception; this pass did not confirm that.
+- Vercel project `louji2308-7257s-projects/roadster`, Git-connected to `louji2308/Roadster`,
+  production branch `main`.
+- Production domain: `https://roadster-louji2308-7257s-projects.vercel.app`. It is a Deployment
+  Protection Exception set by the owner. Measured 2026-12-08: `/` and `/api/meta` return `200`;
+  `/api/meta` reports `SYNTHETIC`. The alias currently points at deployment
+  `roadster-rcetjnmvg-louji2308-7257s-projects.vercel.app`.
+- Per-deployment URLs and preview URLs stay protected by Vercel SSO (`302`). This is expected.
+- No custom domain is configured. The only production address is the `vercel.app` domain above.
 - Deployed mode (`ROADSTER_DEPLOY=1`, set in `api/index.py`) is synthetic only. Package upload,
   import and run return 403 `DEPLOY_READ_ONLY`. Reviews are written to `/tmp` and can disappear.
 
@@ -135,12 +136,12 @@ The diagnose output matches 14 of 23 defect IDs.
 ## Open decisions for the owner
 
 1. **Notice deadline.** The owner states Mon 14 Dec 2026, 11:00 IST. The Notice PDF was not re-read.
-   `AGENTS.md` §0 (protected, O-only) still says Mon 7 Dec 2026, 11:00 IST; O must update it.
+   `AGENTS.md` §0 is updated to the same date.
 2. **MAJOR severity.** Decide whether the 64 MAJOR engine findings may stay MAJOR without
    primary-sourced rule cards, or be demoted until sources are recorded.
 3. **H05.** Decide whether to fix the EDITION-CITATION rule or the H05 hard-negative expectation.
-4. **Production domain.** Confirm DNS for `roadster.p0s.dev` and the Deployment Protection
-   Exception. Decide whether to publish the URL.
+4. **Production domain.** No custom domain is configured. Decide whether to add one, or publish
+   the `vercel.app` URL as the demo address.
 5. **Public repository.** `docs/submission/deploy.md` records the repository as public, per the
    owner. AGENTS §2.1.7 requires explicit approval and a confidentiality scan. Confirm both.
 6. **Lane reports.** The 19 reports under `docs/reports/` are approved records (AGENTS §7.9). This

@@ -10,7 +10,7 @@
 ## 0. Mission, clock, scoring
 
 - **Product.** Roadster — contract-aware DPR validation for NHAI Hackathon 8.0: claim ledger on a chainage spine → contract precedence engine + edition-aware provision resolver → Skeptic (refutation battery) → evidence-first officer workbench + assurance (accuracy card, coverage certificate).
-- **Deadline.** Mon **7 Dec 2026, 11:00 IST**. Internal upload target ≤ 08:30. All times IST. Clock is tracked as **T-minus hours**; O re-baselines it at P0 start (see plan §8).
+- **Deadline.** Mon **14 Dec 2026, 11:00 IST** (extended by the owner from 7 Dec). Internal upload target ≤ 08:30. All times IST. Clock is tracked as **T-minus hours**; O re-baselines it at P0 start (see plan §8).
 - **Scoring (100).** Innovation 30 · Feasibility 30 · Scalability & Sustainability 20 · Presentation & Documentation 20. Judges are highway/technology experts. Every task you take must move one of these; if it moves none, skip it.
 - **Win conditions.** (1) schedule validation + cross-document consistency demonstrably working; (2) a real run on the sample with ≥ 1 officer-recognisable finding (human-verified); (3) an honest accuracy card incl. misses; (4) an exceptional UI faithful to `DESIGN.md`; (5) docs covering Notice deliverables 1–5. A polished demo without (2) loses to a plainer one with it.
 - **Not a chatbot.** Reliability, explainability, practical utility. No chat panel. Ever.
