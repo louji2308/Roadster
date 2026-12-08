@@ -13,7 +13,7 @@ from typing import ClassVar
 
 from roadster.synth import defects as D
 from roadster.synth.anchors import AnchorSpec
-from roadster.synth.model import ProjectTruth, Structure
+from roadster.synth.model import ProjectTruth, Structure, money
 from roadster.synth.pdfdoc import CONTENT_W, PdfBuilder, PdfDocument
 from roadster.synth.variant import CANONICAL, Variant
 
@@ -160,7 +160,7 @@ class ScheduleA(_Renderer):
         for index, structure in enumerate(ordered):
             literal = v.chainage(structure.existing_chainage_m)
             rows.append([str(index + 1), structure.key, structure.kind, literal, ""])
-            if structure.key in {"BR-01", "BR-02"}:
+            if structure.key in {"BR-01", "BR-02"} or structure.key == self.truth.plan.basis_key:
                 anchors[(index, 3)] = AnchorSpec(
                     "STRUCTURE",
                     structure.key,
@@ -427,24 +427,38 @@ class TcsSchedule(_Renderer):
 class Report(_Renderer):
     """DPR report extract: identity, summary, Chapter 6 structures and cost summary."""
 
-    printed_total = 18
-    page_offset_from = 8
-    page_offset = 1
-    FOOTER_SPECS: ClassVar[dict[int, AnchorSpec]] = {
-        7: AnchorSpec("DOCUMENT", "PAGE-07", "page_number", "Page 7 of 18"),
-        8: AnchorSpec("DOCUMENT", "PAGE-08", "page_number", "Page 9 of 18"),
-    }
-
     def __init__(self, truth: ProjectTruth, variant: Variant = CANONICAL) -> None:
         super().__init__(D.REPORT, "DPR Volume I - Report (extract)", truth, variant)
+        plan = truth.plan
+        self.printed_total = plan.printed_pages
+        self.page_offset_from = plan.page_gap + 1
+        self.page_offset = 1
+        self.footer_specs = {
+            plan.page_gap: AnchorSpec(
+                "DOCUMENT",
+                f"PAGE-{plan.page_gap:02d}",
+                "page_number",
+                f"Page {plan.page_gap} of {plan.printed_pages}",
+            ),
+            plan.page_gap + 1: AnchorSpec(
+                "DOCUMENT",
+                f"PAGE-{plan.page_gap + 1:02d}",
+                "page_number",
+                f"Page {plan.page_gap + 2} of {plan.printed_pages}",
+            ),
+        }
 
     def body(self, b: PdfBuilder) -> None:
+        plan = self.truth.plan
+        identity = f"{plan.report_code} - {plan.report_name}"
+        figures = money(plan.cost_figures)
+        length_km = plan.report_length_km
         b.heading("Detailed project report - Volume I")
         b.spacer(6)
         b.table(
             None,
             [
-                ["Project code", "NH-048 - Testpur-Bypur Bypass"],
+                ["Project code", identity],
                 ["Package", "Bypass and widening, Package I"],
                 ["Bid date", BID_DATE_TEXT],
                 ["Report revision", REVISION],
@@ -456,7 +470,7 @@ class Report(_Renderer):
                     "PROJECT",
                     "COVER",
                     "project_identity",
-                    "NH-048 - Testpur-Bypur Bypass",
+                    identity,
                 ),
             },
         )
@@ -480,10 +494,10 @@ class Report(_Renderer):
         b.table(
             None,
             [
-                ["Project length (km)", "12.500"],
-                ["Total structures", "24"],
-                ["Estimated cost (Rs.)", "3,80,00,000.00"],
-                ["Estimated cost in words", "Rupees Three Crore Fifty Lakh only"],
+                ["Project length (km)", length_km],
+                ["Total structures", str(plan.report_structure_count)],
+                ["Estimated cost (Rs.)", figures],
+                ["Estimated cost in words", plan.cost_words],
             ],
             [180, 331.28],
             anchors={
@@ -491,30 +505,30 @@ class Report(_Renderer):
                     "PROJECT",
                     "SUMMARY",
                     "project_length_km",
-                    "12.500",
-                    value_decimal=Decimal("12.500"),
+                    length_km,
+                    value_decimal=Decimal(length_km),
                     unit="km",
                 ),
                 (1, 1): AnchorSpec(
                     "PROJECT",
                     "SUMMARY",
                     "structure_count",
-                    "24",
-                    value_decimal=Decimal(24),
+                    str(plan.report_structure_count),
+                    value_decimal=Decimal(plan.report_structure_count),
                 ),
                 (2, 1): AnchorSpec(
                     "COST",
                     "COST",
                     "cost_in_figures",
-                    "3,80,00,000.00",
-                    value_decimal=Decimal("38000000.00"),
+                    figures,
+                    value_decimal=plan.cost_figures,
                     unit="INR",
                 ),
                 (3, 1): AnchorSpec(
                     "COST",
                     "COST",
                     "cost_in_words",
-                    "Rupees Three Crore Fifty Lakh only",
+                    plan.cost_words,
                 ),
             },
         )
@@ -560,10 +574,21 @@ class Report(_Renderer):
         b.heading("Chapter 6 - Design standards")
         b.table(
             ["Parameter", "Standard", "Remark"],
-            [["Concrete road bridges", "IRC:112-2020", "Design of concrete road bridges"]],
+            [
+                [
+                    "Concrete road bridges",
+                    f"IRC:112-{plan.report_edition_year}",
+                    "Design of concrete road bridges",
+                ]
+            ],
             [150, 130, 231.28],
             anchors={
-                (0, 1): AnchorSpec("STANDARD", "CH6", "edition_citation", "IRC:112-2020"),
+                (0, 1): AnchorSpec(
+                    "STANDARD",
+                    "CH6",
+                    "edition_citation",
+                    f"IRC:112-{plan.report_edition_year}",
+                ),
             },
         )
         b.paragraph(
@@ -574,31 +599,32 @@ class Report(_Renderer):
         b.page_break()
         b.heading("Chapter 7 - Cost summary")
         b.paragraph(
-            "The estimated cost is Rs. 3,80,00,000.00 (Rupees Three Crore Fifty Lakh only). "
+            f"The estimated cost is Rs. {money(plan.cost_figures)} ({plan.cost_words}). "
             "Item rates are given in the cost workbook issued with this report."
         )
 
     def _structure_table(
         self, start: int, count: int
     ) -> tuple[list[list[str]], dict[tuple[int, int], AnchorSpec]]:
-        """Report Table 6.1: omits CD-04, adds BR-07, and carries the seeded drift."""
+        """Report Table 6.1: omits one scheduled structure, adds a report-only one."""
+        plan = self.truth.plan
         entries: list[tuple[Decimal, Structure | None]] = [
             (structure.design_chainage_m, structure)
             for structure in self.truth.structures
-            if structure.key != "CD-04"
+            if structure.key != plan.missing_key
         ]
-        entries.append((Decimal("6500"), None))
+        entries.append((plan.extra_chainage_m, None))
         ordered = self.variant.order(sorted(entries, key=lambda item: item[0]))
 
         rows: list[list[str]] = []
         anchors: dict[tuple[int, int], AnchorSpec] = {}
         for row, (_chainage, structure) in enumerate(ordered[start : start + count]):
             if structure is None:
-                # BR-07 exists only in the report (D09).
-                chainage_m = Decimal("6500")
+                # The extra structure exists only in the report (D09).
+                chainage_m = plan.extra_chainage_m
                 cells = [
                     "BRIDGE",
-                    "BR-07 - Minor bridge over field channel",
+                    f"{plan.extra_key} - Minor bridge over field channel",
                     self.variant.chainage(chainage_m),
                     "2 x 16 m",
                     "7.50",
@@ -607,7 +633,7 @@ class Report(_Renderer):
                 ]
                 anchors[(row, 3)] = AnchorSpec(
                     "STRUCTURE",
-                    "BR-07",
+                    plan.extra_key,
                     "chainage",
                     self.variant.chainage(chainage_m),
                     value_decimal=chainage_m,
@@ -624,6 +650,7 @@ class Report(_Renderer):
         self, structure: Structure, row: int
     ) -> tuple[list[str], dict[tuple[int, int], AnchorSpec]]:
         """Cells for one report row, carrying the seeded drift away from Schedule B."""
+        plan = self.truth.plan
         kind = structure.kind
         description = f"{structure.key} - {structure.name}"
         chainage = structure.design_chainage_m
@@ -632,17 +659,19 @@ class Report(_Renderer):
         deck = _fmt(structure.deck_width_m)
         skew = f"{structure.skew_deg:g}°"
         carriageway_value = structure.carriageway_m
-        if structure.key == "BR-02":
-            # D05: the report locates BR-02 by its existing chainage in a design table.
+        if structure.key == plan.basis_key:
+            # D05: the report locates the structure by its existing chainage in a design table.
             chainage = structure.existing_chainage_m
-        elif structure.key == "BR-03":
-            # D03: digit transposition 6+800 -> 8+600. D06: carriageway drift.
-            chainage = Decimal("8600")
-            carriageway = "10.50"
-            carriageway_value = Decimal(carriageway)
-        elif structure.key == "BR-04":
-            # D06: span arrangement drift 4 x 20 m -> 5 x 20 m.
-            span = "5 x 20 m"
+        if structure.key == plan.transpose_key:
+            # D03: transposed digits in the report table.
+            chainage = plan.transposed_chainage_m
+        if structure.key == plan.width_key:
+            # D06: carriageway width drift.
+            carriageway = _fmt(plan.drifted_carriageway_m)
+            carriageway_value = plan.drifted_carriageway_m
+        if structure.key == plan.span_key:
+            # D06: span arrangement drift.
+            span = plan.drifted_span
         cells = [
             kind,
             description,

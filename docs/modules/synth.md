@@ -43,6 +43,29 @@ page-number gaps, bid/total/date errors. H01–H07 are look-alikes that must sta
 Each instance lists the anchor ids a detector must compare, so a missed defect is a manifest
 mismatch, not a guess.
 
+## Seeding
+
+`roadster/synth/plan.py` holds a frozen `DefectPlan` and `plan_for_seed(seed, structures)`.
+The plan names, for every family, the entity that carries the defect and the values it uses:
+which structure breaches the limits, which chainage is transposed, which structure mixes
+existing and design basis, where the width/span drifts, which structure is missing or extra,
+the report identity/edition/length/cost, the page gap and empty slide, the marker offset, the
+BOQ quantities/rates/item codes, the TCS gap and overlap, and the subtotal delta.
+
+- **Seed 0 is the frozen demo plan.** `CANONICAL` reproduces the committed fixture exactly
+  (verified by `roadster synth --seed 0 --check` and `tests/synth/test_determinism.py`).
+- **Every other seed** derives one choice per field from
+  `sha256("roadster.synth.plan:<seed>:<field>")`, so a plan is deterministic and independent
+  of the `random` implementation. Different seeds move the same family to a different
+  structure and change the injected numbers; `tests/synth/test_seed_placement.py` asserts ten
+  held-out seeds have pairwise-distinct placements.
+- **Split.** `model.split_for_seed`: seeds 0–99 train, 100–199 test, everything else
+  (including the 2001–2010 evaluation seeds) holdout. Nothing is tuned on holdout seeds.
+
+Hard negatives keep their fixed placements: the trap is the same for every seed. The report
+`tests/synth/test_seed_consistency.py` expectations derive from `plan_for_seed`, never from a
+hard-coded value.
+
 ## Determinism and confidentiality
 
 Two renders of the same seed produce identical manifest and identical bytes, including after

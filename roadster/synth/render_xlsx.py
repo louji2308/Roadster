@@ -174,10 +174,11 @@ def build_cost_workbook(truth: ProjectTruth) -> tuple[bytes, list[Anchor]]:
             )
 
     # A derived row whose rate cache is broken (D17).
+    error_item = truth.plan.boq_error_item
     derived_row = len(rows) + 2
     derived = [
         "-",
-        "DR-01",
+        error_item,
         "Drainage items, derived from earlier schedule",
         "LS",
         None,
@@ -193,14 +194,14 @@ def build_cost_workbook(truth: ProjectTruth) -> tuple[bytes, list[Anchor]]:
     anchors.extend(
         [
             make_sheet_anchor(
-                AnchorSpec("BOQ", "DR-01", "boq_rate", "#REF!"),
+                AnchorSpec("BOQ", error_item, "boq_rate", "#REF!"),
                 D.BOQ,
                 REVISION,
                 ws.title,
                 f"H{derived_row}",
             ),
             make_sheet_anchor(
-                AnchorSpec("BOQ", "DR-01", "boq_amount", "#REF!"),
+                AnchorSpec("BOQ", error_item, "boq_amount", "#REF!"),
                 D.BOQ,
                 REVISION,
                 ws.title,

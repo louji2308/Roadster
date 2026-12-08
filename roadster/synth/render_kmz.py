@@ -19,8 +19,16 @@ from roadster.synth.variant import CANONICAL, Variant
 REVISION = "R3"
 SHEET = "placemarks"
 
-#: BR-02's marker is deliberately 50 m past its scheduled chainage (D19).
+#: The seeded marker offset map is built from the plan; seed 0 keeps BR-02 at +50 m (D19).
 MARKER_OFFSETS_M: dict[str, Decimal] = {"BR-02": Decimal("50")}
+
+
+def _offsets(truth: ProjectTruth) -> dict[str, Decimal]:
+    plan = truth.plan
+    if (plan.marker_key, plan.marker_offset_m) == ("BR-02", Decimal("50")):
+        return MARKER_OFFSETS_M
+    return {plan.marker_key: plan.marker_offset_m}
+
 
 LON_ORIGIN = Decimal("77.000000")
 LAT_ORIGIN = Decimal("28.000000")
@@ -50,8 +58,9 @@ def _placemark(structure_key: str, chainage_m: Decimal, description: str) -> str
 def build_kmz(truth: ProjectTruth, variant: Variant = CANONICAL) -> tuple[bytes, list[Anchor]]:
     placemarks: list[str] = []
     anchors: list[Anchor] = []
+    offsets = _offsets(truth)
     for structure in sorted(truth.structures, key=lambda s: s.design_chainage_m):
-        offset = MARKER_OFFSETS_M.get(structure.key, Decimal("0"))
+        offset = offsets.get(structure.key, Decimal("0"))
         marker_chainage = structure.design_chainage_m + offset
         literal = variant.chainage(marker_chainage)
         description = (

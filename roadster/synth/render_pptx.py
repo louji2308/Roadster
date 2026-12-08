@@ -52,62 +52,86 @@ def build_slides(truth: ProjectTruth) -> tuple[bytes, list[Anchor]]:
     prs.slide_width = Inches(13.333)
     prs.slide_height = Inches(7.5)
     anchors: list[Anchor] = []
+    empty_slide = truth.plan.empty_slide
 
     _add_title_slide(
         prs,
         "Synthetic Corridor - DPR summary",
         "SYNTHETIC fixture deck. Not a real project. For officer review only.",
     )
-    _add_bullets(
-        prs,
-        "Scope of works",
-        [
-            f"Package: {truth.package_name}",
-            "Widening to four lanes over 12.000 km of design chainage",
-            "Reconstruction of 25 structures and improvement of 3 facilities",
-            "Cost workbook and curve workbook issued separately",
-        ],
-    )
+    if empty_slide == 2:
+        _add_title_only(prs, "Scope of works")
+    else:
+        _add_bullets(
+            prs,
+            "Scope of works",
+            [
+                f"Package: {truth.package_name}",
+                "Widening to four lanes over 12.000 km of design chainage",
+                "Reconstruction of 25 structures and improvement of 3 facilities",
+                "Cost workbook and curve workbook issued separately",
+            ],
+        )
     bridges = sum(1 for s in truth.structures if s.kind == "BRIDGE")
-    _add_bullets(
-        prs,
-        "Structures proposed",
-        [
-            f"Total structures: 25 ({bridges} bridges, 2 vehicular underpasses, 1 flyover)",
-            f"First structure at {chainage_text(truth.structures[0].design_chainage_m)}",
-            "Structures are listed in Schedule B with span arrangements",
-        ],
-    )
-    # Slide 4: title frame only, no body (D16).
-    _add_title_only(prs, "Structure details")
-    _add_bullets(
-        prs,
-        "Cost summary",
-        [
-            f"Estimated cost: Rs. {money(truth.boq_lines[0].amount)} (first item shown)",
-            "Rates are fixture values only",
-            "See the cost workbook for item detail",
-        ],
-    )
-    _add_bullets(
-        prs,
-        "Status of this deck",
-        [
-            "Generated from a deterministic synthetic seed",
-            "No figure is measured from any drawing",
-            "Machine-generated; for officer review",
-        ],
-    )
+    if empty_slide == 3:
+        _add_title_only(prs, "Structures proposed")
+    else:
+        _add_bullets(
+            prs,
+            "Structures proposed",
+            [
+                f"Total structures: 25 ({bridges} bridges, 2 vehicular underpasses, 1 flyover)",
+                f"First structure at {chainage_text(truth.structures[0].design_chainage_m)}",
+                "Structures are listed in Schedule B with span arrangements",
+            ],
+        )
+    if empty_slide == 4:
+        # One slide carries a title frame only, no body (D16).
+        _add_title_only(prs, "Structure details")
+    else:
+        _add_bullets(
+            prs,
+            "Structure details",
+            [
+                "Every structure is listed in Schedule B with its chainage",
+                "Span arrangements are stated as spans times span",
+                "Written dimensions only; no dimension is scaled from a drawing",
+            ],
+        )
+    if empty_slide == 5:
+        _add_title_only(prs, "Cost summary")
+    else:
+        _add_bullets(
+            prs,
+            "Cost summary",
+            [
+                f"Estimated cost: Rs. {money(truth.boq_lines[0].amount)} (first item shown)",
+                "Rates are fixture values only",
+                "See the cost workbook for item detail",
+            ],
+        )
+    if empty_slide == 6:
+        _add_title_only(prs, "Status of this deck")
+    else:
+        _add_bullets(
+            prs,
+            "Status of this deck",
+            [
+                "Generated from a deterministic synthetic seed",
+                "No figure is measured from any drawing",
+                "Machine-generated; for officer review",
+            ],
+        )
 
     for slide_index, slide in enumerate(prs.slides, start=1):
-        if slide_index == 4:
+        if slide_index == empty_slide:
             anchors.append(
                 make_sheet_anchor(
-                    AnchorSpec("SLIDE", "S4", "slide_content", "", empty_state="NIL"),
+                    AnchorSpec("SLIDE", f"S{slide_index}", "slide_content", "", empty_state="NIL"),
                     D.SLIDES,
                     REVISION,
                     f"slide-{slide_index}",
-                    "S4",
+                    f"S{slide_index}",
                 )
             )
         else:

@@ -9,6 +9,10 @@ no expected verdict.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from decimal import Decimal
+
+from roadster.synth.model import money
+from roadster.synth.plan import CANONICAL, DefectPlan
 
 # Document identifiers used by the renderers and the manifest.
 SCH_A = "SCH_A"
@@ -108,7 +112,14 @@ class DefectInstance:
     must_stay_silent: bool = False
 
 
-def _instances() -> tuple[DefectInstance, ...]:
+def _instances(plan: DefectPlan) -> tuple[DefectInstance, ...]:
+    """Build the defect catalog for one plan: placements and notes follow the seed."""
+
+    def note_chainage(metres: Decimal) -> str:
+        """Whole-metre ``km+m`` text for notes (the rendered cells use the variant)."""
+        km, rest = divmod(int(metres), 1000)
+        return f"{km}+{rest:03d}"
+
     def defect(
         cid: str, family: str, evidence: tuple[EvidenceRef, ...], note: str
     ) -> DefectInstance:
@@ -134,16 +145,24 @@ def _instances() -> tuple[DefectInstance, ...]:
             must_stay_silent=True,
         )
 
+    product = (plan.rcc_quantity * plan.rcc_rate).quantize(Decimal("0.01"))
+    required_area = (plan.boq_length_m * plan.boq_width_m).quantize(Decimal("0.01"))
+    gap_size = plan.tcs3_start_m - plan.tcs2_end_m
+    overlap_size = plan.tcs3_end_m - plan.tcs4_start_m
+    words_phrase = plan.cost_words.removeprefix("Rupees ").removesuffix(" only").lower()
+    figures_text = money(plan.cost_figures).partition(".")[0]
+
     return (
         defect(
             "D01-01",
             "D01",
             (
-                EvidenceRef(BOQ, "RCC-M30#1", "boq_quantity"),
-                EvidenceRef(BOQ, "RCC-M30#1", "boq_rate"),
-                EvidenceRef(BOQ, "RCC-M30#1", "boq_amount"),
+                EvidenceRef(BOQ, f"{plan.boq_duplicate_item}#1", "boq_quantity"),
+                EvidenceRef(BOQ, f"{plan.boq_duplicate_item}#1", "boq_rate"),
+                EvidenceRef(BOQ, f"{plan.boq_duplicate_item}#1", "boq_amount"),
             ),
-            "Quantity x rate = 4349700.00 but the amount cell states 4394700.00.",
+            f"Quantity x rate = {product:.2f} but the amount cell states "
+            f"{plan.rcc_amount_stated:.2f}.",
         ),
         defect(
             "D02-01",
@@ -152,52 +171,56 @@ def _instances() -> tuple[DefectInstance, ...]:
                 EvidenceRef(REPORT, "COST", "cost_in_words"),
                 EvidenceRef(REPORT, "COST", "cost_in_figures"),
             ),
-            "Words say three crore fifty lakh; figures say 3,80,00,000.",
+            f"Words say {words_phrase}; figures say {figures_text}.",
         ),
         defect(
             "D03-01",
             "D03",
             (
-                EvidenceRef(SCH_B, "BR-03", "chainage"),
-                EvidenceRef(REPORT, "BR-03", "chainage"),
+                EvidenceRef(SCH_B, plan.transpose_key, "chainage"),
+                EvidenceRef(REPORT, plan.transpose_key, "chainage"),
             ),
-            "Schedule B 6+800; report transposes the digits to 8+600.",
+            f"Schedule B {note_chainage(plan.transpose_schedule_m)}; report transposes the "
+            f"digits to {note_chainage(plan.transposed_chainage_m)}.",
         ),
         defect(
             "D04-01",
             "D04",
             (
-                EvidenceRef(SCH_B, "FLY-01", "chainage"),
+                EvidenceRef(SCH_B, plan.outlier_key, "chainage"),
                 EvidenceRef(SCH_B, "PROJECT", "chainage_limits"),
             ),
-            "FLY-01 at 12+900 lies beyond the 0+000 to 12+000 project limits.",
+            f"{plan.outlier_key} at {note_chainage(plan.outlier_chainage_m)} lies beyond the "
+            "0+000 to 12+000 project limits.",
         ),
         defect(
             "D05-01",
             "D05",
             (
-                EvidenceRef(SCH_A, "BR-02", "chainage"),
-                EvidenceRef(REPORT, "BR-02", "chainage"),
+                EvidenceRef(SCH_A, plan.basis_key, "chainage"),
+                EvidenceRef(REPORT, plan.basis_key, "chainage"),
             ),
-            "Report locates BR-02 by its existing chainage 5+150 in a design table.",
+            f"Report locates {plan.basis_key} by its existing chainage "
+            f"{note_chainage(plan.basis_existing_m)} in a design table.",
         ),
         defect(
             "D06-01",
             "D06",
             (
-                EvidenceRef(SCH_B, "BR-03", "carriageway_width"),
-                EvidenceRef(REPORT, "BR-03", "carriageway_width"),
+                EvidenceRef(SCH_B, plan.width_key, "carriageway_width"),
+                EvidenceRef(REPORT, plan.width_key, "carriageway_width"),
             ),
-            "Carriageway 7.50 m in Schedule B, 10.50 m in the report.",
+            f"Carriageway 7.50 m in Schedule B, {plan.drifted_carriageway_m:.2f} m in the report.",
         ),
         defect(
             "D06-02",
             "D06",
             (
-                EvidenceRef(SCH_B, "BR-04", "span_arrangement"),
-                EvidenceRef(REPORT, "BR-04", "span_arrangement"),
+                EvidenceRef(SCH_B, plan.span_key, "span_arrangement"),
+                EvidenceRef(REPORT, plan.span_key, "span_arrangement"),
             ),
-            "Span arrangement 4 x 20 m in Schedule B, 5 x 20 m in the report.",
+            f"Span arrangement {plan.span_schedule} in Schedule B, {plan.drifted_span} in the "
+            "report.",
         ),
         defect(
             "D07-01",
@@ -206,25 +229,26 @@ def _instances() -> tuple[DefectInstance, ...]:
                 EvidenceRef(SCH_B, "PROJECT", "structure_count"),
                 EvidenceRef(REPORT, "SUMMARY", "structure_count"),
             ),
-            "Schedule B totals 25 structures; the report summary states 24.",
+            "Schedule B totals 25 structures; the report summary states "
+            f"{plan.report_structure_count}.",
         ),
         defect(
             "D08-01",
             "D08",
             (
-                EvidenceRef(SCH_B, "CD-04", "chainage"),
+                EvidenceRef(SCH_B, plan.missing_key, "chainage"),
                 EvidenceRef(REPORT, "TABLE6", "structure_count"),
             ),
-            "CD-04 appears in Schedule B but not in the report structures table.",
+            f"{plan.missing_key} appears in Schedule B but not in the report structures table.",
         ),
         defect(
             "D09-01",
             "D09",
             (
-                EvidenceRef(REPORT, "BR-07", "chainage"),
+                EvidenceRef(REPORT, plan.extra_key, "chainage"),
                 EvidenceRef(SCH_B, "PROJECT", "structure_count"),
             ),
-            "The report table lists BR-07, which no schedule proposes.",
+            f"The report table lists {plan.extra_key}, which no schedule proposes.",
         ),
         defect(
             "D10-01",
@@ -233,23 +257,24 @@ def _instances() -> tuple[DefectInstance, ...]:
                 EvidenceRef(SCH_D, "DEV-02", "edition_citation"),
                 EvidenceRef(REPORT, "CH6", "edition_citation"),
             ),
-            "Schedule D cites IRC:112-2011; report Chapter 6 cites IRC:112-2020.",
+            "Schedule D cites IRC:112-2011; report Chapter 6 cites "
+            f"IRC:112-{plan.report_edition_year}.",
         ),
         defect(
             "D12-01",
             "D12",
             (
-                EvidenceRef(BOQ, "RCC-M30#1", "boq_item_code"),
-                EvidenceRef(BOQ, "RCC-M30#2", "boq_item_code"),
+                EvidenceRef(BOQ, f"{plan.boq_duplicate_item}#1", "boq_item_code"),
+                EvidenceRef(BOQ, f"{plan.boq_duplicate_item}#2", "boq_item_code"),
             ),
-            "Item RCC-M30 is billed twice with identical quantity and rate.",
+            f"Item {plan.boq_duplicate_item} is billed twice with identical quantity and rate.",
         ),
         defect(
             "D13-01",
             "D13",
             (
-                EvidenceRef(BOQ, "WMM-01#1", "boq_unit"),
-                EvidenceRef(BOQ, "WMM-01#2", "boq_unit"),
+                EvidenceRef(BOQ, f"{plan.boq_area_item}#1", "boq_unit"),
+                EvidenceRef(BOQ, f"{plan.boq_area_item}#2", "boq_unit"),
             ),
             "The same item code is billed once in SQM and once in CUM.",
         ),
@@ -257,10 +282,11 @@ def _instances() -> tuple[DefectInstance, ...]:
             "D14-01",
             "D14",
             (
-                EvidenceRef(BOQ, "WMM-01#1", "boq_length"),
-                EvidenceRef(BOQ, "WMM-01#1", "boq_quantity"),
+                EvidenceRef(BOQ, f"{plan.boq_area_item}#1", "boq_length"),
+                EvidenceRef(BOQ, f"{plan.boq_area_item}#1", "boq_quantity"),
             ),
-            "Length 1250.00 m x 7.50 m needs 9375.00 SQM; 9000.00 is billed.",
+            f"Length {plan.boq_length_m:.2f} m x {plan.boq_width_m:.2f} m needs "
+            f"{required_area:.2f} SQM; {plan.boq_area_quantity:.2f} is billed.",
         ),
         defect(
             "D15-01",
@@ -269,29 +295,30 @@ def _instances() -> tuple[DefectInstance, ...]:
                 EvidenceRef(REPORT, "COVER", "project_identity"),
                 EvidenceRef(SCH_B, "COVER", "project_identity"),
             ),
-            "Report cover says NH-048 / Testpur-Bypur Bypass; schedules say NH-000.",
+            f"Report cover says {plan.report_code} / {plan.report_name}; schedules say NH-000.",
         ),
         defect(
             "D16-01",
             "D16",
             (
-                EvidenceRef(REPORT, "PAGE-07", "page_number"),
-                EvidenceRef(REPORT, "PAGE-08", "page_number"),
+                EvidenceRef(REPORT, f"PAGE-{plan.page_gap:02d}", "page_number"),
+                EvidenceRef(REPORT, f"PAGE-{plan.page_gap + 1:02d}", "page_number"),
             ),
-            "Report footer jumps from page 7 to page 9 of 18.",
+            f"Report footer jumps from page {plan.page_gap} to page {plan.page_gap + 2} "
+            f"of {plan.printed_pages}.",
         ),
         defect(
             "D16-02",
             "D16",
-            (EvidenceRef(SLIDES, "S4", "slide_content"),),
-            "Slide 4 carries a title frame but no body content.",
+            (EvidenceRef(SLIDES, f"S{plan.empty_slide}", "slide_content"),),
+            f"Slide {plan.empty_slide} carries a title frame but no body content.",
         ),
         defect(
             "D17-01",
             "D17",
             (
-                EvidenceRef(BOQ, "DR-01", "boq_rate"),
-                EvidenceRef(BOQ, "DR-01", "boq_amount"),
+                EvidenceRef(BOQ, plan.boq_error_item, "boq_rate"),
+                EvidenceRef(BOQ, plan.boq_error_item, "boq_amount"),
             ),
             "Rate cell holds #REF! so the amount cannot be recomputed.",
         ),
@@ -302,7 +329,7 @@ def _instances() -> tuple[DefectInstance, ...]:
                 EvidenceRef(BOQ, "SUB-TOTAL", "boq_amount"),
                 EvidenceRef(BOQ, "EW-01#1", "boq_amount"),
             ),
-            "Sub total is hard-coded 100.00 above the sum of its components.",
+            f"Sub total is hard-coded {plan.subtotal_delta:.2f} above the sum of its components.",
         ),
         defect(
             "D18-01",
@@ -311,7 +338,8 @@ def _instances() -> tuple[DefectInstance, ...]:
                 EvidenceRef(TCS, "TCS-02", "tcs_to"),
                 EvidenceRef(TCS, "TCS-03", "tcs_from"),
             ),
-            "A 500 m reach between 4+500 and 5+000 has no surface interval.",
+            f"A {gap_size:.0f} m reach between {note_chainage(plan.tcs2_end_m)} and "
+            f"{note_chainage(plan.tcs3_start_m)} has no surface interval.",
         ),
         defect(
             "D18-02",
@@ -320,16 +348,20 @@ def _instances() -> tuple[DefectInstance, ...]:
                 EvidenceRef(TCS, "TCS-03", "tcs_to"),
                 EvidenceRef(TCS, "TCS-04", "tcs_from"),
             ),
-            "Intervals 5+000-7+500 and 7+000-9+000 overlap by 500 m.",
+            f"Intervals {note_chainage(plan.tcs3_start_m)}-{note_chainage(plan.tcs3_end_m)} and "
+            f"{note_chainage(plan.tcs4_start_m)}-{note_chainage(plan.tcs4_end_m)} overlap by "
+            f"{overlap_size:.0f} m.",
         ),
         defect(
             "D19-01",
             "D19",
             (
-                EvidenceRef(KMZ, "BR-02", "kmz_marker"),
-                EvidenceRef(SCH_B, "BR-02", "chainage"),
+                EvidenceRef(KMZ, plan.marker_key, "kmz_marker"),
+                EvidenceRef(SCH_B, plan.marker_key, "chainage"),
             ),
-            "The BR-02 marker sits at 5+250 while Schedule B says 5+200.",
+            f"The {plan.marker_key} marker sits at "
+            f"{note_chainage(plan.marker_schedule_m + plan.marker_offset_m)} while Schedule B "
+            f"says {note_chainage(plan.marker_schedule_m)}.",
         ),
         defect(
             "D20-01",
@@ -338,7 +370,7 @@ def _instances() -> tuple[DefectInstance, ...]:
                 EvidenceRef(REPORT, "SUMMARY", "project_length_km"),
                 EvidenceRef(SCH_B, "PROJECT", "chainage_limits"),
             ),
-            "Report derives 12.500 km from limits that give 12.000 km.",
+            f"Report derives {plan.report_length_km} km from limits that give 12.000 km.",
         ),
         negative(
             "H01-01",
@@ -397,7 +429,13 @@ def _instances() -> tuple[DefectInstance, ...]:
     )
 
 
-INSTANCES: tuple[DefectInstance, ...] = _instances()
+def instances_for(plan: DefectPlan) -> tuple[DefectInstance, ...]:
+    """The defect catalog for one seed's plan."""
+    return _instances(plan)
+
+
+#: The demo catalog: the plan the committed seed-0 fixture uses.
+INSTANCES: tuple[DefectInstance, ...] = _instances(CANONICAL)
 
 
 def injected_families() -> tuple[str, ...]:

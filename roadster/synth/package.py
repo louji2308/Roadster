@@ -12,6 +12,7 @@ from roadster.synth import manifest as M
 from roadster.synth.anchors import Anchor
 from roadster.synth.documents import REVISION, build_pdf_documents
 from roadster.synth.model import ProjectTruth, build_truth, split_for_seed
+from roadster.synth.plan import DefectPlan
 from roadster.synth.render_kmz import build_kmz
 from roadster.synth.render_pptx import build_slides
 from roadster.synth.render_xlsx import build_workbooks
@@ -138,8 +139,8 @@ def build_package(
         "documents": documents,
         "anchors": [M.anchor_json(anchor) for anchor in anchors],
         "tables": [M.table_json(table) for table in tables],
-        "defects": _resolve_defects(index),
-        "counts": _counts(documents, anchors, tables),
+        "defects": _resolve_defects(index, truth.plan),
+        "counts": _counts(documents, anchors, tables, truth.plan),
         "notes": list(truth.notes),
     }
     M.validate(manifest)
@@ -149,10 +150,12 @@ def build_package(
     return PackageResult(root=root, manifest=manifest)
 
 
-def _resolve_defects(index: dict[tuple[str, str, str], Anchor]) -> list[dict[str, Any]]:
+def _resolve_defects(
+    index: dict[tuple[str, str, str], Anchor], plan: DefectPlan
+) -> list[dict[str, Any]]:
     resolved: list[dict[str, Any]] = []
     missing: list[str] = []
-    for instance in D.INSTANCES:
+    for instance in D.instances_for(plan):
         anchor_ids: list[str] = []
         for reference in instance.evidence:
             anchor = index.get((reference.doc_id, reference.entity_key, reference.attribute))
@@ -181,8 +184,12 @@ def _resolve_defects(index: dict[tuple[str, str, str], Anchor]) -> list[dict[str
 
 
 def _counts(
-    documents: list[dict[str, Any]], anchors: list[Anchor], tables: list[dict[str, Any]]
+    documents: list[dict[str, Any]],
+    anchors: list[Anchor],
+    tables: list[dict[str, Any]],
+    plan: DefectPlan,
 ) -> dict[str, int]:
+    instances = D.instances_for(plan)
     return {
         "documents": len(documents),
         "pages": sum(int(doc["pages"] or 0) for doc in documents),
@@ -190,8 +197,8 @@ def _counts(
         "anchors": len(anchors),
         "tables": len(tables),
         "cells": sum(int(table["rows"]) * int(table["cols"]) for table in tables),
-        "defects": sum(1 for defect in D.INSTANCES if not defect.must_stay_silent),
-        "hard_negatives": sum(1 for defect in D.INSTANCES if defect.must_stay_silent),
+        "defects": sum(1 for defect in instances if not defect.must_stay_silent),
+        "hard_negatives": sum(1 for defect in instances if defect.must_stay_silent),
         "injected_families": len(D.injected_families()),
     }
 

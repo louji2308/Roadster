@@ -8,8 +8,10 @@ negatives are declared in :mod:`roadster.synth.defects` and referenced by stable
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from decimal import Decimal
+
+from roadster.synth.plan import DefectPlan, plan_for_seed
 
 D0 = Decimal("0")
 CENTS = Decimal("0.01")
@@ -137,6 +139,7 @@ class CurvePoint:
 @dataclass(frozen=True)
 class ProjectTruth:
     seed: int
+    plan: DefectPlan
     project_code: str
     project_name: str
     package_name: str
@@ -361,14 +364,17 @@ def _structures() -> tuple[Structure, ...]:
     )
 
 
-def _boq_lines() -> tuple[BoqLine, ...]:
+def _boq_lines(plan: DefectPlan) -> tuple[BoqLine, ...]:
     """Cost workbook lines, including the seeded defects and the H03 decoy rows."""
-    earthwork_qty = q("2812.50")  # 1250.00 m x 7.50 m x 0.30 m
-    gsb_qty = q("9375.00")  # 1250.00 m x 7.50 m
-    wmm_qty = q("9000.00")  # wrong: derived from 1250.00 x 7.20 -> D14
-    rcc_qty = q("486.00")
-    rcc_rate = q("8950.00")
-    rcc_amount_stated = q("4394700.00")  # digit swap from 486.00 x 8,950.00 -> D01
+    length = plan.boq_length_m
+    width = plan.boq_width_m
+    earthwork_qty = (length * width * q("0.30")).quantize(CENTS)
+    gsb_qty = (length * width).quantize(CENTS)
+    wmm_qty = plan.boq_area_quantity  # wrong: D14
+    rcc_qty = plan.rcc_quantity
+    rcc_rate = plan.rcc_rate
+    rcc_amount_stated = plan.rcc_amount_stated  # digit swap from qty x rate -> D01
+    duplicate_code = plan.boq_duplicate_item
     earthwork_amount = earthwork_qty * q("245.50")
     gsb_amount = gsb_qty * q("1180.00")
     wmm_amount = wmm_qty * q("1420.00")
@@ -376,14 +382,14 @@ def _boq_lines() -> tuple[BoqLine, ...]:
     component_total = (
         earthwork_amount + gsb_amount + wmm_amount + rcc_amount_stated + duplicate_amount
     )
-    hardcoded_total = component_total + q("100.00")  # D17: 100.00 above the components
+    hardcoded_total = component_total + plan.subtotal_delta  # D17: above the components
     lines = [
         BoqLine(
             "EW-01",
             "Roadway excavation in ordinary soil",
             "CUM",
-            q("1250.00"),
-            q("7.50"),
+            length,
+            width,
             earthwork_qty,
             q("245.50"),
             earthwork_amount,
@@ -392,25 +398,25 @@ def _boq_lines() -> tuple[BoqLine, ...]:
             "GSB-01",
             "Granular sub-base, grading II",
             "SQM",
-            q("1250.00"),
-            q("7.50"),
+            length,
+            width,
             gsb_qty,
             q("1180.00"),
             gsb_amount,
         ),
         BoqLine(
-            "WMM-01",
+            plan.boq_area_item,
             "Wet mix macadam, 250 mm compacted",
             "SQM",
-            q("1250.00"),
-            q("7.50"),
+            length,
+            width,
             wmm_qty,
             q("1420.00"),
             wmm_qty * q("1420.00"),
         ),
         BoqLine(
-            "RCC-M30",
-            "RCC M30 in bridge substructure",
+            duplicate_code,
+            f"RCC M{duplicate_code.split('-M')[-1]} in bridge substructure",
             "CUM",
             None,
             None,
@@ -419,8 +425,8 @@ def _boq_lines() -> tuple[BoqLine, ...]:
             rcc_amount_stated,
         ),
         BoqLine(
-            "RCC-M30",
-            "RCC M30 in bridge substructure",
+            duplicate_code,
+            f"RCC M{duplicate_code.split('-M')[-1]} in bridge substructure",
             "CUM",
             None,
             None,
@@ -431,7 +437,7 @@ def _boq_lines() -> tuple[BoqLine, ...]:
         # A zero-value duplicate preserves the unit conflict without double-counting
         # the same WMM item when downstream comparisons group by item code.
         BoqLine(
-            "WMM-01",
+            plan.boq_area_item,
             "Wet mix macadam, 250 mm compacted",
             "CUM",
             None,
@@ -466,16 +472,16 @@ def _boq_lines() -> tuple[BoqLine, ...]:
     return tuple(lines)
 
 
-def _tcs_intervals() -> tuple[TcsInterval, ...]:
-    """Traffic-control-section intervals with a gap and an overlap (D18)."""
+def _tcs_intervals(plan: DefectPlan) -> tuple[TcsInterval, ...]:
+    """Traffic-control-section intervals with a seeded gap and overlap (D18)."""
     return (
         TcsInterval("TCS-01", q("0"), q("2000"), "Dense bituminous macadam"),
-        TcsInterval("TCS-02", q("2000"), q("4500"), "Dense bituminous macadam"),
-        # gap 4+500 to 5+000
-        TcsInterval("TCS-03", q("5000"), q("7500"), "Bituminous concrete"),
-        # overlap 7+000 to 7+500
-        TcsInterval("TCS-04", q("7000"), q("9000"), "Bituminous concrete"),
-        TcsInterval("TCS-05", q("9000"), q("12000"), "Stone matrix asphalt"),
+        TcsInterval("TCS-02", q("2000"), plan.tcs2_end_m, "Dense bituminous macadam"),
+        # gap between TCS-02 and TCS-03
+        TcsInterval("TCS-03", plan.tcs3_start_m, plan.tcs3_end_m, "Bituminous concrete"),
+        # overlap between TCS-03 and TCS-04
+        TcsInterval("TCS-04", plan.tcs4_start_m, plan.tcs4_end_m, "Bituminous concrete"),
+        TcsInterval("TCS-05", plan.tcs4_end_m, q("12000"), "Stone matrix asphalt"),
     )
 
 
@@ -522,13 +528,32 @@ def _facilities() -> tuple[Facility, ...]:
     )
 
 
+def _place(structure: Structure, plan: DefectPlan) -> Structure:
+    """Move the plan's breach structure beyond the limits and keep FLY-01 inside them."""
+    if structure.key == plan.outlier_key:
+        return replace(structure, design_chainage_m=plan.outlier_chainage_m)
+    if structure.key == "FLY-01" and plan.outlier_key != "FLY-01":
+        return replace(structure, design_chainage_m=plan.flyover_chainage_m)
+    return structure
+
+
 def build_truth(seed: int) -> ProjectTruth:
-    """Build the project truth for a seed. Only cosmetic choices vary with the seed."""
+    """Build the project truth for a seed.
+
+    The seed picks the defect plan (:mod:`roadster.synth.plan`): which structure carries each
+    defect and which values it uses. Seed 0 is the frozen demo plan, so it reproduces the
+    committed fixture exactly.
+    """
     if isinstance(seed, bool) or not isinstance(seed, int) or seed < 0:
         raise ValueError("seed must be a non-negative integer")
     suffixes = ("A", "B", "C", "D", "E", "F")
-    # Seed varies the package suffix and a cosmetic note, never a quantity or chainage.
     suffix = suffixes[seed % len(suffixes)]
+    base_structures = _structures()
+    plan = plan_for_seed(
+        seed,
+        {item.key: (item.design_chainage_m, item.span_arrangement) for item in base_structures},
+    )
+    structures = tuple(_place(item, plan) for item in base_structures)
     notes = (
         f"Package suffix {suffix} chosen by seed {seed}.",
         "All content is invented for tests; it does not describe any real project.",
@@ -536,17 +561,18 @@ def build_truth(seed: int) -> ProjectTruth:
     )
     return ProjectTruth(
         seed=seed,
+        plan=plan,
         project_code="NH-000",
         project_name="Synthetic Corridor",
         package_name=f"Synthetic Corridor - Package {suffix}",
         district="Testpur",
         state="Teststate",
-        report_total_length_km="12.500",
-        structures=_structures(),
+        report_total_length_km=plan.report_length_km,
+        structures=structures,
         facilities=_facilities(),
         deviations=_deviations(),
-        tcs_intervals=_tcs_intervals(),
-        boq_lines=_boq_lines(),
+        tcs_intervals=_tcs_intervals(plan),
+        boq_lines=_boq_lines(plan),
         curve_points=_curve_points(),
         notes=notes,
     )
