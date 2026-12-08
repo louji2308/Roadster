@@ -1,6 +1,6 @@
 # Deploy the synthetic demo to Vercel
 
-Status: the config is on `chore/vercel-git`. The owner connects the repo; nothing has been deployed.
+Status (2026-12-08): deployed. The Vercel project `louji2308-7257s-projects/roadster` has a Production deployment in Ready state, and preview deployments are created on each push. The deployment URL requires Vercel SSO (Deployment Protection). The production domain `roadster.p0s.dev` did not resolve from the environment used for this check. See [`CURRENT-STATE.md`](../CURRENT-STATE.md) for the measured facts. The pre-connect checks below were written for the first connection; they were not re-run in the 2026-12-08 check.
 
 ## Repository visibility
 
@@ -54,7 +54,7 @@ No Vercel token or GitHub app setting is needed beyond the normal Git import. Cr
 ## What the deployed demo does and does not do
 
 - **Does:** serves only the synthetic package (seed 0). Every response carries mode `SYNTHETIC`, and the UI shows the SYNTHETIC watermark.
-- **Does not:** read `.private/`, `Demo/`, `docs/sample/` or `data/public/`. It never runs the real-document pipeline. The import and run endpoints are job stubs that execute nothing.
+- **Does not:** read `.private/`, `Demo/`, `docs/sample/` or `data/public/`. It never runs the pipeline. Package upload, import and run return 403 `DEPLOY_READ_ONLY` when `ROADSTER_DEPLOY=1`.
 - **Reviews reset.** Officer reviews saved in the demo are written to `/tmp` inside one function instance. They can disappear at any time, including between requests. Do not rely on them.
 - **Read-only code.** The function cannot write to the repository. All writes go to `/tmp`.
 - **Machine-generated output.** Every finding is labelled MACHINE-GENERATED — FOR OFFICER REVIEW. This is a prototype; it confers no right or preference in any NHAI procurement.

@@ -1,4 +1,6 @@
-﻿Facts refreshed on 2026-12-06 from the commands listed; wording otherwise as approved.
+﻿Historical record. For current facts see docs/CURRENT-STATE.md.
+
+Facts refreshed on 2026-12-06 from the commands listed; wording otherwise as approved.
 # P3 / L3C — pages: export, rules routes, circuit breaker, DOCX · worker report (approved)
 Worker: Claude Haiku subagent, tier T2 · branch p3/L3C-pages · PR #not run · final commit a53af6b
 Status: pushed, approved by H

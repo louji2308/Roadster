@@ -1,6 +1,8 @@
 # Data requirements and availability
 
 ## What we checked (6 Dec)
+
+Status: the 6 Dec probe below was not repeated on 2026-12-08. Public documents are still not in the repository.
 - Real sample: human-only (Strict Mode S). Agents never open it. Only the human runs `make sample-*` and returns structure-only numbers.
 - `data/public/` (public NHAI and MoRTH documents): **does not exist**. `tools/fetch_public.sh --dry-run` lists four public sources; nothing has been downloaded.
 - Public portals from this environment: the MoRTH circulars page returned a transport error; web search returned HTTP 402. **No public document is currently available to agents.**

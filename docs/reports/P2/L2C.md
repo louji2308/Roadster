@@ -1,4 +1,6 @@
-﻿Facts refreshed on 2026-12-06 from the commands listed; wording otherwise as approved.
+﻿Historical record. For current facts see docs/CURRENT-STATE.md.
+
+Facts refreshed on 2026-12-06 from the commands listed; wording otherwise as approved.
 # P2 / L2C — skeptic: refutations, verdicts, scribe, calibrator · worker report (approved)
 Worker: Claude Haiku subagent, tier T1 · branch p2/L2C-skeptic · PR #not run · final commit 7c80393
 Status: pushed, approved by H

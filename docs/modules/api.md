@@ -35,7 +35,9 @@ built from the workspace's findings and carry "MACHINE-GENERATED — FOR OFFICER
 - `GET /api/projects/{id}/coverage`, `GET /api/projects/{id}/chainage-spine`
 - `GET /api/projects/{id}/unmapped-headers` and `POST .../map`
 - `GET /api/assurance/scoreboard` (accuracy is null until a recorded run is scored)
-- `GET /api/rules`, `POST /api/rules/{id}/restore`
+- `GET /api/rules`, `POST /api/rules/{id}/restore`. The rule list comes from the mock repository (`roadster/api/mock.py`), not from `registry/rulecards/`.
+
+**Deployed mode** (`ROADSTER_DEPLOY=1`): package upload, import and run return 403 `DEPLOY_READ_ONLY`. Reviews are written under `/tmp`.
 
 **Not built (said plainly by the API):**
 - Re-running the demo: `POST /api/projects/SYN-PROJECT-01/run` and `.../import` answer FAILED with

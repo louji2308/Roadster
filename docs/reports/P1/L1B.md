@@ -1,4 +1,6 @@
-﻿
+﻿Historical record. For current facts see docs/CURRENT-STATE.md.
+
+
 # P1 / L1B — Ledger & normalisation · worker report (DRAFT)
 Worker: Claude Haiku subagent, tier T1 · branch p1/L1B-ledger-normalisation · PR: none found · lane commit 45044f0
 Status: blocked — awaiting H approval and V; this draft is not the report file.

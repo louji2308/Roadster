@@ -1,3 +1,5 @@
+Historical record. For current facts see docs/CURRENT-STATE.md.
+
 # Roadster decisions (P0 seed)
 
 | ID | Decision | Status / rationale |

@@ -22,7 +22,12 @@ project's path and licence rules without reading any document content.
 - Inputs: `contracts/**`, `policy/**`, `registry/**`, `orchestration/plans/P<N>.plan.md`, `LICENSES.csv`.
 - Outputs: exit codes and one-line-per-problem reports. No files are written; no network calls.
 
-## Verified in P0 (L0A)
+## Current checks (2026-12-08, `ecb2570`)
+
+- `uv run pytest tests -q -p no:warnings`: exit 0, 789 tests collected (7 min 49 s).
+- `uv run ruff check .`: all checks passed.
+
+## Verified in P0 (L0A, historical)
 
 Measured on the worker host (Windows 11, Git Bash, Python 3.12 via uv 0.12.3, GNU Make 4.4.1):
 

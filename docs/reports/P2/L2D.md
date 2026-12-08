@@ -1,4 +1,6 @@
-﻿Facts refreshed on 2026-12-06 from the commands listed; wording otherwise as approved.
+﻿Historical record. For current facts see docs/CURRENT-STATE.md.
+
+Facts refreshed on 2026-12-06 from the commands listed; wording otherwise as approved.
 # P2 / L2D — workbench: findings list, detail, review and intake · worker report (approved)
 Worker: Claude Haiku subagent, tier T2 · branch p2/L2D-workbench · PR #not run · final commit aaffbde
 Status: pushed, approved by H

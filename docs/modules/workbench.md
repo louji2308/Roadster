@@ -1,4 +1,4 @@
-# Workbench module (P1/L1D)
+# Workbench module
 
 **Purpose:** Officer workbench for viewing and reviewing findings.
 
@@ -14,11 +14,11 @@
 - Section bands `#dceeff` / `#ffffff` / `#cccccc`; 1px black outlines; sticker palette; pill radius 1600px; cards 20–40px
 
 **State persistence:**
-- Review decisions (e.g. "Not useful") are posted to `POST /api/findings/{id}/review` and stored in `.private/api-data/reviews.json`
+- Review decisions (e.g. "Not useful") are posted to `POST /api/findings/{id}/review` and stored under the API data directory (see `api.md`)
 - Filter state is URL-queryable and survives page reload
 
 **Navigation:**
-- Landing at `/` (Kit page with hero, marquee, sticker cluster)
+- Landing at `/` (hero, marquee, workspace entry)
 - Workbench at `/workbench`
 - Finding detail at `/findings/:id`
 
@@ -26,8 +26,6 @@
 
 **Related modules:**
 - `api` – C3 contract surface + mock store
-- `extract` – PDF/PPTX/Excel extractors (future lane)
-- `ledger` – claim ledger + normalisation (L1B, T1)
-- `synth` – synthetic package generation (L1C, T2)
-APIDOC
-echo "Module docs written"
+- `extract` – PDF/PPTX/Excel extractors (see `extraction.md`)
+- `ledger` – claim ledger + normalisation (see `ledger.md`)
+- `synth` – synthetic package generation (see `synth.md`)

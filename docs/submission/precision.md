@@ -85,7 +85,7 @@ Decided findings = `VALID` + `INVALID` + `DUPLICATE` = 42. Coverage = 42 / 65 = 
 | Recall | 14 / 23 | 60.87% | 0.4079 – 0.7784 |
 | Hard negatives silent | 6 / 7 | 85.71% | 0.4869 – 0.9743 |
 
-Unmatched mapped raised findings (scorer false positives) = 3 (all D06, `CONS-ATTRIBUTE-DRIFT`). False negatives = 9.
+Unmatched mapped raised findings (scorer false positives) = 3 (`overall.unmatched_raised`; which rules they come from is not re-verified in this pass). False negatives = 9.
 
 Recall misses (9): D05-01, D08-01, D09-01, D12-01, D16-01, D16-02, D17-01, D17-02, D19-01.
 
@@ -94,7 +94,7 @@ Recall misses (9): D05-01, D08-01, D09-01, D12-01, D16-01, D16-02, D17-01, D17-0
 The scorer counts a finding as correct whenever a same-page anchor of the same family overlaps it. Consequences in this run:
 
 - **Bounding boxes are ignored.** A finding on the right page but the wrong table or row is still counted as correct.
-- **Duplicates count as correct.** D18 has 4 anchored raised findings but only 2 detected defects, so 2 of its anchored findings add to the precision numerator without adding recall.
+- **Duplicates count as correct.** The scorer reports 2 duplicate anchored findings (`overall.duplicate_anchored = 2`). For D18, 2 of its 4 mapped raised findings are anchored, and 2 defects are detected. Duplicate anchors add to the precision numerator without adding recall.
 - **Shared pages can score a hard negative.** See the H05 section below.
 
 Because of this, (B) is an upper-bound style automated score. (A) is the stricter check and currently cannot be claimed for mapped findings.
@@ -140,7 +140,9 @@ Found by `grep H05` under `tests/` and the mapping/fixture files:
 
 ## Verification
 
+Measured 2026-12-08 at `main` `ecb2570`:
+
 - `uv run roadster run --seed 0`: 11 documents, 9 read, 2 abstained; 619 claims; 74 candidates; 66 findings.
-- `uv run roadster assure ...`: scored, run `run-a0c8b0135600`.
+- `uv run roadster assure ...`: scored, run `run-a0c8b0135600`; precision 16/19, recall 14/23, hard negatives silent 6/7.
 - `uv run python tools/advisory_adjudication.py`: VALID 1, INVALID 37, DUPLICATE 4, INCONCLUSIVE 23.
-- The two H05 tests above were run and passed.
+- The two H05 tests above pass in the full suite run (`uv run pytest tests`, exit 0).

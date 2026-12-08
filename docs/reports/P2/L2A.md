@@ -1,4 +1,6 @@
-﻿Facts refreshed on 2026-12-06 from the commands listed; wording otherwise as approved.
+﻿Historical record. For current facts see docs/CURRENT-STATE.md.
+
+Facts refreshed on 2026-12-06 from the commands listed; wording otherwise as approved.
 # P2 / L2A — engines: cross-document, precedence, arithmetic, BOQ, chainage · worker report (approved)
 Worker: Claude Haiku subagent, tier T1 · branch p2/L2A-engines · PR #not run · final commit 46e075e
 Status: pushed, approved by H

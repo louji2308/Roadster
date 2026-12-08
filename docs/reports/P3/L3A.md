@@ -1,4 +1,6 @@
-﻿Facts refreshed on 2026-12-06 from the commands listed; wording otherwise as approved.
+﻿Historical record. For current facts see docs/CURRENT-STATE.md.
+
+Facts refreshed on 2026-12-06 from the commands listed; wording otherwise as approved.
 # P3 / L3A — sample-aware engines: derivation, identity, interval, KMZ, workbook · worker report (approved)
 Worker: Claude Haiku subagent, tier T1 · branch p3/L3A-aware-engines · PR #not run · final commit e6208fd
 Status: pushed, approved by H

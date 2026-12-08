@@ -35,7 +35,7 @@ the marquee and button hover.
 
 ## Limits
 
-- P0 exposes only `/kit`; workbench, coverage, accuracy and spine pages arrive in later lanes.
+- The `/kit` route is a showcase. On `main` the other routes include landing, intake, workbench, finding detail, coverage, accuracy, rules, spine, unmapped headers and exports. Some routes (for example `/presenter`, `/summary`, `/inspection`, `/blind-first`) are presentation screens. `/blind-first` reports "not run" because no blind-first data exists.
 - `tokens.ts` mirrors contract C1 enums by hand until generated TypeScript types exist; C1
   remains authoritative.
 - The Ribbon uses a flat SVG fill with an `feTurbulence` grain filter; gradients stay banned.

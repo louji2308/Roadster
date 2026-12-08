@@ -1,3 +1,5 @@
+Historical record. For current facts see docs/CURRENT-STATE.md.
+
 # P1 / L1E — UI fixtures · worker report
 Worker: copilot, tier T3 · branch p1/L1E-ui-fixtures · PR #5 · final commit d754689
 Status: blocked — awaiting V

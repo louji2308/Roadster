@@ -1,4 +1,4 @@
-# Contracts v1.0.0 draft — initial bootstrap
+# Contracts (current version 1.1.0; see `contracts/VERSION`)
 
 This directory is the shared lane boundary. `models.py` contains the Pydantic C1 and C3
 models; JSON Schema and OpenAPI define their wire forms. O freezes versions after schema,
@@ -31,9 +31,9 @@ refutations, severity/verdict/confidence and rule/version stamp.
 
 ## C3 — API
 
-`GET /api/meta`; project create/list/import/run; jobs get; findings list/detail/review;
-evidence crop/cells; coverage; chainage spine; unmapped headers/map; assurance scoreboard;
-rules/restore; project export. Error body is `{code, message, detail}`. Mode is explicit
+`GET /api/meta`; project create/list/import/run; package upload; jobs get; findings
+list/detail/review; evidence crop/cells; coverage; chainage spine; unmapped headers/map;
+assurance scoreboard and detail; rules/restore; project export. `openapi.yaml` (1.1.0) defines 21 operations. Error body is `{code, message, detail}`. Mode is explicit
 `REAL|SYNTHETIC`. Every response and fixture must preserve that mode.
 
 ## C4 — registry and policy
@@ -54,7 +54,7 @@ EvidencePair, SkepticChips, LadderDiagram, StampBand, Watermark. Findings/export
 
 ## Freeze status
 
-JSON Schemas, C3 OpenAPI response schemas, the C5 design contract, Pydantic C1/C3 models, C2
-protocols, and a 25-finding synthetic fixture are frozen as version `1.0.0`. JSON Schema,
-OpenAPI parsing/references, configuration fixtures, required-field parity, enums, and the
-synthetic findings fixture were checked by O. O will tag `contracts-v1.0.0` with the P0 freeze.
+Version `1.0.0` was frozen at P0 (JSON Schemas, C3 OpenAPI response schemas, the C5 design
+contract, Pydantic C1/C3 models, C2 protocols, and a synthetic findings fixture). The current
+version is `1.1.0`, recorded in `contracts/VERSION` and `openapi.yaml`. Changes after 1.0.0 are
+the O-owned contract history; do not infer their content from this file.

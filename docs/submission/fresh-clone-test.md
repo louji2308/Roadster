@@ -1,5 +1,7 @@
 # Fresh-clone test — source archive
 
+Status (2026-12-08): this is a record of an earlier archive run. The current suite collects 789 tests (see `docs/CURRENT-STATE.md`). The current archive `submission/roadster-source.zip` has not been through this test.
+
 Prototype; confers no right or preference in any NHAI procurement.
 
 **Result: NOT PASSING.** `make bootstrap` and `make demo` work from the archive alone.
@@ -9,7 +11,7 @@ confidentiality check needs a git repository the archive does not carry.
 ## Setup
 
 - Archive tested: the earlier `submission/roadster-source.zip` (656,652 bytes, 505 entries).
-  The current archive (1,535,318 bytes, 627 entries, source commit 0aa7482, built by `make archive`
+  A later archive (1,535,318 bytes, 627 entries, source commit 0aa7482, built by `make archive`
   from `git archive HEAD` with exclusions; see `submission/sanitisation-report.txt`, RESULT: PASS)
   has not been through this test.
 - Extracted with Python `zipfile` into `C:\Users\LOUJAN B\AppData\Local\Temp\archive-clone`.

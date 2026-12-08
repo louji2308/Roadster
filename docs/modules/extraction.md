@@ -25,7 +25,7 @@ individual KML members. Slide extraction returns text with slide numbers.
 Evidence helpers render PDF crops and workbook neighbourhoods. `tools/recon.py`
 prints aggregate structural counts, not document text or file names.
 
-Limits: OCR, drawing classification, Docling fallback, automatic extractor
-discovery, claims for formats other than PDF, pipeline integration and
-manifest-based recall verification on main remain open. Results must not be
-treated as findings.
+Limits: OCR, drawing classification, the Docling fallback and automatic extractor
+discovery are not built. The pipeline runs these extractors on seed 0 and on uploaded
+workspace packages; on seed 0 it produces no `workbook_cell` claims (see `undetected-families.md`).
+Extraction output is not a finding.

@@ -1,3 +1,5 @@
+Historical record. For current facts see docs/CURRENT-STATE.md.
+
 # Progress
 
 ## DASHBOARD

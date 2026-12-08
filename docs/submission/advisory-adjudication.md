@@ -4,6 +4,7 @@ The recorded run produced 66 findings, of which 65 were raised (`CONFLICT` or
 `NON_COMPLIANT`): 46 advisory and 19 mapped. The one remaining finding is `INCONCLUSIVE`
 and is not raised. This is a synthetic-only analysis;
 it does not change the assurance scoreboard, its ground truth, or its scoring.
+Measured 2026-12-08 at `ecb2570`: `uv run python tools/advisory_adjudication.py` reproduces the counts below.
 
 ## Method
 

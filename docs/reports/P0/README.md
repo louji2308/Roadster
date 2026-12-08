@@ -1,3 +1,5 @@
+Historical record. For current facts see docs/CURRENT-STATE.md.
+
 # P0 — Foundation: phase report index
 
 Phase P0 closes the ground the rest of Roadster stands on: frozen contracts, a

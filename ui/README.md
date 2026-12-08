@@ -1,4 +1,4 @@
-# Roadster UI - design system and component kit (P0/L0B)
+# Roadster UI - design system and component kit (scaffold from P0/L0B; routes as of 2026-12-08)
 
 Purpose: give every later screen one sticker-on-pastel visual language with an evidence-first,
 officer-readable workbench inside it. This module owns the `ui/**` scaffold, the central design
@@ -53,8 +53,9 @@ ui/scripts/           screenshot.mjs (playwright-core + local Chrome)
 
 ## Limits
 
-- The kit is a P0 scaffold: only the `/kit` route exists. Workbench, coverage, accuracy and
-  spine pages arrive in later lanes.
+- The `/kit` route is the component showcase. The product routes (intake, workbench, finding detail,
+  coverage, accuracy, rules, spine, unmapped headers, exports) are on `main`; see `ui/src/pages/`.
+  `/blind-first` is a placeholder that reports "not run".
 - `tokens.ts` mirrors contract enums by hand until generated types exist; treat contract C1
   as authoritative.
 - `Ribbon` uses a flat SVG fill plus an `feTurbulence` grain filter. The constitution allows

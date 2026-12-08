@@ -1,4 +1,6 @@
-﻿Facts refreshed on 2026-12-06 from the commands listed; wording otherwise as approved.
+﻿Historical record. For current facts see docs/CURRENT-STATE.md.
+
+Facts refreshed on 2026-12-06 from the commands listed; wording otherwise as approved.
 # P2 / L2B — registry: provision loader, resolver, rule cards, compliance engine · worker report (approved)
 Worker: Claude Haiku subagent, tier T1 · branch p2/L2B-registry · PR #not run · final commit 5ec4038
 Status: pushed, approved by H

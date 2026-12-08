@@ -1,6 +1,8 @@
 # Registry sources
 
-No external rule source has been verified or loaded in P0. Every provision/rule card must
+Status (2026-12-08, `ecb2570`): no primary-sourced provision is recorded in this file. All four rule cards in `registry/rulecards/` carry provenance C: `RC-SHOULDER-WIDTH` is ADVISORY_ONLY, and the other three are DISABLED. The table below is the P2/L2B snapshot; its rows were not re-checked.
+
+Every provision/rule card must
 record the source URL, retrieval date, page/section, authority, edition, applicability window,
 provenance grade and licence status before it can be evaluated. Secondary-only values are
 Advisory. Licensed IRC text and expert sign-off remain human gates.

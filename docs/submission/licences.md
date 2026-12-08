@@ -1,7 +1,7 @@
 # Dependency licence inventory
 
-This inventory reflects `pyproject.toml` and `LICENSES.csv` on the submission
-branch. It is not a substitute for checking the installed lockfile, bundled
+This inventory reflects `pyproject.toml` and `LICENSES.csv` on `main` at `ecb2570`
+(2026-12-08). It was not re-checked in this pass. It is not a substitute for checking the installed lockfile, bundled
 notices, transitive dependencies and actual distribution.
 
 ## Python direct dependencies

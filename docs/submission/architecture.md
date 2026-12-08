@@ -1,20 +1,22 @@
-# Roadster — Architecture
+# Roadster â€” Architecture
+
+Status (2026-12-08): this is a design document. The parts built on `main` are the ingest, extraction, ledger, engines, Skeptic, assurance (scoreboard and coverage), upload-and-run workspace, PDF and XLSX exports, and the workbench. Not built: calibration (confidence is raw), OCR, vision models, the GPU path, the AWS deployment, the blind-first audit, the completeness and closure engines, the residual-defect estimate and peer-outlier analysis. Measured facts are in `docs/CURRENT-STATE.md`.
 
 Role of this file: the complete architecture, diagram, workflow, how it meets NHAI's expectations, why it is a strong entry, and its limits. Idea and rules: `Idea.md`. Tools, security and cost: `Tools & technologies.md`.
 
-Evidence tags: [P] primary, [S] secondary, [V] vendor-run, [I] our inference. R1–R28 are in `Idea.md`, R29–R37 in `Tools & technologies.md`.
+Evidence tags: [P] primary, [S] secondary, [V] vendor-run, [I] our inference. R1â€“R28 are in `Idea.md`, R29â€“R37 in `Tools & technologies.md`.
 
 ---
 
 ## 1. Architecture in one paragraph
 Documents move one way through a sealed zone; only approved exports leave. Officers and the API start jobs, CPU workers and the on-demand GPU node fill the claim ledger, the deterministic engines and the Skeptic turn it into findings, and storage keeps the evidence. The sealed zone receives signed images and model weights from the build zone and nothing else, and officers reach results only through the workbench.
 
-**Core flow:** intake and router (page type, hash, offline) → extractors (native text, lattice tables, Docling fallback, OCR for scans only) → claim ledger and chainage spine → contract precedence engine and rule engine, fed by the provision resolver and provision memory → Skeptic → calibrator → evidence-locked scribe → officer workbench. Underneath: a deterministic orchestrator with resumable jobs, and the seeded-defect injector with its scoreboard. Everything sits inside a sealed boundary.
+**Core flow:** intake and router (page type, hash, offline) â†’ extractors (native text, lattice tables, Docling fallback, OCR for scans only) â†’ claim ledger and chainage spine â†’ contract precedence engine and rule engine, fed by the provision resolver and provision memory â†’ Skeptic â†’ calibrator â†’ evidence-locked scribe â†’ officer workbench. Underneath: a deterministic orchestrator with resumable jobs, and the seeded-defect injector with its scoreboard. Everything sits inside a sealed boundary.
 
 ---
 
 ## 2. Diagram
-Roadster sealed AWS architecture · 3 zones, 12 components
+Roadster sealed AWS architecture Â· 3 zones, 12 components
 
 ```mermaid
 flowchart TD
@@ -87,7 +89,7 @@ Colour meaning in the original drawing: AI model runs in CPU workers, GPU node a
 8. **Resolve provisions** applicable to the project's bid or DPR date.
 9. **Run engines:** consistency, arithmetic, precedence, compliance, completeness, sample-specific engines.
 10. **Challenge** every candidate finding with the Skeptic's seven tests.
-11. **Verdict, severity, confidence.** Six verdicts; severity from the policy file; calibrator sets confidence only. Critical needs provenance A or B, two agreeing reads and survival of every applicable test.
+11. **Verdict, severity, confidence.** Six verdicts; severity from the policy file; calibrator (not shipped) would set confidence only. Critical needs provenance A or B, two agreeing reads and survival of every applicable test.
 12. **Write the observation** from a locked evidence payload; a verifier rejects any generated number, clause or chainage not in the payload.
 13. **Officer review.** Evidence first: confirm, not useful (reason code), resolved, follow-up, remarks.
 14. **Learn on the checker.** Rules exceeding the "not useful" budget are demoted to Advisory, logged and reversible.
@@ -95,7 +97,7 @@ Colour meaning in the original drawing: AI model runs in CPU workers, GPU node a
 16. **Resubmission.** Re-run and mark each earlier observation closed, open or new.
 17. **Close out.** After evaluation, destroy the sealed zone and record a destruction log.
 
-Items 16 and the blind-first audit are Tier B (built if time allows).
+Item 16 and the blind-first audit are not built.
 
 ---
 
@@ -185,7 +187,7 @@ Documents are processed once and hashed; rules run on a normalised ledger, so ad
 ### Five areas in the notice
 | Area | Architecture answer |
 |---|---|
-| Information extraction | Native text, lattice tables, Docling, two-read OCR, workbooks, KMZ, slides, vision ladder V0–V4; every value anchored |
+| Information extraction | Native text, lattice tables, Docling, two-read OCR, workbooks, KMZ, slides, vision ladder V0â€“V4; every value anchored |
 | Technical validation | Provision registry and resolver; four geometric rule cards |
 | Technical schedule validation | Claim ledger, chainage spine, precedence engine, header normaliser, span grammar |
 | Completeness and consistency | NHAI's DPR checklist; cross-document engines; identity, interval, derivation, workbook engines |
@@ -204,9 +206,9 @@ Documents are processed once and hashed; rules run on a normalised ledger, so ad
 | Deliverable | Source in this design |
 |---|---|
 | 1. Concept note | `Idea.md` and `Tools & technologies.md` |
-| 2. Demo of schedule validation and cross-document consistency | Tier A prototype (to be built and run) |
+| 2. Demo of schedule validation and cross-document consistency | Built on `main`; seed-0 run measured 2026-12-08 (see `CURRENT-STATE.md`) |
 | 3. Sample outputs with discrepancies and references | From the first run on the sample |
-| 4. Technical documentation | This file; validation logic in `Idea.md` sections 6.2–6.5; accuracy method 6.10; limitations and further development below |
+| 4. Technical documentation | This file; validation logic in `Idea.md` sections 6.2â€“6.5; accuracy method 6.10; limitations and further development below |
 | 5. Source code | From the build |
 
 ---
@@ -220,7 +222,7 @@ Documents are processed once and hashed; rules run on a normalised ledger, so ad
 - Misses are listed with reasons.
 - Frozen test set; real and synthetic results never mixed.
 
-**No measured results are claimed yet.** Figures come from the first real run. Any mock-up must show a real run or be watermarked SYNTHETIC.
+Synthetic seed-0 results are measured (see `CURRENT-STATE.md`). This repository holds no sample results; sample figures come only from the human's run. Any mock-up must show a real run or be watermarked SYNTHETIC.
 
 ---
 
@@ -233,8 +235,8 @@ Documents are processed once and hashed; rules run on a normalised ledger, so ad
 | AUTHORITY CONFLICT verdict | Silent wrong guesses |
 | Refutation battery (Skeptic) | False alarms |
 | Effective-false-positive budget and rule circuit breaker | Noisy tools lose officer trust |
-| Assurance harness: seeded defects, coverage certificate, residual estimate | Unprovable accuracy claims |
-| Evidence-first, blind-first workbench | Automation bias |
+| Assurance harness: seeded defects, coverage certificate (residual estimate not built) | Unprovable accuracy claims |
+| Evidence-first workbench (blind-first mode not built) | Automation bias |
 | Claim ledger on one chainage axis | Cross-document comparison at scale |
 | Sealed, self-hosted design | Confidentiality |
 
@@ -257,11 +259,11 @@ Documents are processed once and hashed; rules run on a normalised ledger, so ad
 
 ## 14. Limitations
 - No general chatbot, rate analysis or automated approval.
-- Drawing understanding is limited: written callouts are the source of values; drawings are never scaled for a governing value. Drawing review beyond text callouts and a symbol detector are roadmap; vision-based callout association (V2–V3) is optional and depends on the GPU.
+- Drawing understanding is limited: written callouts are the source of values; drawings are never scaled for a governing value. Drawing review beyond text callouts and a symbol detector are roadmap; vision-based callout association (V2â€“V3) is optional and depends on the GPU.
 - Geospatial checking is limited to KMZ chainage spacing (Advisory unless large); broader geospatial checks are roadmap.
 - Only four rule cards, each needing licensed primary text and expert sign-off for Critical or Major.
 - At DPR stage, precedence under Clause 1.4 is a prediction.
-- Residual-defect estimate is indicative and probably an underestimate.
+- A residual-defect estimate is not built.
 - Seeded defects are synthetic; small sample sizes give wide intervals.
 
 ## 15. Further development
@@ -273,12 +275,12 @@ Adapters to NHAI's structured standards repository and Data Lake; geospatial che
 
 | Risk | Mitigation | Early signal |
 |---|---|---|
-| GPU quota not granted | Request at once; CPU-only mode; ask for Hyderabad too | No approval by 6 Dec morning |
-| NHAI does not approve cloud | Same containers on team machine | No written reply by 6 Dec evening |
+| GPU quota not granted | Request at once; CPU-only mode; ask for Hyderabad too | No approval by 6 Dec morning (original schedule) |
+| NHAI does not approve cloud | Same containers on team machine | No written reply by 6 Dec evening (original schedule) |
 | New models misbehave | Gateway, bake-off, mature default | Bake-off fails thresholds |
 | Cold start stalls demo | Volume snapshot, warm window, prerecorded fallback | First load over five minutes |
 | Cloud misconfiguration leaks data | Service control policies, no egress, no public IPs, private buckets, review before loading sample | Any public IP or bucket flagged |
-| Over-engineering | Tier discipline; Compose first, ECS later | Tier A not working by 6 Dec evening |
+| Over-engineering | Tier discipline; Compose first, ECS later | Tier A not working by 6 Dec evening (original schedule) |
 | Reported anomalies are extraction artefacts | Verify against source | Lead cannot be reproduced |
 | Licence surprise | Licence manifest; avoid AGPL | Dependency without recorded licence |
 

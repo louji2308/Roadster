@@ -1,3 +1,5 @@
+Historical record. For current facts see docs/CURRENT-STATE.md.
+
 # P0 / L0B — UI scaffold & tokens · worker report
 
 Worker: opencode (DeepSeek V4.1 Flash), tier T2 · lane also **SWEEPER** for P0

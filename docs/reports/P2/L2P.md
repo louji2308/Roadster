@@ -1,4 +1,6 @@
-﻿Facts refreshed on 2026-12-06 from the commands listed; wording otherwise as approved.
+﻿Historical record. For current facts see docs/CURRENT-STATE.md.
+
+Facts refreshed on 2026-12-06 from the commands listed; wording otherwise as approved.
 # P2 / L2P — pipeline: resumable e2e run and `roadster run` command · worker report (approved)
 Worker: Claude Haiku subagent, tier T1 · branch p2/L2P-pipeline · PR #not run · final commit 9fdc051
 Status: pushed, approved by H

@@ -1,4 +1,6 @@
-﻿# P1 / L1C — Synthetic package · worker report
+﻿Historical record. For current facts see docs/CURRENT-STATE.md.
+
+# P1 / L1C — Synthetic package · worker report
 
 Worker: opencode, tier 2 · branch p1/L1C-synthetic-package · PR #6 · final commit 0eceb73
 Status: lane complete — report approved by H; awaiting V's verdict on PR #6

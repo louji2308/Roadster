@@ -1,3 +1,5 @@
+Historical record. For current facts see docs/CURRENT-STATE.md.
+
 # P1 / L1A — Extraction & ingest · worker report
 
 **Worker:** opencode, tier T2 · **Branch:** `p1/L1A-extraction` · **PR:** #4 · **latest work commit:** `6058fb3`  

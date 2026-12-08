@@ -11,14 +11,14 @@
   not demonstrated capabilities.
 - Synthetic fixtures and synthetic demo results are artificial, not evidence of
   performance on real projects. They must be labelled and kept separate.
-- On synthetic seed-0, recall was 14 of 23 expected defects (61%). Automated
-  scorer precision was 16 of 19 mapped raised findings (84%); its page-level
-  anchor method can count wrong locations and duplicates. Source-validated
-  precision was 1 of 65 raised findings (1.54%), with 42 of 65 evaluated
-  (64.62%). Inconclusive findings remain in the denominator; see
+- On synthetic seed-0 (measured 2026-12-08), recall was 14 of 23 expected defects
+  (60.87%). Automated scorer precision was 16 of 19 mapped raised findings (84.21%);
+  its page-level anchor method can count wrong locations and duplicates.
+  Source-validated precision was 1 of 65 raised findings (1.54%), with 42 of 65
+  evaluated (64.62%). Inconclusive findings remain in the denominator; see
   [`precision.md`](precision.md) for the breakdown.
-- H05 is not silent: an `EDITION-CITATION` finding shares its anchor. D05,
-  D08, D09 and D12 were not detected; D16, D17 and D19 are not implemented. See
+- H05 is not silent: an `EDITION-CITATION` finding shares its anchor. D05, D08,
+  D09, D12, D16, D17 and D19 were not detected. See
   [`undetected-families.md`](undetected-families.md).
 - Calibration is not shipped. Raw confidence is retained; the calibrator audit
   said NEEDS WORK because raw scores are all 0 or 1, calibrated ECE is degenerate,

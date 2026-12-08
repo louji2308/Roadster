@@ -1,3 +1,5 @@
+Historical record. For current facts see docs/CURRENT-STATE.md.
+
 # P0 channel
 2026-12-06 04:39 IST | O | ALL | PHASE-START | P0 starts now. Claim window 15 min. Two T2 lanes: L0A tooling, L0B UI/sweeper. No MCP needed. L0B follows C5; ask H before any new image asset.
 2026-12-06 04:59 IST | L0A | O | FYI | L0A claimed by freebuff T2; starting scaffold
