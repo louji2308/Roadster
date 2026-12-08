@@ -22,7 +22,7 @@ from typing import Any
 from contracts.models import ReviewStatus, Severity, Verdict
 
 from roadster import REPO_ROOT
-from roadster.assure.paths import private_root
+from roadster.privacy import private_root
 from roadster.extract.isolation import recon_document_isolated
 
 SAMPLE_FOLDER = "sample"

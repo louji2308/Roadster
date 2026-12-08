@@ -53,6 +53,10 @@ Do not delete items. If an item becomes impossible, change it to a logged decisi
 - [x] P1-07 Delete the local `.git/info/exclude` workarounds that hide `$TEMP/` — done when: `$TEMP/` is gone (P0-08) and the exclude file has no reference to it.
 
 ### P1-B Remove synthetic and mock product code
+
+> Working branch: `p1-clean-slate` (WIP, not green yet). `main` stays on the last green state until this branch passes `make verify-fast`.
+> Done on the branch: P1-08 (synth generator and tests deleted), P1-09 (seed fixtures and seed-dependent tests deleted; assure runner, mapping, scoreboard and state deleted; Wilson and coverage builder moved to `roadster/metrics/wilson.py` and `roadster/coverage.py`; guard moved to `roadster/privacy.py`), P1-12 (routes/assurance.py, routes/rules.py and circuit/ deleted).
+> Still open on the branch: P1-10 and P1-11 (`roadster/api/app.py` and `roadster/api/store.py` still import `mock` and the demo project; `roadster/api/gate.py` and `tests/api/test_api.py` still reference it), P1-13 (`roadster/cli.py` still has `synth`, `demo`, `assure` commands and `run --seed`), P1-14, P1-15, and the `roadster/ml` calibrator used by the Skeptic (P2-14).
 - [ ] P1-08 Remove the synthetic generator — done when: `roadster/synth/`, `tests/synth/`, `tools/make_ui_fixtures.py`, `tests/ui_fixtures/`, `tools/e2e_extract.py`, `tools/evaluate_seeds.py`, `tools/diagnose_defects.py`, `tools/advisory_adjudication.py` are deleted; `grep -r "roadster.synth"` in `roadster/`, `tests/`, `tools/`, and `api/` returns nothing.
 - [ ] P1-09 Remove the seed-0 fixtures and the seeded assurance runner — done when: `fixtures/synthetic/`, `contracts/fixtures/findings.synthetic.json`, `contracts/fixtures/meta.synthetic.json`, `roadster/assure/` (runner, mapping, scoreboard, coverage that reads seeded truth), and `roadster/api/routes/assurance.py` are deleted or the references to them are removed. Keep nothing that reads seed truth.
 - [ ] P1-10 Remove the mock API — done when: `roadster/api/mock.py` is deleted; `roadster/api/store.py` has no import of it; `api/app.py` has no demo workspace; `grep -r "mock\." roadster/api` returns nothing relevant.

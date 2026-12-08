@@ -19,7 +19,7 @@ from roadster.api.deploy import (
     deployed_data_dir,
 )
 from roadster.api.store import default_data_dir
-from roadster.assure.paths import ForbiddenPathError, guard_path
+from roadster.privacy import ForbiddenPathError, guard_path
 
 FORBIDDEN_DATA_DIRS = [
     REPO_ROOT / ".private" / "api-data",

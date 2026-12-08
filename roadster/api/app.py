@@ -52,7 +52,7 @@ from roadster.api.jobs import JobRegistry
 from roadster.api.responses import error_response, json_response
 from roadster.api.routes import assurance as assurance_routes
 from roadster.api.store import PROJECT_ID_PATTERN, Store
-from roadster.assure.paths import ForbiddenPathError, guard_path
+from roadster.privacy import ForbiddenPathError, guard_path
 from roadster.assure.scoreboard import contract_view
 from roadster.assure.state import SCORED
 from roadster.export import build_context, build_letter_pdf, build_workbook_xlsx
