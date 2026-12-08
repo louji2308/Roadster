@@ -1,4 +1,4 @@
-# TODO — Roadster final build
+﻿# TODO — Roadster final build
 
 Source of truth for execution. Scope and reasons live in `PLAN.md`; working rules live in `AGENTS.md`.
 
@@ -32,9 +32,9 @@ Do not delete items. If an item becomes impossible, change it to a logged decisi
 - [ ] P0-11 Record the waiver status in `orchestration/decisions.md` — done when: a line states "H-02 default applied: blind access; DP-06-WAIVER and DP-06-WAIVER-3 are on file and unused by the executor (D-16)". Do not edit the waiver text.
 - [x] P0-12 Commit this governance set on `main` — done when: `PLAN.md`, `TODO.md`, `AGENTS.md`, the ignore changes and P0-10 are pushed to `origin/main`.
 - [ ] P0-13 (H) Take the synthetic Vercel alias offline (C-8, H-04 default) — done when: `https://roadster-louji2308-7257s-projects.vercel.app/api/meta` no longer returns SYNTHETIC data. H performs this in the Vercel dashboard; the executor only checks the URL.
-- [ ] P0-14 (H) Confirm the repository visibility (C-9, H-03 default: private until release) — done when: H records the visibility in `orchestration/decisions.md`.
+- [x] P0-14 (H) Confirm the repository visibility (C-9, H-03 default: private until release) — done when: H records the visibility in `orchestration/decisions.md`.
 - [ ] P0-15 (H) Provide evidence of the deadline extension (G-1, H-01) — done when: H records the evidence reference in `orchestration/decisions.md`. Until then D-15 applies.
-- [ ] P0-16 (H) Decide on the one historical commit that contains a sample-derived structure count (`[redacted-count]`, found by `git log --all -S "[redacted-count]"`) — default: leave history, disclose in `docs/LIMITATIONS.md`, and rewrite only if the repository is or becomes public (H-03). Done when: recorded in `orchestration/decisions.md`.
+- [x] P0-16 (H) Decide on the one historical commit that contains a sample-derived structure count (`[redacted-count]`, found by `git log --all -S "[redacted-count]"`) — default: leave history, disclose in `docs/LIMITATIONS.md`, and rewrite only if the repository is or becomes public (H-03). Done when: recorded in `orchestration/decisions.md`.
 
 **Phase P0 exit:** P0-03, P0-04, P0-06, P0-07, P0-09, P0-10, P0-12 are `[x]`.
 
@@ -255,3 +255,4 @@ Single doc set (D-12). Every number comes from `docs/STATUS.md` or a run record.
 | Date | Change | Reason |
 |---|---|---|
 | 8 Dec 2026 | Initial TODO written from PLAN v2.0. | Final plan. |
+
