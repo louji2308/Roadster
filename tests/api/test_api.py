@@ -208,14 +208,15 @@ def test_evidence_cells_and_crop(client: TestClient) -> None:
     assert workbook_crop.status_code == 422
     assert workbook_crop.headers["x-roadster-mode"] == "SYNTHETIC"
     validate(workbook_crop.json(), component("ApiError"))
-    assert workbook_crop.json()["code"] == "NOT_A_PAGE"
+    assert workbook_crop.json()["code"] == "EVIDENCE_PAGE_UNAVAILABLE"
+    assert "workbook cell" in workbook_crop.json()["message"]
 
     crop = client.get("/api/evidence/SYN-C-001/crop")
     assert crop.status_code == 422
     refusal = crop.json()
     validate(refusal, component("ApiError"))
-    assert refusal["code"] == "PAGE_NOT_IN_DOCUMENT"
-    assert "is not in the cited PDF" in refusal["message"]
+    assert refusal["code"] == "EVIDENCE_PAGE_UNAVAILABLE"
+    assert "outside the document" in refusal["message"]
 
 
 def test_crop_of_an_unknown_claim_is_404(client: TestClient) -> None:

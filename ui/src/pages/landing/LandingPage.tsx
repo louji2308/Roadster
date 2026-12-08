@@ -42,6 +42,7 @@ export function LandingPage() {
           spec={draftingTable}
           text={drafting}
           mode={watermark}
+          layout="landing"
         >
           <div aria-hidden="true" style={{ position: 'absolute', left: 732, top: 129, width: 648, height: 558, background: '#faf8f3' }} />
           <img
@@ -56,6 +57,7 @@ export function LandingPage() {
           spec={howDprIsRead}
           text={howRead}
           mode={watermark}
+          layout="landing"
         />
       </div>
     </>

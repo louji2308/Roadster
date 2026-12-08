@@ -9,6 +9,7 @@ export interface IntakeDraft {
   chainage: string;
   source: PackageSource;
   localPath: string;
+  zipName: string;
   confirmed: boolean;
 }
 
@@ -18,6 +19,7 @@ export const EMPTY_DRAFT: IntakeDraft = {
   chainage: '',
   source: 'synthetic',
   localPath: '',
+  zipName: '',
   confirmed: false,
 };
 

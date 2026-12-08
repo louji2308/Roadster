@@ -17,7 +17,6 @@ from contracts.models import Mode, Project
 from roadster.pipeline.cache import write_json
 from roadster.pipeline.run import run_pipeline
 from roadster.workspace.classify import READABLE
-from roadster.workspace.crops import SourceDocument, write_documents
 from roadster.workspace.errors import WorkspaceError
 from roadster.workspace.packages import PACKAGE_DIR, RUN_DIR, InventoryItem, inventory, package_mode
 from roadster.workspace.view import build_view, write_view
@@ -70,25 +69,12 @@ def run_workspace(workspace: Path, project: Project, report: Reporter) -> dict[s
             result.counts,
         )
         write_view(out, payload)
-        write_documents(out, *_sources(package_dir, readable))
         target = workspace / RUN_DIR
         shutil.rmtree(target, ignore_errors=True)
         out.rename(target)
         return payload["counts"]
     finally:
         shutil.rmtree(staging, ignore_errors=True)
-
-
-def _sources(
-    package_dir: Path, readable: list[InventoryItem]
-) -> tuple[list[SourceDocument], dict[str, str]]:
-    documents = [
-        SourceDocument(item.doc_id, package_dir / item.path, item.sha256)
-        for item in readable
-        if item.doc_id is not None
-    ]
-    relative = {item.doc_id: item.path for item in readable if item.doc_id is not None}
-    return documents, relative
 
 
 def _stage(

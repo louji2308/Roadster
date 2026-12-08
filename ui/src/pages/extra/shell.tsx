@@ -47,7 +47,7 @@ function headerOverrides(spec: TemplateSpec, header: HeaderInfo): TextOverrides 
     else if (/^DEMO-[A-Z]\s+▾$/.test(text)) {
       out[item.id] = <span style={header.projectLabel.length > 8 ? { fontSize: 14 } : undefined}>{header.projectLabel}</span>;
     }
-    else if (text === 'SYNTHETIC DEMONSTRATION') out[item.id] = PILL[header.mode];
+    else if (text === 'SYNTHETIC DEMONSTRATION') out[item.id] = header.mode === 'SYNTHETIC' ? null : PILL[header.mode];
     else if (text === 'Synthetic') out[item.id] = MODE_SHORT[header.mode];
   }
   return out;

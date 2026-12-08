@@ -2,7 +2,7 @@
 
 **MACHINE-GENERATED — FOR OFFICER REVIEW.** Synthetic package only (seed 0, `SYNTHETIC` watermark). No sample-derived value appears here.
 
-Run: `run-b60dfeaa1205`, produced with
+Run: `run-a0c8b0135600`, produced with
 `uv run roadster run --seed 0`,
 `uv run roadster assure --findings artifacts/e2e/findings.json --extraction artifacts/e2e/extraction.json`
 and `uv run python tools/advisory_adjudication.py`.
@@ -12,8 +12,8 @@ This document reports two different precisions. They answer different questions 
 
 | Name | Question answered | Who decides correctness | Reported value |
 | --- | --- | --- | --- |
-| **(A) Source-validated precision** | Does the raised finding's claim hold when the rendered source values are re-read? | `tools/advisory_adjudication.py`, reading the synthetic PDFs through ingest and the isolated extractor, not the finding's evidence values | 1 / 66 = 1.52% (conservative) |
-| **(B) Automated scorer precision** | Does the raised finding land on a manifest anchor of its defect family? | `roadster/assure` anchor matching (page-level) | 16 / 21 = 76.19% |
+| **(A) Source-validated precision** | Does the raised finding's claim hold when the rendered source values are re-read? | `tools/advisory_adjudication.py`, reading the synthetic PDFs through ingest and the isolated extractor, not the finding's evidence values | 1 / 65 = 1.54% (conservative) |
+| **(B) Automated scorer precision** | Does the raised finding land on a manifest anchor of its defect family? | `roadster/assure` anchor matching (page-level) | 16 / 19 = 84.21% |
 
 ---
 
@@ -21,14 +21,15 @@ This document reports two different precisions. They answer different questions 
 
 | Item | Count |
 | --- | --- |
-| Findings produced | 70 |
-| Raised (`CONFLICT` or `NON_COMPLIANT`) | 66 |
-| Mapped raised (have a defect family) | 21 |
-| Advisory raised (no defect family, not in the scorer's precision) | 45 |
+| Findings produced | 66 |
+| Raised (`CONFLICT` or `NON_COMPLIANT`) | 65 |
+| Not raised (1 `INCONCLUSIVE`) | 1 |
+| Mapped raised (have a defect family) | 19 |
+| Advisory raised (no defect family, not in the scorer's precision) | 46 |
 
-Advisory breakdown: CHAIN-NON-MONOTONIC 37 · PREC-AMBIGUOUS 3 · ARITH-DERIVED-LENGTH 1 · CHAIN-OUTSIDE-LIMITS 1 · CONS-CHAINAGE-MISMATCH 1 · CONS-COUNT-MISMATCH 1 · CONS-EDITION-MISMATCH 1.
+Advisory breakdown: CHAIN-NON-MONOTONIC 37 · PREC-AMBIGUOUS 3 · ARITH-DERIVED-LENGTH 1 · ARITH-WORDS-FIGURES 1 · CHAIN-OUTSIDE-LIMITS 1 · CONS-CHAINAGE-MISMATCH 1 · CONS-COUNT-MISMATCH 1 · CONS-EDITION-MISMATCH 1.
 
-The earlier figure of 38 advisory findings came from an earlier run and is superseded. The current run has 45.
+The earlier figure of 38 advisory findings came from an earlier run and is superseded. The current run has 46.
 
 ---
 
@@ -36,7 +37,7 @@ The earlier figure of 38 advisory findings came from an earlier run and is super
 
 ### Method
 
-1. Take every raised finding (66).
+1. Take every raised finding (65).
 2. Resolve each finding's claim IDs to their source locations (document, page, table row and column).
 3. Re-read those rendered synthetic PDFs through pipeline ingest and the isolated PDF extractor. The script does not use the finding's own evidence values.
 4. Apply a per-rule source check and record one decision per finding: `VALID`, `INVALID`, `DUPLICATE` (a second finding about the same source discrepancy, not a second defect) or `INCONCLUSIVE`.
@@ -49,19 +50,19 @@ The earlier figure of 38 advisory findings came from an earlier run and is super
 | VALID | 1 |
 | INVALID | 37 |
 | DUPLICATE | 4 |
-| INCONCLUSIVE | 24 |
-| **Total raised (denominator)** | **66** |
+| INCONCLUSIVE | 23 |
+| **Total raised (denominator)** | **65** |
 
-**Source-validated precision = 1 / 66 = 1.52%.**
+**Source-validated precision = 1 / 65 = 1.54%.**
 
-- `INCONCLUSIVE` (24) stays in the denominator. It is 21 mapped findings plus 3 `PREC-AMBIGUOUS` findings.
+- `INCONCLUSIVE` (23) stays in the denominator. It is 19 mapped findings plus 4 advisory findings (3 `PREC-AMBIGUOUS` and 1 `ARITH-WORDS-FIGURES`).
 - `DUPLICATE` (4) is not counted in the numerator. These are the advisory consistency findings that repeat a mapped finding: ARITH-DERIVED-LENGTH, CHAIN-OUTSIDE-LIMITS, CONS-COUNT-MISMATCH and CONS-EDITION-MISMATCH.
 - The one `VALID` is CONS-CHAINAGE-MISMATCH.
-- All 21 mapped findings are `INCONCLUSIVE` in (A). The script does not independently adjudicate them, so this fraction is a floor, not an estimate of true precision.
+- All 19 mapped findings are `INCONCLUSIVE` in (A). The script does not independently adjudicate them, so this fraction is a floor, not an estimate of true precision.
 
 ### Evaluation coverage
 
-Decided findings = `VALID` + `INVALID` + `DUPLICATE` = 42. Coverage = 42 / 66 = **63.64%**. The 24 undecided findings are all counted as unknown in the denominator.
+Decided findings = `VALID` + `INVALID` + `DUPLICATE` = 42. Coverage = 42 / 65 = **64.62%**. The 23 undecided findings are all counted as unknown in the denominator.
 
 ---
 
@@ -73,20 +74,20 @@ Decided findings = `VALID` + `INVALID` + `DUPLICATE` = 42. Coverage = 42 / 66 = 
 
 - A raised finding is mapped to a defect family by its `rule_id` through `RULE_FAMILY`. Unmapped rules are listed as advisory and are not scored.
 - A mapped finding is *anchored* when one of its evidence locations has the same `doc_id` and the same `page` as an anchor of a defect of that family. **Bounding boxes are ignored.** Sheet and cell are compared only for workbook evidence.
-- Precision numerator = anchored raised findings. Denominator = mapped raised findings (21).
+- Precision numerator = anchored raised findings. Denominator = mapped raised findings (19).
 - Recall numerator = defects detected (each defect detected at most once). Denominator = expected defects of the non-hard-negative families (23).
 
 ### Result
 
 | Measure | Numerator / denominator | Value | Wilson 95% |
 | --- | --- | --- | --- |
-| Precision | 16 / 21 | 76.19% | 0.5491 – 0.8937 |
+| Precision | 16 / 19 | 84.21% | 0.6243 – 0.9448 |
 | Recall | 14 / 23 | 60.87% | 0.4079 – 0.7784 |
 | Hard negatives silent | 6 / 7 | 85.71% | 0.4869 – 0.9743 |
 
-Unmatched mapped raised findings (scorer false positives) = 5 (D01: 2, D06: 3). False negatives = 9.
+Unmatched mapped raised findings (scorer false positives) = 3 (all D06, `CONS-ATTRIBUTE-DRIFT`). False negatives = 9.
 
-Recall misses (9): D02-01, D05-01, D08-01, D09-01, D16-01, D16-02, D17-01, D17-02, D19-01.
+Recall misses (9): D05-01, D08-01, D09-01, D12-01, D16-01, D16-02, D17-01, D17-02, D19-01.
 
 ### Known limitation (B)
 
@@ -115,8 +116,8 @@ H05 is the hard negative for "governing older edition in force at the bid date".
 ### Impact on precision
 
 - Raised findings matched to H05: **1** (the `EDITION-CITATION` finding).
-- That finding is also a D10 anchored hit, so it sits in the 16 numerator. The reported precision of 16 / 21 is unchanged by the H05 violation, because the scorer reports hard-negative violations separately.
-- For information only, and not a change to the scoring method: if H05 were treated as a false positive, precision would be 15 / 21 = 71.43%.
+- That finding is also a D10 anchored hit, so it sits in the 16 numerator. The reported precision of 16 / 19 is unchanged by the H05 violation, because the scorer reports hard-negative violations separately.
+- For information only, and not a change to the scoring method: if H05 were treated as a false positive, precision would be 15 / 19 = 78.95%.
 
 ### Impact on recall
 
@@ -139,7 +140,7 @@ Found by `grep H05` under `tests/` and the mapping/fixture files:
 
 ## Verification
 
-- `uv run roadster run --seed 0`: 11 documents, 9 read, 2 abstained; 617 claims; 74 candidates; 70 findings.
-- `uv run roadster assure ...`: scored, run `run-b60dfeaa1205`.
-- `uv run python tools/advisory_adjudication.py`: VALID 1, INVALID 37, DUPLICATE 4, INCONCLUSIVE 24.
+- `uv run roadster run --seed 0`: 11 documents, 9 read, 2 abstained; 619 claims; 74 candidates; 66 findings.
+- `uv run roadster assure ...`: scored, run `run-a0c8b0135600`.
+- `uv run python tools/advisory_adjudication.py`: VALID 1, INVALID 37, DUPLICATE 4, INCONCLUSIVE 23.
 - The two H05 tests above were run and passed.

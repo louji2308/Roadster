@@ -127,6 +127,7 @@ interface AddPackageProps extends EntryProps {
   onChooseZip: (file: File | null) => void;
   onContinue: () => void;
   onBack: () => void;
+  onZipFile: (file: File | null) => void;
 }
 
 export function AddPackageScreen({
@@ -142,6 +143,7 @@ export function AddPackageScreen({
   onChooseZip,
   onContinue,
   onBack,
+  onZipFile,
 }: AddPackageProps) {
   const synthetic = draft.source === 'synthetic';
   const folder = draft.source === 'local';
@@ -150,6 +152,7 @@ export function AddPackageScreen({
   const text: TextOverrides = {
     ...chromeOverrides(addPackage, mode, codeOf(draft) || 'No project yet'),
     t13: 'Choose the DPR package',
+    t14: 'Choose a zip of the DPR package, or enter a local folder path.',
     t16: titleOf(draft),
     t17: `Project      ${codeOf(draft) || '—'}`,
     t18: null,
@@ -217,13 +220,31 @@ export function AddPackageScreen({
       )}
       {folder && (
         <input
+          type="file"
+          className="tpl-field"
+          accept=".zip,application/zip"
+          aria-label="Zip package"
+          onChange={(event) => {
+            const file = event.target.files?.[0] ?? null;
+            onZipFile(file);
+            onDraft(
+              file
+                ? { source: 'zip', zipName: file.name }
+                : { zipName: '', source: draft.localPath.trim() ? 'local' : 'zip' },
+            );
+          }}
+          style={{ left: 113, top: 500, width: 392, height: 28, fontWeight: 400 }}
+        />
+      )}
+      {!synthetic && (
+        <input
           className="tpl-field"
           aria-label="Local folder path"
           placeholder="C:\\path\\to\\package"
           value={draft.localPath}
           disabled={busy}
-          onChange={(event) => onDraft({ localPath: event.target.value })}
-          style={{ left: 113, top: 500, width: 392, height: 30, fontWeight: 400 }}
+          onChange={(event) => onDraft({ localPath: event.target.value, source: 'local' })}
+          style={{ left: 113, top: 534, width: 392, height: 26, fontWeight: 400 }}
         />
       )}
       {uploadFraction !== null && (
@@ -233,7 +254,7 @@ export function AddPackageScreen({
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={Math.round(uploadFraction * 100)}
-          style={{ position: 'absolute', left: 113, top: 540, width: 392, height: 10, border: '1px solid #202722', background: '#ffffff', boxSizing: 'border-box' }}
+          style={{ position: 'absolute', left: 113, top: 566, width: 392, height: 10, border: '1px solid #202722', background: '#ffffff', boxSizing: 'border-box' }}
         >
           <div style={{ width: `${Math.round(uploadFraction * 100)}%`, height: '100%', background: '#ffe078' }} />
         </div>

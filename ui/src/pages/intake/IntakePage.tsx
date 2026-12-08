@@ -142,6 +142,7 @@ export function IntakePage() {
         goTo('processing');
       }
       const run = await runProject(project.id);
+      if (!alive.current) return;
       const runJob = await waitForJob(run.job_id, setJob, () => alive.current);
       if (runJob?.status === 'FAILED') goTo('paused');
     } catch (caught) {
@@ -198,6 +199,7 @@ export function IntakePage() {
             onChooseZip={chooseZip}
             onContinue={addPackage}
             onBack={() => goTo('identify')}
+            onZipFile={setZipFile}
           />
         ) : step === 'review' ? (
           <ReviewScreen

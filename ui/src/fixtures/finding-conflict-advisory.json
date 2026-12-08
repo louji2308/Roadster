@@ -47,37 +47,37 @@
     "provision_ref": null,
     "refutations": [
       {
-        "note": "Synthetic fixture placeholder; evaluated by the Skeptic in a run.",
+        "note": "Synthetic fixture note; evaluated by the Skeptic in a run.",
         "outcome": "NOT_APPLICABLE",
         "test": "BASIS"
       },
       {
-        "note": "Synthetic fixture placeholder; evaluated by the Skeptic in a run.",
+        "note": "Synthetic fixture note; evaluated by the Skeptic in a run.",
         "outcome": "NOT_APPLICABLE",
         "test": "REVISION"
       },
       {
-        "note": "Synthetic fixture placeholder; evaluated by the Skeptic in a run.",
+        "note": "Synthetic fixture note; evaluated by the Skeptic in a run.",
         "outcome": "NOT_APPLICABLE",
         "test": "DEFINITION"
       },
       {
-        "note": "Synthetic fixture placeholder; evaluated by the Skeptic in a run.",
+        "note": "Synthetic fixture note; evaluated by the Skeptic in a run.",
         "outcome": "NOT_APPLICABLE",
         "test": "READ"
       },
       {
-        "note": "Synthetic fixture placeholder; evaluated by the Skeptic in a run.",
+        "note": "Synthetic fixture note; evaluated by the Skeptic in a run.",
         "outcome": "NOT_APPLICABLE",
         "test": "PROVISION"
       },
       {
-        "note": "Synthetic fixture placeholder; evaluated by the Skeptic in a run.",
+        "note": "Synthetic fixture note; evaluated by the Skeptic in a run.",
         "outcome": "NOT_APPLICABLE",
         "test": "SUBTOTAL"
       },
       {
-        "note": "Synthetic fixture placeholder; evaluated by the Skeptic in a run.",
+        "note": "Synthetic fixture note; evaluated by the Skeptic in a run.",
         "outcome": "NOT_APPLICABLE",
         "test": "ROUNDING"
       }

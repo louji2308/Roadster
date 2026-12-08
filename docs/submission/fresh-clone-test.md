@@ -8,8 +8,10 @@ confidentiality check needs a git repository the archive does not carry.
 
 ## Setup
 
-- Archive: `submission/roadster-source.zip` (656,652 bytes, 505 entries, built by `make archive`
-  from `git archive HEAD` with exclusions; see `submission/sanitisation-report.txt`, RESULT: PASS).
+- Archive tested: the earlier `submission/roadster-source.zip` (656,652 bytes, 505 entries).
+  The current archive (1,535,318 bytes, 627 entries, source commit 0aa7482, built by `make archive`
+  from `git archive HEAD` with exclusions; see `submission/sanitisation-report.txt`, RESULT: PASS)
+  has not been through this test.
 - Extracted with Python `zipfile` into `C:\Users\LOUJAN B\AppData\Local\Temp\archive-clone`.
   The directory has no `.git`, no `orchestration/`, no `docs/source/`, no `artifacts/`,
   no `Demo/`, no `data/public/`, no `.private/`, no `ui/node_modules/`, no `.venv/`.

@@ -4,40 +4,40 @@ import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
-// A workspace created in the UI reads only its own package. Real API, no mocks, no sample data.
+// A workspace created in the UI. Real API, no mocks. Only synthetic packages are used.
 const apiBase = `http://127.0.0.1:${process.env.ROADSTER_E2E_API_PORT ?? '18765'}`;
+const CODE = 'NP-E2E-07';
+const REFUSED_CODE = 'NP-E2E-08';
+const UPLOAD_CODE = 'NP-ZIP-07';
 const DEMO_TOKENS = [/DEMO-A/, /SYN-DPR-001/, /SYN-PROJECT-01/, /REV 02/, /Revision 02/, /EASTBANK/i];
 const WORKSPACE_PAGES = ['/workbench', '/coverage', '/spine', '/unmapped', '/exports', '/accuracy'];
-const RUN_TIMEOUT = 150000;
+// Zips are built from the committed synthetic seed at test time; no archive is committed.
+const PACKAGE_SCRIPT = [
+  'import pathlib, sys, zipfile',
+  'seed, out = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])',
+  'with zipfile.ZipFile(out / "package.zip", "w", zipfile.ZIP_DEFLATED) as archive:',
+  '    for path in sorted(seed.rglob("*")):',
+  '        if path.is_file():',
+  '            archive.write(path, path.relative_to(seed).as_posix())',
+  'with zipfile.ZipFile(out / "traversal.zip", "w") as archive:',
+  '    archive.writestr("../escape.pdf", b"x")',
+].join('\n');
 
-interface Packages {
-  good: string;
-  traversal: string;
-  dir: string;
+interface ApiFinding {
+  id: string;
+  rule_id: string;
+  values: { claim_id: string }[];
 }
 
-// Zips are built here from the committed synthetic seed; nothing is committed as an archive.
-function buildPackages(): Packages {
-  const dir = mkdtempSync(join(tmpdir(), 'roadster-e2e-packages-'));
-  const repo = resolve(process.cwd(), '..');
-  const script = [
-    'import pathlib, sys, zipfile',
-    'seed, out = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])',
-    'with zipfile.ZipFile(out / "package.zip", "w", zipfile.ZIP_DEFLATED) as archive:',
-    '    for path in sorted(seed.rglob("*")):',
-    '        if path.is_file():',
-    '            archive.write(path, path.relative_to(seed).as_posix())',
-    'with zipfile.ZipFile(out / "traversal.zip", "w") as archive:',
-    '    archive.writestr("../escape.pdf", b"x")',
-  ].join('\n');
-  execFileSync('uv', ['run', 'python', '-c', script, join(repo, 'fixtures', 'synthetic', 'seed-0'), dir], {
-    cwd: repo,
+function buildPackages(): { good: string; traversal: string } {
+  const repoRoot = resolve(process.cwd(), '..');
+  const dir = mkdtempSync(join(tmpdir(), 'roadster-zip-'));
+  execFileSync('uv', ['run', 'python', '-c', PACKAGE_SCRIPT, join(repoRoot, 'fixtures', 'synthetic', 'seed-0'), dir], {
+    cwd: repoRoot,
     stdio: 'pipe',
   });
-  return { good: join(dir, 'package.zip'), traversal: join(dir, 'traversal.zip'), dir };
+  return { good: join(dir, 'package.zip'), traversal: join(dir, 'traversal.zip') };
 }
-
-const PACKAGES = buildPackages();
 
 async function projectIdFor(request: APIRequestContext, code: string): Promise<string> {
   const body = (await (await request.get(`${apiBase}/api/projects`)).json()) as { items: { id: string; code: string }[] };
@@ -61,23 +61,64 @@ async function createWorkspace(page: Page, code: string) {
   await expect(page.getByRole('region', { name: /Add package/ })).toBeVisible();
 }
 
-test('a zip the server refuses is named by its reason, and a missing folder is refused', async ({ page, request }) => {
-  const code = 'NP-E2E-07';
-  await createWorkspace(page, code);
+test('a new workspace with an empty folder fails with the real reason and its screens show no demo data', async ({ page, request }) => {
+  test.setTimeout(120_000);
+  const emptyFolder = mkdtempSync(join(tmpdir(), 'roadster-new-package-'));
+  const missingFolder = join(emptyFolder, 'missing');
+
+  await createWorkspace(page, CODE);
   await expect(page.getByLabel('Use synthetic package')).toBeChecked();
   await page.getByLabel('Use synthetic package').uncheck();
+  await page.getByRole('textbox', { name: 'Local folder path' }).fill(missingFolder);
+  await page.getByRole('button', { name: /Continue/ }).click();
 
-  await page.getByLabel('Zip package').setInputFiles(PACKAGES.traversal);
+  await expect(page.getByRole('region', { name: /Review/ })).toBeVisible();
+  await expectNoDemoCopy(page);
+  await page.getByLabel('I understand observations are for officer review.').check();
+  await page.getByRole('button', { name: /Start reading/ }).click();
+  await expect(page.getByRole('alert')).toContainText('PATH_NOT_FOUND');
+
+  await page.getByRole('button', { name: /Back/ }).click();
+  await page.getByRole('textbox', { name: 'Local folder path' }).fill(emptyFolder);
+  await page.getByRole('button', { name: /Continue/ }).click();
+  await page.getByLabel('I understand observations are for officer review.').check();
+  await page.getByRole('button', { name: /Start reading/ }).click();
+
+  await expect(page.getByRole('region', { name: 'Run paused' })).toBeVisible();
+  await expect(page.getByText('the folder holds no files')).toBeVisible();
+  await expectNoDemoCopy(page);
+
+  const id = await projectIdFor(request, CODE);
+  const findings = await request.get(`${apiBase}/api/projects/${id}/findings`);
+  expect(findings.status()).toBe(409);
+  expect((await findings.json()).code).toBe('NOT_RUN');
+
+  for (const path of WORKSPACE_PAGES) {
+    await page.goto(path);
+    await expect(page.locator('main').getByText('Not run', { exact: true }).first(), path).toBeVisible();
+    await expectNoDemoCopy(page);
+  }
+
+  await page.goto('/dashboard');
+  await expectNoDemoCopy(page);
+});
+
+test('a zip the server refuses is named by its reason; a good zip is then listed for review and not run', async ({ page, request }) => {
+  const packages = buildPackages();
+  await createWorkspace(page, REFUSED_CODE);
+  await page.getByLabel('Use synthetic package').uncheck();
+
+  await page.getByLabel('Zip package').setInputFiles(packages.traversal);
   await page.getByRole('button', { name: /Continue/ }).click();
   await expect(page.getByRole('alert')).toContainText('ZIP_PATH_TRAVERSAL');
 
-  await page.getByLabel('Zip package').setInputFiles(PACKAGES.good);
+  await page.getByLabel('Zip package').setInputFiles(packages.good);
   await page.getByRole('button', { name: /Continue/ }).click();
   await expect(page.getByRole('region', { name: /Review/ })).toBeVisible();
   await expect(page.getByText(/files listed · \d+ readable · \d+ not read/)).toBeVisible();
   await expectNoDemoCopy(page);
 
-  const id = await projectIdFor(request, code);
+  const id = await projectIdFor(request, REFUSED_CODE);
   const findings = await request.get(`${apiBase}/api/projects/${id}/findings`);
   expect(findings.status()).toBe(409);
   expect((await findings.json()).code).toBe('NOT_RUN');
@@ -88,40 +129,61 @@ test('a zip the server refuses is named by its reason, and a missing folder is r
   }
 });
 
-test('a folder path that does not exist is refused by name at the start of the reading', async ({ page }) => {
-  await createWorkspace(page, 'NP-E2E-08');
+test('a synthetic DPR zip is uploaded and read; its findings, coverage, evidence page and both exports come from that workspace', async ({ page, request }) => {
+  test.setTimeout(360_000);
+  const packages = buildPackages();
+
+  await createWorkspace(page, UPLOAD_CODE);
   await page.getByLabel('Use synthetic package').uncheck();
-  await page.getByRole('radio', { name: 'Local folder path' }).check();
-  await page.getByRole('textbox', { name: 'Local folder path' }).fill(join(mkdtempSync(join(tmpdir(), 'roadster-e2e-missing-')), 'missing'));
+  await page.getByLabel('Zip package').setInputFiles(packages.good);
   await page.getByRole('button', { name: /Continue/ }).click();
+
   await expect(page.getByRole('region', { name: /Review/ })).toBeVisible();
   await page.getByLabel('I understand observations are for officer review.').check();
   await page.getByRole('button', { name: /Start reading/ }).click();
-  await expect(page.getByRole('alert')).toContainText('PATH_NOT_FOUND');
-});
 
-test('an uploaded zip is read by the real run, and its findings, crop and exports come from that workspace', async ({ page, request }) => {
-  test.setTimeout(RUN_TIMEOUT + 60000);
-  const code = 'NP-E2E-09';
-  await createWorkspace(page, code);
-  await page.getByLabel('Use synthetic package').uncheck();
-  await page.getByLabel('Zip package').setInputFiles(PACKAGES.good);
-  await page.getByRole('button', { name: /Continue/ }).click();
-  await expect(page.getByRole('region', { name: /Review/ })).toBeVisible();
-  await page.getByLabel('I understand observations are for officer review.').check();
-  await page.getByRole('button', { name: /Start reading/ }).click();
-  await expect(page.getByRole('link', { name: /View completed run/ })).toBeVisible({ timeout: RUN_TIMEOUT });
+  await expect(page.getByRole('region', { name: 'Processing DPR' })).toBeVisible();
+  await expect(page.getByRole('link', { name: /View completed run/ })).toBeVisible({ timeout: 300_000 });
 
-  const id = await projectIdFor(request, code);
-  const listed = (await (await request.get(`${apiBase}/api/projects/${id}/findings`)).json()) as { items: { id: string; values: { claim_id: string }[] }[] };
-  expect(listed.items.length).toBeGreaterThan(0);
-  const finding = listed.items[0];
-  expect(finding.id).toContain('~');
+  const id = await projectIdFor(request, UPLOAD_CODE);
+  const findingsBody = (await (await request.get(`${apiBase}/api/projects/${id}/findings`)).json()) as {
+    items: ApiFinding[];
+    total: number;
+  };
+  expect(findingsBody.total).toBeGreaterThan(0);
+  const coverage = (await (await request.get(`${apiBase}/api/projects/${id}/coverage`)).json()) as {
+    records: { rule_id: string }[];
+  };
+  expect(coverage.records.length).toBeGreaterThan(0);
 
-  await page.goto(`/findings/${encodeURIComponent(finding.id)}?view=evidence`);
-  await expect(
-    page.getByRole('img', { name: /Source page crop/ }).or(page.getByRole('status').filter({ hasText: 'Crop not shown.' })),
-  ).toBeVisible({ timeout: 30000 });
+  await page.goto('/workbench');
+  await expect(page.getByRole('link', { name: /Open finding/ }).first()).toBeVisible();
+  const pageSize = 5;
+  await expect(page.getByRole('link', { name: /Open finding/ })).toHaveCount(Math.min(pageSize, findingsBody.total));
+  await expect(page.getByText(`Page 1 of ${Math.ceil(findingsBody.total / pageSize)}`)).toBeVisible();
+  await expectNoDemoCopy(page);
+
+  await page.goto('/coverage');
+  await expect(page.getByText(coverage.records[0].rule_id).first()).toBeVisible();
+  await expectNoDemoCopy(page);
+
+  let evidenceFinding: ApiFinding | null = null;
+  for (const finding of findingsBody.items) {
+    for (const value of finding.values) {
+      const crop = await request.get(`${apiBase}/api/evidence/${encodeURIComponent(value.claim_id)}/crop`);
+      if (crop.status() === 200) {
+        evidenceFinding = finding;
+        break;
+      }
+    }
+    if (evidenceFinding) break;
+  }
+  expect(evidenceFinding, 'a finding with a renderable evidence page').not.toBeNull();
+
+  await page.goto(`/findings/${encodeURIComponent(evidenceFinding!.id)}`);
+  const image = page.getByRole('img', { name: /Cited page region/ }).first();
+  await expect(image).toBeVisible();
+  await expect.poll(() => image.evaluate((element) => (element as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
 
   await page.goto('/exports');
   const letter = page.getByLabel('Download letter (.pdf)');

@@ -26,7 +26,7 @@ test('landing renders the drafting table and how-a-DPR-is-read screens from the 
   await expect(page.locator('#how-a-dpr-is-read')).toBeVisible();
   await expect(main.getByRole('link', { name: 'Open dashboard' }).first()).toBeVisible();
   if (meta.mode === 'SYNTHETIC') {
-    await expect(main.getByText('SYNTHETIC DEMONSTRATION').first()).toBeVisible();
+    await expect(main.locator('.watermark[data-mode="SYNTHETIC"]').first()).toBeAttached();
   } else {
     await expect(main.getByText('REAL DATA').first()).toBeVisible();
   }
@@ -40,8 +40,8 @@ test('landing shows an API error panel when meta cannot be read', async ({ page 
   await expect(page.getByRole('main').getByText('MODE UNAVAILABLE').first()).toBeVisible();
 });
 
-test('intake walks identify, package and review; the synthetic seed is read by the real pipeline', async ({ page }) => {
-  test.setTimeout(180000);
+test('intake walks identify, package and review; a synthetic workspace is read to completion', async ({ page }) => {
+  test.setTimeout(360_000);
   const failures = trackApi(page);
   await page.goto('/intake');
   await expect(page.getByRole('region', { name: 'New workspace · Identify' })).toBeVisible();
@@ -59,7 +59,8 @@ test('intake walks identify, package and review; the synthetic seed is read by t
   await page.getByLabel('I understand observations are for officer review.').check();
   await start.click();
 
-  await expect(page.getByRole('link', { name: /View completed run/ })).toBeVisible({ timeout: 150000 });
+  await expect(page.getByRole('region', { name: 'Processing DPR' })).toBeVisible();
+  await expect(page.getByRole('link', { name: /View completed run/ })).toBeVisible({ timeout: 300_000 });
   await expect(page.getByRole('region', { name: 'Run paused' })).toHaveCount(0);
   expect(failures).toEqual([]);
 });

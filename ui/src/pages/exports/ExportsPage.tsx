@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { exportUrl, getMeta, listFindings, listProjects } from '../../api/client';
+import { downloadExport, getMeta, listFindings, listProjects } from '../../api/client';
 import { isNotRunMessage, NOT_RUN_COPY, pickWorkspace } from '../../api/workspace';
 import type { Anchor, Finding, Project } from '../../api/types';
 import { StatePanel, Watermark } from '../../components/kit';
@@ -218,8 +218,10 @@ function WorkbookRows({ findings }: { findings: Finding[] }) {
   );
 }
 
-function ExportLink({ href, left, top, width, height, label, children }: {
-  href: string | null;
+function ExportButton({ projectId, kind, onError, left, top, width, height, label, children }: {
+  projectId: string | null;
+  kind: 'letter' | 'workbook';
+  onError: (message: string) => void;
   left: number;
   top: number;
   width: number;
@@ -227,17 +229,31 @@ function ExportLink({ href, left, top, width, height, label, children }: {
   label: string;
   children?: ReactNode;
 }) {
+  const [pending, setPending] = useState(false);
   const style = { left, top, width, height };
-  if (!href) return <span className="exports-hotspot" style={style} aria-disabled="true" />;
+  if (!projectId) return <span className="exports-hotspot" style={style} aria-disabled="true" />;
   return (
-    <a className="exports-hotspot" href={href} download style={style} aria-label={label}>
+    <button
+      type="button"
+      className="exports-hotspot"
+      disabled={pending}
+      aria-label={label}
+      style={{ ...style, background: 'transparent', border: 0, padding: 0, cursor: 'pointer' }}
+      onClick={() => {
+        setPending(true);
+        downloadExport(projectId, kind)
+          .catch((caught: unknown) => onError(caught instanceof Error ? caught.message : 'the export could not be downloaded'))
+          .finally(() => setPending(false));
+      }}
+    >
       {children}
-    </a>
+    </button>
   );
 }
 
 function ExportsScreen({ screen }: { screen: ExportScreen }) {
   const [reloadKey, setReloadKey] = useState(0);
+  const [exportError, setExportError] = useState<string | null>(null);
   const state = useExportData(reloadKey);
   const layout = LAYOUTS[screen];
 
@@ -274,19 +290,17 @@ function ExportsScreen({ screen }: { screen: ExportScreen }) {
   const { data } = state;
   const slots = slotsFor(screen, data);
   const projectId = data.project?.id ?? null;
-  const letterHref = projectId ? exportUrl(projectId, 'letter') : null;
-  const workbookHref = projectId ? exportUrl(projectId, 'workbook') : null;
-
   return (
     <div className="exports-page">
       {!data.project && (
         <StatePanel kind="empty" title="No projects available" text="Import a package before preparing exports." />
       )}
+      {exportError && <StatePanel kind="error" title="Export not downloaded" text={exportError} />}
       <Canvas layout={layout} slots={slots} mode={data.mode}>
         {screen === 'reports' && (
           <>
-            <ExportLink href={letterHref} left={1056} top={492} width={240} height={48} label="Download letter (.pdf)" />
-            <ExportLink href={workbookHref} left={1056} top={558} width={250} height={48} label="Download workbook (.xlsx)" />
+            <ExportButton projectId={projectId} kind="letter" onError={setExportError} left={1056} top={492} width={240} height={48} label="Download letter (.pdf)" />
+            <ExportButton projectId={projectId} kind="workbook" onError={setExportError} left={1056} top={558} width={250} height={48} label="Download workbook (.xlsx)" />
           </>
         )}
         {screen === 'workbook' && (

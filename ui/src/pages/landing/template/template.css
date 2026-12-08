@@ -44,6 +44,36 @@
   z-index: 2;
 }
 
+/* Landing layout: no dark band. The divider sits 24px under the nav, and the drawing starts 24px under the divider.
+   The shifted layer is clipped at the divider, so the template's old header row cannot show through. */
+.tpl-screen--landing {
+  background: #faf8f3;
+}
+.tpl-screen--landing .tpl-screen__clip {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 39px;
+  bottom: 0;
+  overflow: hidden;
+}
+.tpl-screen--landing .tpl-screen__shift {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1440px;
+  transform: translateY(-94px);
+}
+.tpl-screen--landing .tpl-screen__shift .tpl-screen__drawing,
+.tpl-screen--landing .tpl-screen__shift .tpl-screen__text {
+  position: absolute;
+  inset: 0;
+}
+.tpl-screen--landing .tpl-screen__chrome {
+  top: 0;
+  height: 25px;
+}
+
 .tpl-text {
   position: absolute;
   white-space: pre;

@@ -12,10 +12,9 @@ info:
     from the workspace's findings), and makes the demo's import and run answer FAILED with
     DEMO_IMPORT_NOT_BUILT or DEMO_RUN_NOT_BUILT instead of a timed stub. Every other 1.0.0 path
     and field is unchanged.
-    Crop error codes (422 with the reason in message): NOT_A_PAGE (the cited value is a workbook
-    cell, or the document is not a PDF), DOCUMENT_MISSING, PAGE_NOT_IN_DOCUMENT, BBOX_OUTSIDE_PAGE
-    (the cited region has no area on the page), PDF_UNREADABLE. 404 UNKNOWN_CLAIM when the claim is
-    not known.
+    A crop that cannot be drawn is refused with 422 EVIDENCE_PAGE_UNAVAILABLE and the reason in
+    message (a workbook cell, a missing document, a page outside the PDF, an empty region, or an
+    unreadable PDF). 404 UNKNOWN_CLAIM when the claim is not known.
     Error codes: NOT_RUN (409, no run exists for the workspace), RUN_FAILED (409, the last run
     failed; the message gives the reason), RUN_IN_PROGRESS (409), DEMO_WORKSPACE (409, the demo
     keeps its recorded run), DEPLOY_READ_ONLY (403, deployed mode accepts no uploads, imports or
@@ -196,13 +195,14 @@ paths:
   /api/evidence/{claim_id}/crop:
     get:
       operationId: getEvidenceCrop
+      description: >-
+        Added for workspace packages in 1.1.0. The PDF page region cited by the claim is rendered at
+        150 dpi from the document the run read, with the cited bounding box outlined in red, and cached
+        in the workspace run. The demo workspace renders the same way from its synthetic seed-0 package.
+        A workbook cell has no page image, and a region that cannot be rendered is refused with
+        422 EVIDENCE_PAGE_UNAVAILABLE and the reason, never replaced by a picture.
       parameters:
         - { name: claim_id, in: path, required: true, schema: { type: string } }
-      description: >-
-        The cited page region of the document the run read, rendered from that document's own file
-        at 150 dpi with a red outline around the cited region. Rendered once per document digest,
-        page and region, then kept in the run's crops folder. Demo claims render from the synthetic
-        seed-0 package. A region that cannot be rendered is refused with its reason, never replaced.
       responses:
         '200':
           description: Cropped PNG of the cited region

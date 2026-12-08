@@ -265,3 +265,8 @@
   color: #50605a;
   pointer-events: none;
 }
+
+.rb-evidence { display: grid; gap: 12px; margin: 24px 0; }
+.rb-evidence__figure { margin: 0; display: grid; gap: 6px; }
+.rb-evidence__image { max-width: 100%; border: 1px solid #000; border-radius: 20px; background: #ffffff; }
+.rb-evidence__note { margin: 0; }

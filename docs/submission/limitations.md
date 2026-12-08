@@ -14,11 +14,11 @@
 - On synthetic seed-0, recall was 14 of 23 expected defects (61%). Automated
   scorer precision was 16 of 19 mapped raised findings (84%); its page-level
   anchor method can count wrong locations and duplicates. Source-validated
-  precision was 1 of 66 raised findings (1.52%), with 42 of 66 evaluated
-  (63.64%). Inconclusive findings remain in the denominator; see
+  precision was 1 of 65 raised findings (1.54%), with 42 of 65 evaluated
+  (64.62%). Inconclusive findings remain in the denominator; see
   [`precision.md`](precision.md) for the breakdown.
-- H05 is not silent: an `EDITION-CITATION` finding shares its anchor. D02, D05,
-  D08 and D09 were not detected; D16, D17 and D19 are not implemented. See
+- H05 is not silent: an `EDITION-CITATION` finding shares its anchor. D05,
+  D08, D09 and D12 were not detected; D16, D17 and D19 are not implemented. See
   [`undetected-families.md`](undetected-families.md).
 - Calibration is not shipped. Raw confidence is retained; the calibrator audit
   said NEEDS WORK because raw scores are all 0 or 1, calibrated ECE is degenerate,

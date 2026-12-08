@@ -50,11 +50,35 @@ test('reports page shows the template copy, the review notice and the server obs
   await expect(page.getByText('Schedule B lists three spans; the design report lists four.')).toBeVisible();
 });
 
-test('export links use the contract endpoint for the letter and the workbook', async ({ page }) => {
+test('export buttons save the file the contract endpoint returns, and show the API error when it refuses', async ({ page }) => {
   await mockApi(page);
+  await page.route(/\/api\/projects\/route-e-project\/export\?kind=workbook$/, (route: Route) =>
+    route.fulfill({
+      status: 200,
+      headers: {
+        'access-control-allow-origin': '*',
+        'access-control-expose-headers': 'Content-Disposition',
+        'content-disposition': 'attachment; filename="route-e-workbook.xlsx"',
+        'content-type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      },
+      body: Buffer.from('PK\u0003\u0004', 'latin1'),
+    }),
+  );
+  await page.route(/\/api\/projects\/route-e-project\/export\?kind=letter$/, (route: Route) =>
+    route.fulfill({
+      status: 409,
+      headers: { 'access-control-allow-origin': '*' },
+      json: { code: 'NOT_RUN', message: 'the workspace has no run yet', detail: null },
+    }),
+  );
   await page.goto('/exports');
-  await expect(page.getByLabel('Download letter (.pdf)')).toHaveAttribute('href', /\/api\/projects\/route-e-project\/export\?kind=letter$/);
-  await expect(page.getByLabel('Download workbook (.xlsx)')).toHaveAttribute('href', /\/api\/projects\/route-e-project\/export\?kind=workbook$/);
+
+  const workbook = page.waitForEvent('download');
+  await page.getByLabel('Download workbook (.xlsx)').click();
+  expect((await workbook).suggestedFilename()).toBe('route-e-workbook.xlsx');
+
+  await page.getByLabel('Download letter (.pdf)').click();
+  await expect(page.getByText('NOT_RUN: the workspace has no run yet')).toBeVisible();
 });
 
 test('draft letter and workbook preview render the confirmed observation from the server', async ({ page }) => {

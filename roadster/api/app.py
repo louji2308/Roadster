@@ -8,6 +8,7 @@ strings) and carries the data mode, so the UI can watermark synthetic results.
 
 from __future__ import annotations
 
+import hashlib
 import os
 import re
 from pathlib import Path
@@ -16,6 +17,7 @@ from typing import Annotated, Any, Literal
 from contracts.models import (
     ApiError,
     ChainageSpineResponse,
+    Claim,
     CoverageResponse,
     EvidenceCell,
     EvidenceCellsResponse,
@@ -25,6 +27,7 @@ from contracts.models import (
     ImportRequest,
     JobResponse,
     Mode,
+    PdfLocation,
     Project,
     ProjectListResponse,
     Review,
@@ -32,6 +35,7 @@ from contracts.models import (
     RuleListResponse,
     RuleRestoreResponse,
     ScoreboardResponse,
+    SheetLocation,
     UnmappedHeader,
     UnmappedHeadersResponse,
 )
@@ -53,17 +57,12 @@ from roadster.assure.scoreboard import contract_view
 from roadster.assure.state import SCORED
 from roadster.export import build_context, build_letter_pdf, build_workbook_xlsx
 from roadster.pipeline.cache import read_json
-from roadster.workspace.crops import (
-    CROPS_DIR,
-    CropError,
-    SourceDocument,
-    load_documents,
-    page_crop,
-    sha256_file,
-)
+from roadster.workspace.crop import UNAVAILABLE as UNAVAILABLE_CROP
+from roadster.workspace.crop import render_crop
 from roadster.workspace.errors import WorkspaceError
 from roadster.workspace.limits import MB, PackageLimits, limits_from_env
 from roadster.workspace.packages import (
+    CROP_DIR,
     PACKAGE_DIR,
     RUN_DIR,
     clear_run,
@@ -83,7 +82,6 @@ DEMO_UPLOAD_MESSAGE = (
     "the demo workspace keeps its recorded run; create a new workspace to upload a package"
 )
 DEMO_PACKAGE = REPO_ROOT / "fixtures" / "synthetic" / "seed-0"
-DEMO_CROPS_DIR = "demo-crops"
 XLSX_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 UPLOAD_CHUNK = MB
 
@@ -125,7 +123,7 @@ def demo_not_built(stage: str) -> ApiError:
     )
 
 
-def demo_document(doc_id: str) -> SourceDocument | None:
+def demo_document(doc_id: str) -> Path | None:
     """The synthetic seed package file of the demo's document type, or None when there is none."""
     document = next((item for item in mock.DOCUMENTS if item.id == doc_id), None)
     if document is None:
@@ -145,14 +143,21 @@ def demo_document(doc_id: str) -> SourceDocument | None:
     if entry is None:
         return None
     path = DEMO_PACKAGE / str(entry["path"])
-    if not path.is_file():
-        return None
-    return SourceDocument(doc_id, path, sha256_file(path))
+    return path if path.is_file() else None
 
 
 def safe_stem(code: str) -> str:
     stem = re.sub(r"[^A-Za-z0-9._-]+", "-", code).strip("-.")
     return stem or "workspace"
+
+
+def page_refusal(location: PdfLocation | SheetLocation) -> str:
+    if isinstance(location, SheetLocation):
+        return (
+            f"the evidence is a workbook cell (sheet {location.sheet} cell {location.cell}); "
+            "a page image exists only for PDF pages"
+        )
+    return "the evidence has no page location"
 
 
 def _run_status(response: JobResponse) -> dict[str, Any]:
@@ -195,9 +200,10 @@ def create_app(
             "http://localhost:4173",
             "http://127.0.0.1:4173",
         ],
+        allow_origin_regex=r"https?://(localhost|127\.0\.0\.1)(:\d+)?",
         allow_methods=["*"],
         allow_headers=["*"],
-        expose_headers=["X-Roadster-Mode", "X-Roadster-Review-Notice"],
+        expose_headers=["X-Roadster-Mode", "X-Roadster-Review-Notice", "Content-Disposition"],
     )
 
     @app.middleware("http")
@@ -409,20 +415,59 @@ def create_app(
         claim, owner = repo.claim(claim_id), repo.claim_owner(claim_id)
         if claim is None or owner is None:
             return error_response(404, "UNKNOWN_CLAIM", f"unknown claim {claim_id}")
+        if owner != DEMO_PROJECT_ID:
+            return _workspace_crop(owner, claim_id)
+        return _demo_crop(claim)
+
+    def _demo_crop(claim: Claim) -> Response:
+        location = claim.anchor.location
+        if not isinstance(location, PdfLocation):
+            return error_response(422, UNAVAILABLE_CROP, page_refusal(location))
+        source = demo_document(claim.anchor.doc_id)
+        if source is None:
+            return error_response(
+                422,
+                UNAVAILABLE_CROP,
+                "the demo's synthetic package has no PDF of this document type",
+            )
         try:
-            if owner == DEMO_PROJECT_ID:
-                source = demo_document(claim.anchor.doc_id)
-                cache = repo.data_dir / DEMO_CROPS_DIR
-            else:
-                workspace = repo.workspace_dir(owner)
-                run = workspace / RUN_DIR
-                source = load_documents(run, workspace / PACKAGE_DIR).get(claim.anchor.doc_id)
-                cache = run / CROPS_DIR
-            png = page_crop(claim.anchor, source, cache)
-        except CropError as exc:
+            png = render_crop(source, location.page, location.bbox)
+        except WorkspaceError as exc:
             return error_response(422, exc.code, exc.message)
         return Response(
             content=png,
+            media_type="image/png",
+            headers={"X-Roadster-Mode": repo.mode_for(DEMO_PROJECT_ID).value},
+        )
+
+    def _workspace_crop(owner: str, claim_id: str) -> Response:
+        claim = repo.claim(claim_id)
+        view = repo.workspace_view(owner)
+        if claim is None:
+            return error_response(404, "UNKNOWN_CLAIM", f"unknown claim {claim_id}")
+        location = claim.anchor.location
+        if not isinstance(location, PdfLocation):
+            return error_response(422, UNAVAILABLE_CROP, page_refusal(location))
+        relative = view.documents.get(claim.anchor.doc_id)
+        if relative is None:
+            return error_response(
+                422, UNAVAILABLE_CROP, "the source document is not part of this workspace run"
+            )
+        cache = repo.workspace_dir(owner) / RUN_DIR / CROP_DIR
+        cached = cache / f"{hashlib.sha256(claim_id.encode()).hexdigest()}.png"
+        if not cached.is_file():
+            try:
+                png = render_crop(
+                    repo.workspace_dir(owner) / PACKAGE_DIR / relative,
+                    location.page,
+                    (location.bbox[0], location.bbox[1], location.bbox[2], location.bbox[3]),
+                )
+            except WorkspaceError as exc:
+                return error_response(422, exc.code, exc.message)
+            cache.mkdir(parents=True, exist_ok=True)
+            cached.write_bytes(png)
+        return Response(
+            content=cached.read_bytes(),
             media_type="image/png",
             headers={"X-Roadster-Mode": repo.mode_for(owner).value},
         )

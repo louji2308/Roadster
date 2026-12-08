@@ -61,6 +61,7 @@ class WorkspaceView:
     units: list[CoverageUnit]
     unmapped: list[UnmappedHeader]
     assurance: dict[str, Any]
+    documents: dict[str, str]
 
 
 def _scope_token(project_id: str) -> str:
@@ -198,6 +199,7 @@ def build_view(
         "findings": [item.model_dump(mode="json") for item in findings],
         "claims": [item.model_dump(mode="json") for item in claims],
         "assets": [],
+        "documents": {item.doc_id: item.path for item in items if item.doc_id and item.status == READABLE},
         "coverage": {"records": records, "units": units},
         "unmapped_headers": [item.model_dump(mode="json") for item in unmapped],
         "assurance": assurance,
@@ -233,4 +235,5 @@ def load_view(run_dir: Path) -> WorkspaceView:
         units=[CoverageUnit.model_validate(item) for item in coverage["units"]],
         unmapped=[UnmappedHeader.model_validate(item) for item in payload["unmapped_headers"]],
         assurance=dict(payload["assurance"]),
+        documents={str(key): str(value) for key, value in payload.get("documents", {}).items()},
     )

@@ -1,68 +1,53 @@
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useState } from 'react';
 import { fetchEvidenceCrop } from '../../api/client';
 
 type CropState =
   | { status: 'loading' }
   | { status: 'ready'; url: string }
-  | { status: 'refused'; message: string };
+  | { status: 'unavailable'; message: string };
 
-const FRAME: CSSProperties = {
-  background: '#ffffff',
-  border: '1px solid #202722',
-  borderRadius: 10,
-  boxSizing: 'border-box',
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  overflow: 'hidden',
-  padding: 16,
-};
+function reasonOf(error: unknown): string {
+  return error instanceof Error ? error.message : 'the evidence page could not be read';
+}
 
-/** The real cited page region for one claim, or the reason the server could not render it. */
-export function EvidenceCrop({ claimId, style }: { claimId: string; style: CSSProperties }) {
+/** The cited page region for one value. A refusal is shown with the API's reason, never blank. */
+export function EvidenceCrop({ claimId, label }: { claimId: string; label: string }) {
   const [state, setState] = useState<CropState>({ status: 'loading' });
 
   useEffect(() => {
     let active = true;
-    let objectUrl: string | null = null;
+    let url: string | null = null;
     setState({ status: 'loading' });
     fetchEvidenceCrop(claimId)
-      .then((url) => {
-        objectUrl = url;
-        if (active) setState({ status: 'ready', url });
+      .then((blob) => {
+        if (!active) return;
+        url = URL.createObjectURL(blob);
+        setState({ status: 'ready', url });
       })
-      .catch((error: unknown) => {
-        if (active) {
-          setState({
-            status: 'refused',
-            message: error instanceof Error ? error.message : 'The crop could not be loaded.',
-          });
-        }
+      .catch((caught: unknown) => {
+        if (active) setState({ status: 'unavailable', message: reasonOf(caught) });
       });
     return () => {
       active = false;
-      if (objectUrl) URL.revokeObjectURL(objectUrl);
+      if (url) URL.revokeObjectURL(url);
     };
   }, [claimId]);
 
-  if (state.status === 'ready') {
+  if (state.status === 'loading') {
+    return <p className="rb-evidence__note">Loading the evidence page.</p>;
+  }
+  if (state.status === 'unavailable') {
     return (
-      <div className="rb-crop" style={{ ...FRAME, ...style }}>
-        <img
-          src={state.url}
-          alt="Source page crop with the cited region outlined"
-          style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }}
-        />
-      </div>
+      <p className="rb-evidence__note" role="status">
+        Evidence page unavailable: {state.message}
+      </p>
     );
   }
   return (
-    <div className="rb-crop" style={{ ...FRAME, ...style }}>
-      <p role="status" style={{ margin: 0, font: '400 14px/1.4 Inter, sans-serif', color: '#202722' }}>
-        {state.status === 'loading'
-          ? 'Rendering the cited page region from the package.'
-          : `Crop not shown. ${state.message}`}
-      </p>
-    </div>
+    <img
+      className="rb-evidence__image"
+      src={state.url}
+      alt={`Cited page region for ${label}, with the extracted value outlined`}
+    />
   );
 }

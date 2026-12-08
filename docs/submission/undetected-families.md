@@ -1,9 +1,9 @@
 # Defect families not yet detected on synthetic seed-0
 
-Status: measured on `main` at 4b8d4e2 (synthetic seed-0 only; no sample content).
+Status: measured on `main` at 6850cb1 (synthetic seed-0 only; no sample content).
 Commands run in this worktree:
 
-- `uv run roadster run --seed 0` (after deleting `artifacts/e2e/run.json`): 11 documents, 9 read, 2 abstained; 617 claims, 105 empty; 74 candidates; 70 findings.
+- `uv run roadster run --seed 0` (after deleting `artifacts/e2e/run.json`): 11 documents, 9 read, 2 abstained; 619 claims, 105 empty; 74 candidates; 66 findings.
 - `uv run python tools/diagnose_defects.py` → `artifacts/assure/diagnose.txt` (23 expected-defect rows: 14 MATCHED, 9 not matched).
 
 Only counts, rule ids and family ids appear here. "Not verified" marks a cause that was not checked.
@@ -12,10 +12,11 @@ Only counts, rule ids and family ids appear here. "Not verified" marks a cause t
 
 | Family | Rule(s) that should fire | Rule(s) in code | Fires on seed-0? | Cause (short) |
 |---|---|---|---|---|
-| D02 numerals vs words | `PREC-NUMERAL-WORDS` (`roadster/engines/extra_b`) | yes | no (0 candidates) | no claim with attribute `cost_in_words` or `cost_in_figures` |
+| D02 numerals vs words | `PREC-NUMERAL-WORDS` (`roadster/engines/extra_b`) | yes | yes (now detected, CONFLICT) | matched D02-01 on this run; the earlier cause no longer applies |
 | D05 basis mixing | `BASIS-MIX` (`roadster/engines/extra_b`) | yes | no (0 candidates) | no claim with `basis = EXISTING` (basis counts: UNKNOWN 477, DESIGN 140, EXISTING 0) |
 | D08 missing structure | `STRUCTURE-MISSING` (`extra_b`), `CONS-STRUCTURE-ABSENT` (`roadster/engines/consistency`) | yes | yes, but verdict INCONCLUSIVE | candidate has one claim; Skeptic requires two resolved claims |
 | D09 extra structure | `STRUCTURE-EXTRA` (`extra_b`) | yes | yes, but verdict INCONCLUSIVE | same as D08 |
+| D12 BOQ duplicate | `BOQ-DUPLICATE` (`roadster/engines/boq`) | yes | yes, but verdict INCONCLUSIVE | not verified: why the Skeptic abstains |
 | D16 sheet gap / empty slide | none (`SHEET-GAP`, `SLIDE-EMPTY` appear only in `roadster/assure/mapping.py`) | no | no | no engine emits these ids |
 | D17 workbook error / hard-code | `D17-ERRCELL`, `D17-OVERRIDE` (`roadster/engines/workbook`, `sample_aware.workbook`) | yes | no | no `workbook_cell` claims, no `formula`/`error` attributes |
 | D19 KMZ spacing | `D19-SPACING` (`roadster/engines/kmz`, `sample_aware.kmz`) | yes | no | no `PLACEMARK` claims |
@@ -26,11 +27,19 @@ Only counts, rule ids and family ids appear here. "Not verified" marks a cause t
 
 **Rule.** `PREC-NUMERAL-WORDS`, emitted by engine `extra_b` (`roadster/engines/extra_b/__init__.py`). It needs, for one document and one entity key, claims with attributes `cost_in_words` (with `value_text`) and `cost_in_figures` (with `value_decimal`).
 
-**Seed-0 output.**
-- Candidates for `PREC-NUMERAL-WORDS`: 0. Claims carry no attribute named `cost_in_words` or `cost_in_figures` (617 claims; attribute list contains `boq_amount`, `amount`, `description`, … only).
-- `diagnose.txt` row `D02-01`: `family mismatch: rule=ARITH-DERIVED-LENGTH family=arithmetic` on REPORT/p3 and SCH_B/p1. The overlap is coincidental; the family differs.
+**Status on this run: detected.** The rule emits one candidate, the Skeptic raises it as CONFLICT, and `diagnose.txt` matches it to `D02-01`. An earlier run had zero candidates for this rule. The change was not investigated; the earlier cause analysis no longer describes the current run.
 
-**Likely reason (evidence: attribute list and zero candidates).** The extractor produces no claim of the shape the rule reads, so the engine has nothing to compare. Not verified: whether the report extractor can read the words/figures cell pair at all, or whether the claims are dropped at ledger normalisation.
+## D12 — BOQ duplicate
+
+**Defect, plain words.** A bill-of-quantities item appears twice (manifest family D12, "BOQ duplicate").
+
+**Rule.** `BOQ-DUPLICATE`, emitted by engine `boq` (`roadster/engines/boq/__init__.py`).
+
+**Seed-0 output.**
+- `BOQ-DUPLICATE`: 1 finding, verdict INCONCLUSIVE, severity ADVISORY, two claims.
+- `diagnose.txt` row `D12-01`: `verdict not raised: INCONCLUSIVE`.
+
+**Reason.** Not verified: why the Skeptic returns INCONCLUSIVE for this candidate.
 
 ## D05 — basis mixing (existing vs design)
 
@@ -110,7 +119,7 @@ Only counts, rule ids and family ids appear here. "Not verified" marks a cause t
 
 ## Unmatched raised findings (not part of the four families)
 
-From `diagnose.txt` "raised findings with no defect anchor": 37 `CHAIN-NON-MONOTONIC`, 3 `PREC-AMBIGUOUS`, 5 `CONS-ATTRIBUTE-DRIFT` (mapped D06), 2 `ARITH-LINE-AMOUNT` (mapped D01), and single findings of several other rules. These are not counted as misses here.
+From `diagnose.txt` "raised findings with no defect anchor": 37 `CHAIN-NON-MONOTONIC`, 3 `PREC-AMBIGUOUS`, 3 `CONS-ATTRIBUTE-DRIFT` (mapped D06), and single findings of several other rules. These are not counted as misses here.
 
 ## Compliance
 

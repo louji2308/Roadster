@@ -1,7 +1,8 @@
 # Synthetic advisory adjudication — seed 0
 
-The recorded run produced 70 findings, of which 66 were raised (`CONFLICT` or
-`NON_COMPLIANT`): 45 advisory and 21 mapped. This is a synthetic-only analysis;
+The recorded run produced 66 findings, of which 65 were raised (`CONFLICT` or
+`NON_COMPLIANT`): 46 advisory and 19 mapped. The one remaining finding is `INCONCLUSIVE`
+and is not raised. This is a synthetic-only analysis;
 it does not change the assurance scoreboard, its ground truth, or its scoring.
 
 ## Method
@@ -27,7 +28,7 @@ The following source checks were applied to advisory findings:
 | CONS-EDITION-MISMATCH | Compare the rendered edition citations; duplicate of EDITION-CITATION: 1. |
 | PREC-AMBIGUOUS | Source values alone cannot establish precedence ambiguity. Inconclusive: 3. |
 
-The mapped findings were not independently adjudicated: all 21 are
+The mapped findings were not independently adjudicated: all 19 are
 `INCONCLUSIVE`, not inferred from ground-truth anchors or treated as invalid.
 Consequently the figures below are conservative **confirmed-valid fractions**,
 not estimates of actual precision; unknown outcomes remain in the denominator.
@@ -35,13 +36,13 @@ Duplicates are not counted as distinct valid findings.
 
 | Measure | Confirmed-valid / denominator | Value |
 | --- | --- | --- |
-| All raised, conservative adjudicated fraction | 1 / 66 | 1.52% |
-| Mapped raised, conservative adjudicated fraction | 0 / 21 | 0.00% |
-| Evaluation coverage, decided / raised | 42 / 66 | 63.64% |
+| All raised, conservative adjudicated fraction | 1 / 65 | 1.54% |
+| Mapped raised, conservative adjudicated fraction | 0 / 19 | 0.00% |
+| Evaluation coverage, decided / raised | 42 / 65 | 64.62% |
 
-Decision counts: VALID 1; INVALID 37; DUPLICATE 4; INCONCLUSIVE 24.
+Decision counts: VALID 1; INVALID 37; DUPLICATE 4; INCONCLUSIVE 23.
 The existing, separately calculated scoreboard mapped precision remains
-**16 / 21 = 76.19%**, based on its unchanged manifest-anchor scoring method.
+**16 / 19 = 84.21%**, based on its unchanged manifest-anchor scoring method.
 It must not be substituted for the independently adjudicated fraction.
 
 Verification commands: `uv run roadster run --seed 0`,

@@ -22,26 +22,31 @@ import type {
 
 const API_BASE = import.meta.env.VITE_API_BASE ?? 'http://127.0.0.1:8000';
 
+async function errorFrom(response: Response): Promise<Error> {
+  let detail: ApiError = {
+    code: 'HTTP_ERROR',
+    message: `Request failed with ${response.status}`,
+    detail: null,
+  };
+  try {
+    detail = (await response.json()) as ApiError;
+  } catch {
+    // Response was not JSON; keep the fallback.
+  }
+  return new Error(`${detail.code}: ${detail.message}`);
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const isForm = init?.body instanceof FormData;
   const response = await fetch(`${API_BASE}${path}`, {
     ...init,
     headers: {
-      'Content-Type': 'application/json',
+      ...(isForm ? {} : { 'Content-Type': 'application/json' }),
       ...(init?.headers ?? {}),
     },
   });
   if (!response.ok) {
-    let detail: ApiError = {
-      code: 'HTTP_ERROR',
-      message: `Request failed with ${response.status}`,
-      detail: null,
-    };
-    try {
-      detail = (await response.json()) as ApiError;
-    } catch {
-      // Response was not JSON; keep the fallback.
-    }
-    throw new Error(`${detail.code}: ${detail.message}`);
+    throw await errorFrom(response);
   }
   if (response.status === 204) {
     return undefined as T;
@@ -74,11 +79,11 @@ export async function importProject(
   });
 }
 
-/** Uploads a zip package and reports the bytes sent so far (0 to 1). Rejects with "CODE: message". */
+/** Uploads one zip of a DPR package; reports the bytes sent so far (0 to 1). Rejects with "CODE: message". */
 export function uploadPackage(
   projectId: string,
   file: File,
-  onProgress: (fraction: number) => void,
+  onProgress?: (fraction: number) => void,
 ): Promise<PackageManifest> {
   return new Promise((resolve, reject) => {
     const body = new FormData();
@@ -86,7 +91,9 @@ export function uploadPackage(
     const xhr = new XMLHttpRequest();
     xhr.open('POST', `${API_BASE}/api/projects/${encodeURIComponent(projectId)}/package`);
     xhr.upload.onprogress = (event) => {
-      if (event.lengthComputable && event.total > 0) onProgress(event.loaded / event.total);
+      if (onProgress && event.lengthComputable && event.total > 0) {
+        onProgress(event.loaded / event.total);
+      }
     };
     xhr.onerror = () => reject(new Error('API unreachable: the upload did not reach the server'));
     xhr.onload = () => {
@@ -155,13 +162,17 @@ export async function reviewFinding(review: Review): Promise<ReviewResponse> {
   });
 }
 
-/** The cropped page region as an object URL. Rejects with "CODE: reason" when it cannot be rendered. */
-export async function fetchEvidenceCrop(claimId: string): Promise<string> {
-  const response = await fetch(`${API_BASE}/api/evidence/${encodeURIComponent(claimId)}/crop`);
+export function evidenceCropUrl(claimId: string): string {
+  return `${API_BASE}/api/evidence/${encodeURIComponent(claimId)}/crop`;
+}
+
+/** The cited page region as an image. A refusal carries the API's reason. */
+export async function fetchEvidenceCrop(claimId: string): Promise<Blob> {
+  const response = await fetch(evidenceCropUrl(claimId));
   if (!response.ok) {
-    throw new Error(errorText(await response.text(), response.status));
+    throw await errorFrom(response);
   }
-  return URL.createObjectURL(await response.blob());
+  return response.blob();
 }
 
 export async function getEvidenceCells(claimId: string): Promise<EvidenceCellsResponse> {
@@ -201,8 +212,9 @@ export async function mapUnmappedHeader(
   );
 }
 
-export async function getScoreboard(): Promise<ScoreboardResponse> {
-  return request<ScoreboardResponse>('/api/assurance/scoreboard');
+export async function getScoreboard(projectId?: string): Promise<ScoreboardResponse> {
+  const suffix = projectId ? `?project_id=${encodeURIComponent(projectId)}` : '';
+  return request<ScoreboardResponse>(`/api/assurance/scoreboard${suffix}`);
 }
 
 export async function listRules(): Promise<RuleListResponse> {
@@ -217,4 +229,22 @@ export async function restoreRule(ruleId: string): Promise<RuleRestoreResponse> 
 
 export function exportUrl(projectId: string, kind: 'letter' | 'workbook'): string {
   return `${API_BASE}/api/projects/${encodeURIComponent(projectId)}/export?kind=${kind}`;
+}
+
+/** Fetches the real export file and saves it. A refusal rejects with the API's "CODE: reason". */
+export async function downloadExport(projectId: string, kind: 'letter' | 'workbook'): Promise<void> {
+  const response = await fetch(exportUrl(projectId, kind));
+  if (!response.ok) {
+    throw await errorFrom(response);
+  }
+  const disposition = response.headers.get('Content-Disposition') ?? '';
+  const named = /filename="([^"]+)"/.exec(disposition);
+  const url = URL.createObjectURL(await response.blob());
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = named?.[1] ?? `roadster-${kind}`;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 0);
 }

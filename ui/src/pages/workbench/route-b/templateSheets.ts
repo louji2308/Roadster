@@ -1,6 +1,7 @@
 // Generated from docs/HTML Template.html by a one-off extraction (design reference, DP-UI-OVERRIDE).
 // Holds the non-text artwork and the text spans (position, font, size, weight, colour, copy) of the
-// workbench sheets. Sample values in the copy are placeholders: pages replace them with API data.
+// workbench sheets. Copy with a live binding (see design/templateData.ts bindSampleCopy) shows API data;
+// other spans still carry the design's sample text, a known gap listed in the report.
 // Do not edit by hand.
 
 export type TemplateSpan = [

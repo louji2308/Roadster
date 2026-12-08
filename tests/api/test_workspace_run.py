@@ -25,6 +25,8 @@ from roadster.api.app import create_app
 from roadster.api.store import Store
 from roadster.export.model import MACHINE_LINE
 from roadster.workspace import run as workspace_run
+from roadster.workspace.crop import HIGHLIGHT
+from roadster.workspace.packages import CROP_DIR, RUN_DIR
 
 SEED = Path(__file__).resolve().parents[2] / "fixtures" / "synthetic" / "seed-0"
 BASE = "WS-RUN-BASE"
@@ -124,7 +126,7 @@ def test_an_evidence_crop_is_the_real_cited_page_region(client: TestClient) -> N
             rendered.append(response)
         else:
             assert response.status_code == 422
-            assert response.json()["code"] in {"NOT_A_PAGE", "PAGE_NOT_IN_DOCUMENT", "BBOX_OUTSIDE_PAGE", "PDF_UNREADABLE"}
+            assert response.json()["code"] == "EVIDENCE_PAGE_UNAVAILABLE"
             assert response.json()["message"]
             refused.append(response.json()["code"])
         if len(rendered) >= 3:
@@ -136,10 +138,12 @@ def test_an_evidence_crop_is_the_real_cited_page_region(client: TestClient) -> N
     image = Image.open(io.BytesIO(png.content))
     assert image.format == "PNG"
     assert image.width > 20 and image.height > 10
+    colours = image.convert("RGB").getcolors(maxcolors=1 << 24) or []
+    assert any(colour == HIGHLIGHT for _count, colour in colours)
 
 
 def test_crop_is_cached_in_the_run_folder(client: TestClient) -> None:
-    run = client.app.state.store.workspace_dir(BASE) / "run" / "crops"  # type: ignore[attr-defined]
+    run = client.app.state.store.workspace_dir(BASE) / RUN_DIR / CROP_DIR  # type: ignore[attr-defined]
     claims = client.get(f"/api/projects/{BASE}/chainage-spine").json()["claims"]
     for claim in claims:
         first = client.get(f"/api/evidence/{claim['id']}/crop")

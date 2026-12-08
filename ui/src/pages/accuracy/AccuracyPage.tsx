@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { getScoreboard, listProjects } from '../../api/client';
-import { DEMO_PROJECT_ID, pickWorkspace } from '../../api/workspace';
+import { DEMO_PROJECT_ID, isNotRunMessage, pickWorkspace } from '../../api/workspace';
 import type { ScoreboardResponse } from '../../api/types';
 import { StatePanel } from '../../components/kit';
 import './accuracy.css';
@@ -75,10 +75,12 @@ function errorText(error: unknown): string {
   return error instanceof Error ? error.message : 'Network error';
 }
 
-async function fetchDetail(): Promise<Detail> {
-  const response = await fetch(`${API_BASE}/api/assurance/detail`);
+async function fetchDetail(projectId?: string): Promise<Detail> {
+  const suffix = projectId ? `?project_id=${encodeURIComponent(projectId)}` : '';
+  const response = await fetch(`${API_BASE}/api/assurance/detail${suffix}`);
   if (!response.ok) {
-    throw new Error(`Assurance detail request failed (${response.status})`);
+    const body = (await response.json().catch(() => null)) as { code?: string; message?: string } | null;
+    throw new Error(`${body?.code ?? 'HTTP_ERROR'}: ${body?.message ?? `request failed (${response.status})`}`);
   }
   return (await response.json()) as Detail;
 }
@@ -140,16 +142,21 @@ export function AccuracyPage() {
     listProjects()
       .then(async ({ items }) => {
         const workspace = pickWorkspace(items);
-        if (workspace !== null && workspace.id !== DEMO_PROJECT_ID) return null;
-        const [scoreboard, detail] = await Promise.all([getScoreboard(), fetchDetail()]);
+        const projectId = workspace && workspace.id !== DEMO_PROJECT_ID ? workspace.id : undefined;
+        const [scoreboard, detail] = await Promise.all([
+          getScoreboard(projectId),
+          fetchDetail(projectId),
+        ]);
         return { scoreboard, detail };
       })
       .then((loaded) => {
         if (!active) return;
-        setState(loaded ? { kind: 'loaded', ...loaded } : { kind: 'not-run' });
+        setState({ kind: 'loaded', ...loaded });
       })
       .catch((error: unknown) => {
-        if (active) setState({ kind: 'error', message: errorText(error) });
+        if (!active) return;
+        const message = errorText(error);
+        setState(isNotRunMessage(message) ? { kind: 'not-run' } : { kind: 'error', message });
       });
     return () => {
       active = false;

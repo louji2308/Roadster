@@ -200,7 +200,7 @@ def test_deployed_mode_serves_demo_exports_and_refuses_a_missing_crop(
     assert workbook.content.startswith(b"PK")
     crop = client.get("/api/evidence/SYN-C-001/crop")
     assert crop.status_code == 422
-    assert crop.json()["code"] == "PAGE_NOT_IN_DOCUMENT"
+    assert crop.json()["code"] == "EVIDENCE_PAGE_UNAVAILABLE"
     imported = client.post(
         "/api/projects/SYN-PROJECT-01/import", json={"local_path": str(tmp_path)}
     )

@@ -257,10 +257,9 @@ export function evidenceSheet(d: FindingScreenData): FindingSheetResult {
   for (const key of hidden) copy[key] = null;
   const cropId = f.values[0]?.claim_id;
   const overlay = cropId ? (
-    <EvidenceCrop
-      claimId={cropId}
-      style={{ position: 'absolute', left: 96, top: 380, width: 540, height: 430 }}
-    />
+    <div style={{ position: 'absolute', left: 96, top: 380, width: 540, height: 430 }}>
+      <EvidenceCrop claimId={cropId} label={f.values[0]?.literal ?? 'the value'} />
+    </div>
   ) : null;
   return {
     copy,
