@@ -196,14 +196,15 @@ def _markdown(rows: list[dict[str, Any]], aggregate: dict[str, Any]) -> str:
         "MACHINE-GENERATED — FOR OFFICER REVIEW. Synthetic packages only.",
         "",
         "| seed | findings | raised | mapped | anchored | precision | recall | "
-        "false positives | families missed |",
-        "| --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+        "false positives | families missed | hard negatives violated |",
+        "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
     ]
     for row in rows:
         lines.append(
             f"| {row['seed']} | {row['findings']} | {row['raised']} | {row['mapped_raised']} | "
             f"{row['anchored_raised']} | {_cell(row['precision'])} | {_cell(row['recall'])} | "
-            f"{row['false_positives']} | {', '.join(row['missed_families']) or '-'} |"
+            f"{row['false_positives']} | {', '.join(row['missed_families']) or '-'} | "
+            f"{', '.join(row['hard_negatives']['violated_families']) or '-'} |"
         )
     for key in ("precision", "recall"):
         for kind in ("pooled", "mean"):
@@ -224,6 +225,21 @@ def _markdown(rows: list[dict[str, Any]], aggregate: dict[str, Any]) -> str:
                     f"approx. Wilson 95% {bounds[0]:.4f}-{bounds[1]:.4f}"
                 )
             lines.append(f"- {kind} {key}: {text}")
+    held_out = [row for row in rows if row["seed"] != 0]
+    demo = [row for row in rows if row["seed"] == 0]
+    for label, group in (("held-out seeds", held_out), ("demo seed 0", demo)):
+        if not group:
+            continue
+        for key in ("precision", "recall"):
+            rate = _pooled(group, key)
+            if rate is None:
+                continue
+            bounds = rate["wilson95"]
+            lines.append(
+                f"- {label} pooled {key}: {rate['value']:.4f} "
+                f"({rate['numerator']}/{rate['denominator']}), "
+                f"Wilson 95% {bounds[0]:.4f}-{bounds[1]:.4f}"
+            )
     hard = aggregate["hard_negatives"]
     lines.append(
         f"- hard negatives silent: {hard['silent']}/{hard['total']} ({hard['silent_rate']:.4f})"

@@ -24,7 +24,14 @@ def test_boq_seed_values_and_subtotal(package: PackageResult) -> None:
     assert value("WMM-01#1", "boq_quantity") == plan.boq_area_quantity
     # The billed area must not equal length x width (D14).
     assert plan.boq_area_quantity != plan.boq_length_m * plan.boq_width_m
-    keys = ("EW-01#1", "GSB-01#1", "WMM-01#1", "RCC-M30#1", "RCC-M30#2", "WMM-01#2")
+    keys: tuple[str, ...] = (
+        "EW-01#1",
+        "GSB-01#1",
+        "WMM-01#1",
+        "RCC-M30#1",
+        "RCC-M30#2",
+        "WMM-01#2",
+    )
     if plan.boq_duplicate_item != "RCC-M30":
         keys = tuple(key.replace("RCC-M30", plan.boq_duplicate_item) for key in keys)
     amounts = [value(key, "boq_amount") for key in keys]
