@@ -5,5 +5,8 @@ docs/sample/
 data/public/
 artifacts/
 submission/private-outputs/
+roadster-stage-*/
+roadster-private/
+$TEMP/
 tests/
 node_modules/

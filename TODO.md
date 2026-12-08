@@ -1,0 +1,249 @@
+# TODO — Roadster final build
+
+Source of truth for execution. Scope and reasons live in `PLAN.md`; working rules live in `AGENTS.md`.
+
+**States (only these three):**
+- `[ ]` NOT COMPLETED
+- `[~]` IN PROGRESS (only one item at a time, and it is the first one you touch)
+- `[x]` COMPLETED (only when its done-criterion is met and the evidence line is written under the item)
+
+Format: `- [state] ID title — done when: <testable criterion>` followed by an evidence line when completed.
+Items marked **(H)** need H's action; the default in `PLAN.md` §6 applies until H answers.
+Do not delete items. If an item becomes impossible, change it to a logged decision in `PLAN.md` §3 and mark it `[x]` with "cut by D-xx".
+
+---
+
+## P0 — Governance and safety (Tue 8 Dec)
+
+- [x] P0-01 Write the review findings and the final plan — done when: `PLAN.md` exists with review IDs, decisions and human gates.
+  - Evidence: `PLAN.md` v2.0 written 8 Dec 2026.
+- [x] P0-02 Write this TODO with the three states — done when: `TODO.md` exists, every phase has testable done-criteria.
+  - Evidence: this file.
+- [ ] P0-03 Rewrite `AGENTS.md` as a short charter (≤ 120 lines) — done when: it names `PLAN.md` and `TODO.md` as the first read, states the confidentiality rules (D-02, D-03, D-16), the three states, the change rule, and no longer mentions lanes, claims, roles O/W/V, DESIGN.md, or orch.sh.
+- [ ] P0-04 Add ignore rules so that sample-named and junk paths can never be staged — done when: `git check-ignore -v` returns a match for `roadster-stage-80qz7hm6/x.pdf`, `roadster-stage-ttx7zr08/x.pdf`, `Demo/x.zip`, `$TEMP/x`, `ui/src/assets/Road.png`, and `.vercelignore` lists `Demo/`, `docs/sample/`, `roadster-stage-*`, `submission/private-outputs/`, `$TEMP/`.
+- [ ] P0-05 Create the archive folder outside the repo — done when: `~/roadster-private/` and `~/roadster-archive/` exist and are not inside the repo path (checked with `Resolve-Path`).
+- [ ] P0-06 Move sample-bearing folders out of the repo working tree (D-17, H-05 default) by path-only moves — done when: `Demo/`, `roadster-stage-80qz7hm6/`, `roadster-stage-ttx7zr08/`, and `submission/private-outputs/` no longer exist under the repo; they exist under `~/roadster-private/`. No file in them is opened. Evidence: the destination listing by name and count only.
+- [ ] P0-07 Move the reference images out of the product (C-10, H-06 default) — done when: `ui/src/assets/Design.png`, `Home page.png`, `Image.png`, `Image1.png`, `Road.png` are gone from the repo and exist under `~/roadster-private/design-reference/`.
+- [ ] P0-08 Delete `$TEMP/` after its worktree is removed (see P1-02) — done when: the folder is gone and `git worktree list` does not list it.
+- [ ] P0-09 Check git history for sample-named paths (C-11) — done when: `git log --all --name-only --format= ` piped through a path filter finds no `Demo/`, `roadster-stage`, `docs/sample`, `private-outputs`, or `$TEMP` entries. Record the count (expected 0; hygiene audit already found none).
+- [ ] P0-10 Commit owner source documents to git (G-4, D-13) — done when: `docs/Idea.md`, `docs/Architecture.md`, `docs/IMPLEMENTATION_PLAN.md`, `docs/Tools & technologies.md`, `docs/WORKFLOW.md`, `docs/Hackathon Notice.pdf`, `docs/HTML Template.html`, `docs/Figma Design Template.pdf`, and `orchestration/decisions.md` are tracked on `main`. Before commit, scrub the sample-folder term found in `docs/Architecture.md` (hygiene §3) and remove the "INTERNAL TEAM NOTES" sections from `docs/Architecture.md` and `docs/Tools & technologies.md` in the same commit (they are removed for good in P6).
+- [ ] P0-11 Record the waiver status in `orchestration/decisions.md` — done when: a line states "H-02 default applied: blind access; DP-06-WAIVER and DP-06-WAIVER-3 are on file and unused by the executor (D-16)". Do not edit the waiver text.
+- [ ] P0-12 Commit this governance set on `main` — done when: `PLAN.md`, `TODO.md`, `AGENTS.md`, the ignore changes and P0-10 are pushed to `origin/main`.
+- [ ] P0-13 (H) Take the synthetic Vercel alias offline (C-8, H-04 default) — done when: `https://roadster-louji2308-7257s-projects.vercel.app/api/meta` no longer returns SYNTHETIC data. H performs this in the Vercel dashboard; the executor only checks the URL.
+- [ ] P0-14 (H) Confirm the repository visibility (C-9, H-03 default: private until release) — done when: H records the visibility in `orchestration/decisions.md`.
+- [ ] P0-15 (H) Provide evidence of the deadline extension (G-1, H-01) — done when: H records the evidence reference in `orchestration/decisions.md`. Until then D-15 applies.
+
+**Phase P0 exit:** P0-03, P0-04, P0-06, P0-07, P0-09, P0-10, P0-12 are `[x]`.
+
+---
+
+## P1 — Clean slate (Tue 8 Dec evening – Wed 9 Dec)
+
+### P1-A Git hygiene (archive first, then delete)
+- [ ] P1-01 Write the archive bundle of all refs before any deletion — done when: `git bundle create ~/roadster-archive/roadster-refs-2026-12-08.bundle --all` succeeds and `git bundle verify` passes. Record the sha256 of the bundle in `orchestration/decisions.md`.
+- [ ] P1-02 Save the dirty worktree changes as patches, then remove worktrees — done when: for each of the 24 merged worktrees with uncommitted edits and the 3 unmerged-dirty ones (`roadster-live-screens`, `L1E-3c65a8a`, `comms`), `git -C <dir> diff HEAD` and untracked files are saved under `~/roadster-archive/worktree-patches/<name>/` before `git worktree remove --force <dir>`. `git worktree list` shows only `main`.
+- [ ] P1-03 Prune and confirm — done when: `git worktree prune` runs, and `git worktree list` prints one line.
+- [ ] P1-04 Delete local branches merged into `origin/main` — done when: `git branch --merged origin/main` lists only `main`, and the deleted list is saved to `~/roadster-archive/deleted-branches.txt`.
+- [ ] P1-05 Delete the 11 unmerged local branches and the 6 unmerged remote branches only after P1-01 is verified — done when: the names are listed in `orchestration/decisions.md` with their last commit sha and the bundle reference. `comms` is included.
+- [ ] P1-06 Delete remote branches merged into `origin/main`, including every `claim/*` ref — done when: `git branch -r` shows only `origin/main` and `origin/HEAD`.
+- [ ] P1-07 Delete the local `.git/info/exclude` workarounds that hide `$TEMP/` — done when: `$TEMP/` is gone (P0-08) and the exclude file has no reference to it.
+
+### P1-B Remove synthetic and mock product code
+- [ ] P1-08 Remove the synthetic generator — done when: `roadster/synth/`, `tests/synth/`, `tools/make_ui_fixtures.py`, `tests/ui_fixtures/`, `tools/e2e_extract.py`, `tools/evaluate_seeds.py`, `tools/diagnose_defects.py`, `tools/advisory_adjudication.py` are deleted; `grep -r "roadster.synth"` in `roadster/`, `tests/`, `tools/`, and `api/` returns nothing.
+- [ ] P1-09 Remove the seed-0 fixtures and the seeded assurance runner — done when: `fixtures/synthetic/`, `contracts/fixtures/findings.synthetic.json`, `contracts/fixtures/meta.synthetic.json`, `roadster/assure/` (runner, mapping, scoreboard, coverage that reads seeded truth), and `roadster/api/routes/assurance.py` are deleted or the references to them are removed. Keep nothing that reads seed truth.
+- [ ] P1-10 Remove the mock API — done when: `roadster/api/mock.py` is deleted; `roadster/api/store.py` has no import of it; `api/app.py` has no demo workspace; `grep -r "mock\." roadster/api` returns nothing relevant.
+- [ ] P1-11 Remove the `synthetic_seed` import and the `DEMO_PACKAGE` path — done when: `api/app.py` and `ui/src/pages/intake/intakeModel.ts` no longer offer or accept `synthetic_seed`; `tests/api/test_api.py:276` and `tests/api/test_new_workspace.py:111,136` are removed.
+- [ ] P1-12 Remove the mock rules route and breaker — done when: `roadster/api/routes/rules.py` and `roadster/circuit/` are deleted if unused by real code (check with grep), and `GET /api/rules` is rebuilt in P2-13 from the registry only.
+- [ ] P1-13 Remove the sample-specific CLI paths that depend on synthetic runs — done when: `roadster synth` and `roadster run --seed` are deleted from `roadster/cli.py`; `roadster demo` is deleted; `roadster/sample_cli.py` is kept only if P2-14 finds it reads paths under `~/roadster-private/` only, otherwise deleted.
+- [ ] P1-14 Remove `artifacts/e2e/`, `artifacts/assure/`, `artifacts/ui-review/`, `artifacts/README.md` — done when: the folders are gone and `.gitignore` no longer names them.
+- [ ] P1-15 Remove the seed field from non-synthetic metadata — done when: `roadster/pipeline/run.py` and `roadster/workspace/run.py` write no `seed` key (P-14).
+
+### P1-C UI clean-up
+- [ ] P1-16 Remove the template-sheet data and the duplicate UI prototypes — done when: `ui/src/fixtures/`, `ui/src/pages/extra/`, `ui/src/pages/landing/template/screens/`, `ui/src/pages/workbench/route-b/templateSheets.ts`, `ui/src/pages/coverage/coverage-shapes.ts` (if unused) and `ui/src/pages/spine/spine-shapes.ts` (if unused) are deleted, and `ui/src/pages/accuracy/accuracy.css` is kept only if P5 reuses it.
+- [ ] P1-17 Remove template-only routes from `App.tsx` — done when: `/dashboard`, `/summary`, `/presenter`, `/inspection`, `/blind-first`, `/demo` are no longer routed; `grep -rn "template" ui/src` returns only the files kept by P4.
+- [ ] P1-18 Remove build output and caches — done when: `ui/dist/`, `.hypothesis/`, `.mypy_cache/`, `.pytest_cache/`, `.ruff_cache/`, all `__pycache__/` are deleted (they are regenerable and ignored).
+- [ ] P1-19 Delete empty and stale files — done when: `docs/Design.md` (0 bytes), `orchestration/progress.md` (0 bytes), `.env.local` (0 bytes), `submission/roadster-source.zip`, `submission/sanitisation-report.txt` are deleted.
+- [ ] P1-20 Decide Docker — done when: either `docker/` is verified in P7-03 or it is deleted. Decision recorded in `PLAN.md` §3 as D-19.
+
+### P1-D Documents and orchestration retirement
+- [ ] P1-21 Retire the orchestration apparatus — done when: `tools/orch.sh`, `tools/wt.sh`, `tools/scope_check.py`, `tests/unit/test_scope_check.py`, `tools/hooks/` (if present), `orchestration/plans/`, `orchestration/archive/`, `orchestration/channel*` are deleted; `orchestration/decisions.md` is kept (waivers and decisions).
+- [ ] P1-22 Delete lane reports — done when: `docs/reports/` (19 files) is deleted; the history keeps them.
+- [ ] P1-23 Delete the duplicate submission docs — done when: `docs/submission/` (16 files) is deleted. Their useful content is rewritten in P6 from the code, not copied.
+- [ ] P1-24 Delete the old state files — done when: `docs/CURRENT-STATE.md` is replaced by `docs/STATUS.md` (created in P3-09) and the old file is deleted.
+- [ ] P1-25 Move `docs/sample/` out of the repo (C-5) — done when: `docs/sample/` is gone from the repo and exists under `~/roadster-private/docs-sample/`. Public reference PDFs are re-fetched in P3-01 into `data/public/`.
+- [ ] P1-26 Update the Makefile — done when: `make demo`, `make e2e`, `make e2e-extract`, `make assure`, `make synth` targets are removed; `make verify-fast` exists and runs lint, types and tests; `make sample-*` targets remain only if P1-13 keeps the sample CLI.
+- [ ] P1-27 Update `pyproject.toml` and `requirements/` — done when: no dependency is left for a deleted module, and `LICENSES.csv` matches the remaining dependencies.
+- [ ] P1-28 Make the tree green after the deletions — done when: `uv run pytest -q -x` on the remaining tests passes or each failing test is deleted with a reason in the TODO change log at the bottom. Record the count.
+
+**Phase P1 exit:** P1-01 through P1-28 are `[x]`; `make verify-fast` green; `git worktree list` prints one line; `git branch -a` shows only `main` and `origin/main`.
+
+---
+
+## P2 — Real pipeline core (Wed 9 Dec – Thu 10 Dec)
+
+### P2-A Mode, identity and metadata
+- [ ] P2-01 Thread the run mode through the pipeline — done when: `RunContext` has a `mode` field set to REAL for every workspace run; no engine defaults to `Mode.SYNTHETIC` (the ~12 sites in code-reality audit §b); a unit test asserts that a candidate built in a REAL run carries REAL.
+- [ ] P2-02 Make the Skeptic and the API show the same mode — done when: `/api/meta`, the run record, the findings, and exports report the same single source (P-18).
+- [ ] P2-03 Ignore package-declared identity — done when: `roadster/workspace/packages.py` no longer lets `manifest.json` set mode, document type, id or revision; a test with a manifest declaring SYNTHETIC produces REAL findings and the declared type is shown as an unverified note only (P-13).
+- [ ] P2-04 Remove the `Mode.SYNTHETIC` enum value from the product path — done when: `grep -rn "SYNTHETIC" roadster/` finds only the contracts' enum (kept for compatibility, unused) and a test that it is never produced.
+
+### P2-B Extraction completeness
+- [ ] P2-05 Wire KMZ placemarks into the ledger — done when: `roadster/pipeline/extract.py` routes `.kmz` to `extract_placemarks` and `claims_from_placemarks`; a test builds a KMZ in code (inline bytes, not a shipped file) and the claims carry anchors (P-5).
+- [ ] P2-06 Wire PPTX slide text into the ledger — done when: `.pptx` routes to `extract_slide_text` and `claims_from_slides`; a test builds a PPTX in code with python-pptx and the claims carry slide anchors.
+- [ ] P2-07 Measure anchor confidence instead of defaulting it — done when: table anchors take a measured score from extraction (for pdfplumber: the fraction of cells with a bounding box; for XLSX: 1.0 only for cached values present; for formula cells without cache: 0.5), and hard-coded `confidence=1` in `pipeline/extract.py` and `engines/*/claims.py` are removed. Tests assert the range (P-6).
+- [ ] P2-08 Remove the synthetic-document-type heuristics — done when: document typing comes from the explicit type confirmed at intake (P2-13 UI, P3-04 API) with the filename only as a suggestion; a file whose type is UNKNOWN appears in coverage with the count of findings it blocks (P-11, D-09).
+- [ ] P2-09 Move extraction label patterns into config — done when: the cost labels, chainage phrases, IRC regex, structure labels and code regex (`pipeline/extract.py:43-48, 310, 354-355, 367, 391-398`) live in `match/canonical_fields.yaml` (or a new `registry/patterns.yaml`), with one test per pattern. An unmatched label produces an UNREADABLE claim with a reason, never a silent skip (P-12).
+- [ ] P2-10 Abstain loudly on unknown structure — done when: a table that looks like a schedule but matches no pattern produces an INCONCLUSIVE coverage line naming the table's page.
+
+### P2-C Validation logic and Skeptic
+- [ ] P2-11 Remove D-code logic and rename rule families — done when: `grep -rnE "\bD(0[1-9]|1[0-9]|20)\b" roadster/ registry/ policy/` returns nothing in logic (only in the historical docs, which are deleted); each engine emits a rule ID such as `ARITH-TOTAL`, `NUM-WORDS`, `CHAIN-ORDER`, `CHAIN-LIMIT`, `COUNT-MISMATCH`, `ATTR-DRIFT`, `BASIS-MIX`, `EDITION-CITE`, `CODE-LIMIT`, `BOQ-DUP`, `BOQ-UNIT`, `BOQ-QTY-LENGTH`, `IDENTITY`, `WORKBOOK-ERROR`, `INTERVAL-GAP`, `KMZ-SPACING`, `DERIVATION`.
+- [ ] P2-12 Rebuild the severity policy on rule IDs — done when: `policy/severity.yaml` has one entry per rule ID with `base_severity`, `max_without_provenance: MINOR`, and the tier budgets from PLAN D-06; a test shows that a rule with provenance C can never produce MAJOR or CRITICAL.
+- [ ] P2-13 Load the registry into the pipeline and the Skeptic — done when: `roadster/pipeline/run.py` builds `RunContext` with provisions and rule cards from `registry/`, and the Skeptic receives them (P-7, P-8); the test for the governing source appears in the finding's JSON.
+- [ ] P2-14 Remove ML from the product path — done when: `roadster/ml/training.py` (synthetic training) is deleted; `roadster/ml/calibrate.py` is deleted; the confidence in findings is the categorical level from D-04. The sample CLI decision (P1-13) is recorded.
+- [ ] P2-15 Implement the categorical confidence level — done when: each finding has `confidence_level` one of HIGH, MEDIUM, LOW computed from measured anchor score, read agreement and the Skeptic outcomes; a unit test covers each level; the UI and exports label it "categorical, not a probability".
+- [ ] P2-16 Check each Skeptic test has a positive and a negative case — done when: `tests/skeptic/` has one positive and one negative test for each of the seven tests (basis, revision, definition, read, provision, subtotal, rounding).
+- [ ] P2-17 Precedence engine — done when: the table in `docs/IDEA.md` §6.2 is mirrored one row to one test; "precedence ambiguous" and "no contractual precedence" both occur in tests; the prediction flag is set on every finding that depends on the Clause 1.4 ladder.
+- [ ] P2-18 Arithmetic with Clause 1.3 — done when: every recomputed total uses `Decimal` with round-half-up to two places, the rounding stage is in the evidence, and a grep for `float(` in `roadster/engines/` and `roadster/ledger/` shows no quantity or chainage use (fix the KMZ engine's float per AGENTS §2.2).
+- [ ] P2-19 Chainage parsing as property tests — done when: `12+480`, `12.480`, `Km 12/480`, `12/480`, `Ch. 12+480.500`, and ranges with "to" or "–" parse to the same metres in a hypothesis test across 1,000 random values.
+
+### P2-D API and store
+- [ ] P2-20 Bind the store to real workspaces only — done when: `roadster/api/store.py` lists only user-created workspaces; `GET /api/projects` on a fresh install returns `[]`.
+- [ ] P2-21 Bind rules, evidence cells and spine to the workspace — done when: `GET /api/rules` returns the registry's rule cards for the run with their provenance and source (P-3); `GET /api/evidence/{id}/cells` returns the workbook cells for XLSX anchors (P-15).
+- [ ] P2-22 Name the review actions — done when: `POST /api/findings/{id}/review` accepts exactly CONFIRM, NOT_USEFUL (with reason), RESOLVED, FOLLOW_UP and remarks; a test covers each and each persists.
+
+### P2-E Gate
+- [ ] P2-23 Run the unit suite on the real pipeline — done when: `make verify-fast` is green and the count of tests per directory is written to `docs/STATUS.md` (created in P3-09).
+
+**Phase P2 exit:** P2-01 through P2-23 are `[x]`.
+
+---
+
+## P3 — Real-document validation with public sources (Thu 10 Dec – Fri 11 Dec)
+
+Public sources only. Sample content is never used here (D-16).
+
+- [ ] P3-01 Fetch public documents into `data/public/` — done when: `tools/fetch_public.sh` (kept, reviewed) fetches the public NHAI schedules, MoRTH letters and the MoRTH DPR RFP listed in `docs/IDEA.md` R9, R18, R21, R22, writes `data/public/MANIFEST.csv` with URL, date and sha256, and the P1-25 moved references are re-fetched into it where public.
+- [ ] P3-02 Run the pipeline on the public documents — done when: a run completes with exit 0 and its structure-only summary (counts, coverage, abstained pages, error classes, runtime) is recorded in `docs/STATUS.md`. No value from a document is written to the repo.
+- [ ] P3-03 Fix generic extraction gaps shown by P3-02 — done when: each gap has a generic fix (no document-specific rule) and a test; the public run's coverage improves or the gap is listed in `docs/LIMITATIONS.md`.
+- [ ] P3-04 Confirm the document type on intake — done when: the API accepts a type per file, the UI (P4-03) shows it, and the run uses it.
+- [ ] P3-05 Source the rule cards from public primary text — done when: for each of the four cards, the source URL, page and retrieval date are in `registry/sources.md`; a card whose value cannot be sourced stays provenance C and ADVISORY, and that is recorded in `registry/sources.md`. Browse only once per fact (AGENTS economy rule).
+- [ ] P3-06 Shoulder-width edition timeline — done when: the 2015 and 2018 provisions (R21) are in `registry/provisions/` with their editions and windows, and the resolver test shows "compliant under X / non-compliant under Y" with AUTHORITY_CONFLICT when the editions deadlock.
+- [ ] P3-07 Cross-document count and attribute checks — done when: the engine compares structure counts and attributes between a schedule and a report text found in the public run, basis-aware, and the known-answer tests (P3-08) pass.
+- [ ] P3-08 Known-answer test set built in code — done when: `tests/known_answers/` builds small inline inputs in code (not shipped as project data) for each rule ID: one case that must fire, one hard negative that must stay silent (legitimate difference, rounding, subtotal, NIL table, different width definition, older edition at bid date, Schedule D deviation). All pass.
+- [ ] P3-09 Regenerate `docs/STATUS.md` from a run — done when: the script `tools/status.py` writes the counts from the latest run record, and `docs/STATUS.md` contains only numbers from runs (P-19, D-05).
+- [ ] P3-10 Workbook integrity — done when: formula error cells (`#REF!`, `#DIV/0!`, `#VALUE!`) and cached versus recomputed values (pure Python, no LibreOffice) are reported as WORKBOOK-ERROR candidates with the sheet and cell anchor, and the known-answer set covers them.
+- [ ] P3-11 Project identity — done when: the NH number, section name and length are collected from report text, workbook titles, slide titles and KMZ names; an outlier yields IDENTITY candidates. Known-answer cases cover one outlier and no outlier.
+- [ ] P3-12 Kill the 1-of-1 risk — done when: a second public document set (other than the first) runs with no code change, and its structure-only summary is in `docs/STATUS.md`. This proves the engines are not tuned to one wording.
+
+**Phase P3 exit:** P3-01 through P3-12 are `[x]`, and H-07 is recorded as answered or defaulted.
+
+---
+
+## P4 — Workbench on real data (Fri 11 Dec – Sat 12 Dec)
+
+- [ ] P4-01 Map the HTML template sheets to real screens — done when: `docs/UI-MAP.md` lists each of the 25 template sheets (`docs/HTML Template.html`, `data-sheet` 1–25) with one of: KEEP (bound to a real API route), MERGE (into another KEEP), CUT (documented reason). At least six KEEP.
+- [ ] P4-02 Design tokens from the HTML template — done when: `ui/src/design/tokens.css` takes its values from the template's CSS variables; `tools/design_lint.py` is rewritten to the rules in the template (no gradients, no shadows where the template has none, and the template's colours); its test passes.
+- [ ] P4-03 Fonts — done when: the fonts the template uses are self-hosted, the count matches the template, and `docs/WORKFLOW.md` §1.3 is corrected to the real count (G-9).
+- [ ] P4-04 Landing and new-workspace sheets (template sheets 1, 4, 5, 6) — done when: the landing (sheet 1) and the new-workspace flow (identify, add package, review) are routed and the upload button sends a real multipart zip to the API.
+- [ ] P4-05 Processing sheet (template 7) bound to the job — done when: progress comes from `GET /api/jobs/{id}`; no fixed percentages or times.
+- [ ] P4-06 Workspace overview and package sheets (template 8, 9) — done when: documents with type, sha256 and page counts come from the API; unknown types are shown with the blocked finding count (D-09).
+- [ ] P4-07 Observation register (template 10) — done when: findings list from `GET /api/projects/{id}/findings` with severity, verdict, rule, status and search filters.
+- [ ] P4-08 Finding detail (template 11–15) — done when: the evidence pair shows two real crops, extracted and normalised values, the governing source, the suggested action, the Skeptic outcomes, the categorical confidence, the MACHINE-GENERATED band, and the review actions (P2-22).
+- [ ] P4-09 Chainage spine (template 16, 17) — done when: the spine shows real claims by basis (existing or design) with disagreements highlighted; if P3 is not ready by 12 Dec 18:00, this sheet is CUT with a reason in `docs/UI-MAP.md`.
+- [ ] P4-10 Coverage record (template 18) — done when: per rule, eligible, checked, unassessed and reviewed counts plus named unreadable pages come from the API.
+- [ ] P4-11 Rule registry and demotion (template 19, 20) — done when: rules come from `GET /api/rules` with provenance, source, and not-useful rate; demotion is shown only when it happened.
+- [ ] P4-12 Assurance page (template 21) — done when: the page shows D-05 measures only: officer-verified precision for this run (or "none yet"), coverage, runtime, abstention; "recall not measured" is printed where recall would be.
+- [ ] P4-13 Reports and exports (template 22) — done when: the page links the PDF letter and XLSX workbook produced for the run.
+- [ ] P4-14 No template copy in the product — done when: `grep -rniE "synthetic|BR-04|2\+400|14:36|sample" ui/src` returns nothing except comments that say the word in a negative sense; unbound fields render "not reported".
+- [ ] P4-15 Playwright path — done when: a test uploads a zip built in code, waits for the run, opens the first finding, confirms one and marks one not useful, checks the persisted state after reload, and exports the PDF; the test passes headless.
+- [ ] P4-16 Screenshots of the real run — done when: `docs/screens/` holds six screenshots from the public-document run (no sample content); each is named by its UI-MAP ID.
+
+**Phase P4 exit:** P4-01 through P4-16 are `[x]` (P4-09 may be CUT with a reason).
+
+---
+
+## P5 — Honest assurance and exports (Sat 12 Dec)
+
+- [ ] P5-01 Officer-verified precision from recorded reviews — done when: `roadster/metrics/precision.py` computes confirmed ÷ (confirmed + not useful) over reviewed findings of a run, with a Wilson 95% interval; a unit test covers 0, 1 and mixed cases; with zero reviews it returns "none yet".
+- [ ] P5-02 Recall statement — done when: the accuracy page prints "Recall: not measured — no labelled set for this run" unless a labelled set file exists in `~/roadster-private/labels/`; a test covers both.
+- [ ] P5-03 Coverage certificate — done when: per rule: eligible, checked, unassessed, reviewed, plus unreadable pages named; a test builds the certificate from a run record.
+- [ ] P5-04 Circuit breaker — done when: a rule whose rolling not-useful rate exceeds its tier budget (policy) is demoted to ADVISORY, the demotion is logged with a reason, and restore is possible; a test covers demote and restore.
+- [ ] P5-05 PDF letter — done when: the letter contains per finding: rule ID, verdict, severity, both anchors with page or cell, extracted values, governing source or "not determined", suggested action, the MACHINE-GENERATED band, and the project code; the PDF opens (checked with pypdf) and the test reads its text back.
+- [ ] P5-06 XLSX workbook — done when: sheets Findings, Coverage, Run; every row carries the MACHINE-GENERATED column; the workbook opens with openpyxl; the test reads back a finding row.
+- [ ] P5-07 Run record — done when: each run writes `run.json` with runtime, counts, engine versions, registry versions, the mode REAL, and input sha256 values; no document text is in it.
+- [ ] P5-08 Wording is descriptive — done when: each generated sentence is produced from a locked payload; a test rejects any number, rule ID or page that is not in the payload (AGENTS §2.2).
+
+**Phase P5 exit:** P5-01 through P5-08 are `[x]`.
+
+---
+
+## P6 — Documentation (Sat 12 Dec – Sun 13 Dec)
+
+Single doc set (D-12). Every number comes from `docs/STATUS.md` or a run record.
+
+- [ ] P6-01 `README.md` — done when: a reader can run the product in three commands from a fresh clone (install, start API, start UI), the README says what it does and does not do, and it has the prototype disclaimer ("Prototype; confers no right or preference in any NHAI procurement").
+- [ ] P6-02 `docs/ARCHITECTURE.md` — done when: it matches §5 of `PLAN.md`, names only local components, and mentions AWS only in the sentence "AWS is not used" (D-02).
+- [ ] P6-03 `docs/VALIDATION.md` — done when: it maps each rule ID to its logic, its provenance, its severity cap and its known-answer tests (P3-08); it covers the verdicts and the Skeptic tests; it contains the precedence table of Idea §6.2.
+- [ ] P6-04 `docs/ACCURACY.md` — done when: it states what was measured (P5-01, P3-08, P3-02), how, with which data split, and what was not measured (recall), and it lists misses found during the public-document run with reasons.
+- [ ] P6-05 `docs/LIMITATIONS.md` — done when: it lists every CUT item, every UNREADABLE class seen in the public run, the categorical confidence, the sourcing status of each rule card, and the no-AI-at-runtime choice.
+- [ ] P6-06 `docs/CONCEPT-NOTE.md` (Notice deliverable 1) — done when: it covers the problem, method, technology stack, intended application and the "no procurement right" statement; it is at most four pages.
+- [ ] P6-07 `docs/DATA-HANDLING.md` (Strict Mode S) — done when: it states that the sample stays on the reviewer's machine, is never in git, is never sent to any AI or cloud service, is not used for training or tuning, and what the software does to protect it (path guards, ignore rules, no network calls).
+- [ ] P6-08 `docs/DEMO.md` (Notice deliverable 2) — done when: it gives the eight-minute script built on the real run and the real findings, with no seeded content.
+- [ ] P6-09 `docs/modules/*.md` — done when: each package in `roadster/` has one page of at most 60 lines (purpose, inputs, outputs, rules, limits); old module pages are replaced.
+- [ ] P6-10 `LICENSES.csv` — done when: every runtime and dev dependency has a licence entry and `tools/licence_check.py` passes; no AGPL and no GPL-linked package.
+- [ ] P6-11 Correct the owner documents — done when: `docs/IDEA.md` (renamed from `Idea.md`) keeps the problem and the decisions, with the AWS and synthetic-training text removed and a pointer to `PLAN.md`; `docs/Architecture.md`, `docs/Tools & technologies.md`, `docs/IMPLEMENTATION_PLAN.md`, `docs/WORKFLOW.md` are moved to `docs/archive/` with a banner "superseded by PLAN.md (8 Dec 2026)", or deleted if their content is in the new docs.
+- [ ] P6-12 Dead-link check — done when: a script lists every relative link in the markdown files and finds none broken.
+- [ ] P6-13 Notice map — done when: `docs/NOTICE-MAP.md` maps Notice deliverables 1–5 and the evaluation criteria (30/30/20/20) to the file that answers each; every row points to an existing file.
+
+**Phase P6 exit:** P6-01 through P6-13 are `[x]`.
+
+---
+
+## P7 — Verification and packaging (Sun 13 Dec, freeze 18:00)
+
+- [ ] P7-01 Full verification — done when: `make verify` (lint, types, tests, contract check, licence check, confidentiality check) is green; the counts are written to `docs/STATUS.md`.
+- [ ] P7-02 Playwright path green — done when: P4-15 passes in the final state.
+- [ ] P7-03 Docker decision executed — done when: either `docker compose config` and `docker build` succeed (if Docker is present), or `docker/` is deleted and D-19 says so.
+- [ ] P7-04 Determinism — done when: two runs of the public-document set produce identical finding IDs and an identical run record hash except runtime.
+- [ ] P7-05 Confidentiality scan of the working tree — done when: the scan finds no sample path, no sample-named file, and no string from the private blocklist (the blocklist lives in `~/roadster-private/`, is never printed, and the scan prints only a count).
+- [ ] P7-06 Confidentiality scan of git history — done when: `git log --all --name-only` finds no sample path (P0-09 repeated at the freeze).
+- [ ] P7-07 Source archive — done when: `git archive --format=zip -o submission/roadster-source.zip HEAD` runs on the frozen commit; its entry list contains no `docs/archive/`, no `orchestration/`, no `.private`, no `data/public/` beyond the MANIFEST; the archive's sha256 is written to `docs/STATUS.md`.
+- [ ] P7-08 Fresh-clone test — done when: a clone into a temp folder, following `README.md` only, reaches the workbench and runs the public-document set. The result is recorded in `docs/STATUS.md` as PASS or FAIL with the failing step.
+- [ ] P7-09 Sanitisation report — done when: `submission/sanitisation-report.txt` is regenerated from P7-05 and P7-06 with counts only.
+- [ ] P7-10 Freeze — done when: the tag `submission-freeze-2026-12-13` exists on the frozen commit and `TODO.md` shows every P0–P7 item `[x]` or a logged cut.
+
+**Phase P7 exit:** P7-01 through P7-10 are `[x]`.
+
+---
+
+## P8 — Human steps (Sun 13 Dec – Mon 14 Dec 08:30 target)
+
+- [ ] P8-01 (H) Provide the deadline evidence (H-01) — done when: recorded in `orchestration/decisions.md`.
+- [ ] P8-02 (H) Run the sample locally with `make sample-run` (if P1-13 kept it) or the equivalent command in `docs/DEMO.md`, and triage each finding as confirm or not useful in the workbench — done when: the reviews are recorded on the machine. Return only structure-only numbers (counts by verdict and severity, coverage percent, runtime, per-rule not-useful count) to the executor.
+- [ ] P8-03 (H) Export the sample outputs into the private submission folder (`~/roadster-private/submission/`) — done when: the PDF letter and XLSX workbook exist there. Nothing is copied into the repo.
+- [ ] P8-04 (H) Record the demo from `docs/DEMO.md` on the reviewer's machine — done when: the video exists outside the repo.
+- [ ] P8-05 (H) Upload to the portal in the organisers' format (H-10) — done when: the upload receipt is recorded in `orchestration/decisions.md` before 08:30 on 14 Dec, or before the 11:00 hard stop at the latest.
+- [ ] P8-06 (H) Decide repository visibility after release (H-03) — done when: recorded.
+
+**Phase P8 exit:** P8-01 through P8-05 are `[x]`.
+
+---
+
+## Continuous rules (apply to every session)
+
+- [ ] C-01 Read `AGENTS.md`, `PLAN.md` and `TODO.md` in full at the start of every session and after any context compaction, before any action. Then continue from the first item that is `[~]`, or else the first `[ ]`.
+- [ ] C-02 Mark an item `[~]` before starting it, and `[x]` only with an evidence line (a command and its result, or a file path). Never mark an item done from memory.
+- [ ] C-03 Never add, remove or reorder items silently. A change to scope or order is a row in the change log below and a decision in `PLAN.md` §3 or §10.
+- [ ] C-04 Never open sample content (D-16). Path-only operations on the sample are allowed (for example P0-06).
+- [ ] C-05 Never introduce seeded, synthetic, mock or hard-coded product data (D-03). Test inputs are built in code and are never shown as results.
+- [ ] C-06 Never use AWS, a hosted model, a hosted OCR or a hosted vector service for any document (D-02, D-04).
+- [ ] C-07 Commit after each `[x]` item, with the item ID in the message (for example `P2-07: measure anchor confidence`). Push `main` after each phase exit.
+- [ ] C-08 Keep logs and reports to counts, flags and file paths. No document values in any report or commit.
+
+---
+
+## Change log
+
+| Date | Change | Reason |
+|---|---|---|
+| 8 Dec 2026 | Initial TODO written from PLAN v2.0. | Final plan. |

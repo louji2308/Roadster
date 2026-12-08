@@ -32,6 +32,16 @@ artifacts/validation/
 # Human-supplied documents (Strict Mode S); never committed
 docs/sample/
 
+# Sample and sample-derived material (Strict Mode S, PLAN D-16/D-17). Never committed.
+Demo/
+roadster-stage-*/
+roadster-private/
+submission/private-outputs/
+$TEMP/
+*.bundle
+data/public/
+ui/src/assets/*.png
+
 # Visual review captures (synthetic, local only)
 artifacts/ui-review/
 
