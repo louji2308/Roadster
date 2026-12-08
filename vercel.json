@@ -1,6 +1,11 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
+  "git": {
+    "deploymentEnabled": {
+      "main": false
+    }
+  },
   "buildCommand": "npx --yes pnpm@11.24.0 --dir ui install --frozen-lockfile && VITE_API_BASE= npx --yes pnpm@11.24.0 --dir ui build",
   "outputDirectory": "ui/dist",
   "functions": {
