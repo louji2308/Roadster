@@ -194,8 +194,11 @@ def render(workspace: Path) -> str:
     claims = _records(view.get("claims"), "claim")
     claim_tally = Counter(_token(item.get("empty_state") or "VALUE", CLAIM_STATES) for item in claims)
 
-    assurance = view.get("assurance")
-    coverage = _records(assurance.get("coverage") if isinstance(assurance, dict) else None, "coverage")
+    coverage_view = view.get("coverage")
+    coverage = _records(
+        coverage_view.get("documents") if isinstance(coverage_view, dict) else None,
+        "document coverage",
+    )
     eligible = sum(_count(item.get("eligible")) for item in coverage)
     checked = sum(_count(item.get("checked")) for item in coverage)
     unassessed = sum(_count(item.get("unassessed")) for item in coverage)

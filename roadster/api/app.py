@@ -49,6 +49,7 @@ from roadster.api.jobs import JobRegistry
 from roadster.api.responses import error_response, json_response
 from roadster.api.store import PROJECT_ID_PATTERN, Store
 from roadster.export import build_context, build_letter_pdf, build_workbook_xlsx
+from roadster.metrics.certificate import rule_reviewed
 from roadster.metrics.precision import precision_label, run_precision
 from roadster.metrics.recall import recall_statement
 from roadster.privacy import ForbiddenPathError, guard_path
@@ -471,8 +472,15 @@ def create_app(
         if (refused := blocked(repo, registry, project_id)) is not None:
             return refused
         view = repo.workspace_view(project_id)
+        records = rule_reviewed(view.coverage, view.findings, repo.reviews)
         return json_response(
-            CoverageResponse(mode=view.mode, records=view.coverage, units=view.units), view.mode
+            CoverageResponse(
+                mode=view.mode,
+                records=records,
+                documents=view.document_coverage,
+                units=view.units,
+            ),
+            view.mode,
         )
 
     @app.get("/api/projects/{project_id}/chainage-spine")
@@ -531,7 +539,10 @@ def create_app(
                 "precision_label": precision_label(result),
                 "recall_statement": recall_statement(),
             },
-            "coverage": [record.model_dump(mode="json") for record in view.coverage],
+            "coverage": [
+                record.model_dump(mode="json")
+                for record in rule_reviewed(view.coverage, view.findings, repo.reviews)
+            ],
             "runtime_seconds": view.runtime_seconds,
         }
         return json_response(ScoreboardResponse.model_validate(workspace_payload), view.mode)
@@ -542,7 +553,7 @@ def create_app(
 
     @app.post("/api/rules/{rule_id}/restore")
     def restore_rule(rule_id: str) -> JSONResponse:
-        if repo.restore_rule(rule_id) is None:
+        if not repo.restore_rule(rule_id):
             return error_response(404, "UNKNOWN_RULE", f"unknown rule {rule_id}")
         return json_response(
             RuleRestoreResponse(rule_id=rule_id, restored=True, mode=repo.mode), repo.mode
@@ -557,7 +568,8 @@ def create_app(
         if (refused := blocked(repo, registry, project_id)) is not None:
             return refused
         mode = repo.mode_for(project_id)
-        coverage = repo.workspace_view(project_id).coverage
+        view = repo.workspace_view(project_id)
+        coverage = rule_reviewed(view.coverage, view.findings, repo.reviews)
         context = build_context(
             project.code,
             mode.value,

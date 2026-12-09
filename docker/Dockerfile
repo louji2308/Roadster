@@ -2,7 +2,7 @@ FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    ROADSTER_MODE=SYNTHETIC
+    ROADSTER_MODE=REAL
 
 WORKDIR /app
 COPY requirements/all.txt ./requirements/all.txt

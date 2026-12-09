@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from decimal import Decimal
 from pathlib import Path
 from typing import Any, cast
 
@@ -26,6 +27,8 @@ class SeverityPolicy:
     critical_provenance: frozenset[Provenance]
     critical_min_reads: int
     rules: dict[str, RulePolicy]
+    not_useful_budgets: dict[Severity, Decimal | None] = field(default_factory=dict)
+    minimum_reviews_before_demotion: int = 0
 
     def rank(self, severity: Severity) -> int:
         return self.order.index(severity)
@@ -35,6 +38,7 @@ def load_policy(path: Path = POLICY_PATH) -> SeverityPolicy:
     raw = cast(dict[str, Any], yaml.safe_load(path.read_text(encoding="utf-8")))
     critical = cast(dict[str, Any], raw.get("critical_requires", {}))
     rules = cast(dict[str, dict[str, str]], raw.get("rules", {}))
+    budgets = cast(dict[str, Any], raw.get("not_useful_budgets", {}))
     return SeverityPolicy(
         version=int(raw["version"]),
         order=tuple(Severity(s) for s in raw["severity_order"]),
@@ -48,4 +52,9 @@ def load_policy(path: Path = POLICY_PATH) -> SeverityPolicy:
             )
             for rule_id, entry in rules.items()
         },
+        not_useful_budgets={
+            Severity(tier): None if value is None else Decimal(str(value))
+            for tier, value in budgets.items()
+        },
+        minimum_reviews_before_demotion=int(raw.get("minimum_reviews_before_demotion", 0)),
     )

@@ -505,8 +505,13 @@ components:
       properties:
         mode: { enum: [REAL, SYNTHETIC] }
         records:
+          description: One row per rule (the certificate). Rules with no applicable input have eligible 0.
           type: array
           items: { $ref: './schemas/core.schema.json#/$defs/CoverageRecord' }
+        documents:
+          description: One row per document the run attempted, with its unreadable pages and type flags.
+          type: array
+          items: { $ref: './schemas/core.schema.json#/$defs/DocumentCoverageRecord' }
         units:
           description: Added in 1.1.0. One row per page, sheet or document the run attempted, with the reason for each unread unit.
           type: array

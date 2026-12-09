@@ -231,11 +231,27 @@ class Review(ContractModel):
 
 
 class CoverageRecord(ContractModel):
+    """One rule's certificate row. `unassessed_reason` names why eligible items were not checked."""
+
     rule_id: str
     eligible: int = Field(ge=0)
     checked: int = Field(ge=0)
     unassessed: int = Field(ge=0)
     reviewed: int = Field(ge=0)
+    unreadable_pages: list[int] = Field(default_factory=list, min_length=0)
+    unassessed_reason: str | None = None
+    documents: list[str] = Field(default_factory=list)
+    blocked_findings: int = Field(default=0, ge=0)
+    type_unconfirmed: bool = False
+
+
+class DocumentCoverageRecord(ContractModel):
+    """One document's coverage row: what extraction read in it, and whether its type is confirmed."""
+
+    doc_id: str
+    eligible: int = Field(ge=0)
+    checked: int = Field(ge=0)
+    unassessed: int = Field(ge=0)
     unreadable_pages: list[int] = Field(default_factory=list, min_length=0)
     blocked_findings: int = Field(default=0, ge=0)
     type_unconfirmed: bool = False
@@ -268,6 +284,7 @@ class RuleCard(ContractModel):
     provenance: Provenance
     status: Literal["ACTIVE", "ADVISORY_ONLY", "DISABLED"]
     owner: str | None = None
+    demotion_reason: str | None = None
 
 
 class Template(ContractModel):
@@ -372,6 +389,7 @@ class CoverageUnit(ContractModel):
 class CoverageResponse(ContractModel):
     mode: Mode
     records: list[CoverageRecord]
+    documents: list[DocumentCoverageRecord] = Field(default_factory=list)
     units: list[CoverageUnit] = Field(default_factory=list)
 
 

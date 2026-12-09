@@ -34,7 +34,7 @@
         "parameter": { "type": "string" }, "provision_ids": { "type": "array", "minItems": 1, "items": { "type": "string" } },
         "provenance": { "enum": ["A", "B", "C"] },
         "status": { "enum": ["ACTIVE", "ADVISORY_ONLY", "DISABLED"] },
-        "owner": { "type": ["string", "null"] }
+        "owner": { "type": ["string", "null"] }, "demotion_reason": { "type": ["string", "null"] }
       }
     },
     "Template": {

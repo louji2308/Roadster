@@ -9,6 +9,7 @@ directory. There is no demo project and no seeded data.
 from __future__ import annotations
 
 import json
+import logging
 import os
 import re
 from dataclasses import dataclass
@@ -30,7 +31,9 @@ from contracts.models import (
 
 from roadster import REPO_ROOT
 from roadster.api.deploy import deployed_data_dir, is_deployed
+from roadster.metrics.breaker import COUNTED_STATUSES, DEMOTED_TO, decide
 from roadster.registry.loader import load_rule_cards
+from roadster.skeptic.policy import SeverityPolicy, load_policy
 from roadster.workspace.packages import RUN_DIR
 from roadster.workspace.view import VIEW_FILE, WorkspaceView, load_view
 
@@ -42,6 +45,9 @@ WORKSPACE_HEADER_MAP_FILE = "header-map.json"
 RUN_STATUS_FILE = "status.json"
 WORKSPACES_DIR = "workspaces"
 PROJECT_ID_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$")
+DEMOTED = "DEMOTED"
+RESTORED = "RESTORED"
+logger = logging.getLogger("roadster.breaker")
 
 
 def default_data_dir() -> Path:
@@ -76,6 +82,29 @@ def _read_json(path: Path) -> object | None:
         return None
 
 
+def _aware(moment: datetime) -> datetime:
+    return moment if moment.tzinfo is not None else moment.replace(tzinfo=UTC)
+
+
+def _text(value: object) -> str | None:
+    return value if isinstance(value, str) else None
+
+
+def _parse_rule_state(payload: dict[str, object]) -> dict[str, dict[str, str | None]]:
+    """Read the rule-state file. A bare string is a legacy status with no reason or start."""
+    state: dict[str, dict[str, str | None]] = {}
+    for rule_id, value in payload.items():
+        if isinstance(value, str):
+            state[str(rule_id)] = {"status": value, "reason": None, "counted_from": None}
+        elif isinstance(value, dict):
+            state[str(rule_id)] = {
+                "status": _text(value.get("status")),
+                "reason": _text(value.get("reason")),
+                "counted_from": _text(value.get("counted_from")),
+            }
+    return state
+
+
 @dataclass(frozen=True)
 class WorkspaceState:
     """A workspace is ready (view set), failed (error set), or has no run (both empty)."""
@@ -93,9 +122,11 @@ class Store:
         self.data_dir = Path(data_dir) if data_dir is not None else default_data_dir()
         self.projects: list[Project] = []
         self.rules: list[RuleCard] = list(load_rule_cards())
+        self._registry_status: dict[str, str] = {rule.id: rule.status for rule in self.rules}
+        self._policy: SeverityPolicy = load_policy()
         self.reviews: dict[str, Review] = {}
         self._header_map: dict[str, str] = {}
-        self._rule_state: dict[str, str] = {}
+        self._rule_state: dict[str, dict[str, str | None]] = {}
         self._views: dict[str, tuple[int, WorkspaceView]] = {}
         self._workspace_maps: dict[str, dict[str, str]] = {}
         self._load_projects()
@@ -112,10 +143,10 @@ class Store:
                     continue
         rules = _read_json(self.data_dir / RULE_STATE_FILE)
         if isinstance(rules, dict):
-            self._rule_state = {
-                str(key): str(value) for key, value in rules.items() if isinstance(value, str)
-            }
+            self._rule_state = _parse_rule_state(rules)
         self._apply_state()
+        if self.reviews:
+            self._run_breaker()
 
     def _load_projects(self) -> None:
         if is_deployed():
@@ -139,16 +170,69 @@ class Store:
         _atomic_write(self.data_dir / PROJECTS_FILE, listed)
 
     def _apply_state(self) -> None:
+        """A demoted card is ADVISORY_ONLY; otherwise it keeps the status the registry gives it."""
         for rule in self.rules:
-            status = self._rule_state.get(rule.id)
-            if status in {"ACTIVE", "ADVISORY_ONLY", "DISABLED"}:
-                rule.status = status  # type: ignore[assignment]
+            state = self._rule_state.get(rule.id, {})
+            demoted = state.get("status") == DEMOTED
+            rule.status = "ADVISORY_ONLY" if demoted else self._registry_status[rule.id]  # type: ignore[assignment]
+            rule.demotion_reason = state.get("reason") if demoted else None
 
     def _save_reviews(self) -> None:
         _atomic_write(
             self.data_dir / REVIEW_FILE,
             {key: value.model_dump(mode="json") for key, value in self.reviews.items()},
         )
+
+    def _save_rule_state(self) -> None:
+        _atomic_write(self.data_dir / RULE_STATE_FILE, self._rule_state)
+        self._apply_state()
+
+    def _finding_rules(self) -> dict[str, str]:
+        rules: dict[str, str] = {}
+        for project in self.projects:
+            view = self.workspace_state(project.id).view
+            if view is not None:
+                rules.update({finding.id: finding.rule_id for finding in view.findings})
+        return rules
+
+    def _run_breaker(self) -> None:
+        """Demote every rule whose counted reviews breach its tier budget (REAL reviews only).
+
+        Reviews count from the rule's last restore. A demotion is kept until an officer restores
+        the rule; a rule that is already demoted is not decided again.
+        """
+        rule_of = self._finding_rules()
+        counted: dict[str, list[tuple[ReviewStatus, datetime]]] = {}
+        for finding_id, review in self.reviews.items():
+            rule_id = rule_of.get(finding_id)
+            if rule_id is None or review.status not in COUNTED_STATUSES:
+                continue
+            counted.setdefault(rule_id, []).append((review.status, _aware(review.ts)))
+        changed = False
+        for rule_id, entries in counted.items():
+            state = self._rule_state.get(rule_id, {})
+            if state.get("status") == DEMOTED:
+                continue
+            start = state.get("counted_from")
+            since = _aware(datetime.fromisoformat(start)) if start else None
+            statuses = [status for status, at in entries if since is None or at >= since]
+            decision = decide(rule_id, statuses, self._policy)
+            if not decision.demoted:
+                continue
+            logger.warning("%s", decision.reason)
+            self._rule_state[rule_id] = {
+                "status": DEMOTED,
+                "reason": decision.reason,
+                "counted_from": start,
+            }
+            changed = True
+        if changed:
+            self._save_rule_state()
+
+    def _served(self, finding: Finding) -> Finding:
+        if self._rule_state.get(finding.rule_id, {}).get("status") != DEMOTED:
+            return finding
+        return finding.model_copy(update={"severity": DEMOTED_TO})
 
     # -- projects and workspaces -------------------------------------------
     def project(self, project_id: str) -> Project | None:
@@ -218,7 +302,7 @@ class Store:
                 continue
             for item in view.findings:
                 if item.id == finding_id:
-                    return item
+                    return self._served(item)
         return None
 
     def claim(self, claim_id: str) -> Claim | None:
@@ -254,7 +338,7 @@ class Store:
         status: str | None = None,
         q: str | None = None,
     ) -> list[Finding]:
-        source = list(self.workspace_view(project_id).findings)
+        source = [self._served(item) for item in self.workspace_view(project_id).findings]
         needle = q.casefold() if q else None
         selected: list[Finding] = []
         for finding in source:
@@ -313,6 +397,7 @@ class Store:
         stored = review.model_copy(update={"ts": review.ts or datetime.now(UTC)})
         self.reviews[stored.finding_id] = stored
         self._save_reviews()
+        self._run_breaker()
         return stored
 
     def map_header(self, observed: str, canonical: str, project_id: str) -> None:
@@ -321,11 +406,14 @@ class Store:
         _atomic_write(self.workspace_dir(project_id) / WORKSPACE_HEADER_MAP_FILE, mapping)
         self._workspace_maps[project_id] = mapping
 
-    def restore_rule(self, rule_id: str) -> RuleCard | None:
-        for rule in self.rules:
-            if rule.id == rule_id:
-                rule.status = "ACTIVE"
-                self._rule_state[rule_id] = "ACTIVE"
-                _atomic_write(self.data_dir / RULE_STATE_FILE, self._rule_state)
-                return rule
-        return None
+    def restore_rule(self, rule_id: str) -> bool:
+        """Clear a rule's demotion; its later reviews are counted from now, not from the demotion."""
+        if rule_id not in self._registry_status and rule_id not in self._policy.rules:
+            return False
+        self._rule_state[rule_id] = {
+            "status": RESTORED,
+            "reason": None,
+            "counted_from": datetime.now(UTC).isoformat(),
+        }
+        self._save_rule_state()
+        return True

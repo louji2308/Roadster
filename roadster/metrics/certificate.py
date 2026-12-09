@@ -14,6 +14,34 @@ from typing import Any
 from contracts.models import CoverageRecord, Finding, Review, ReviewStatus
 
 
+def rule_reviewed(
+    records: Iterable[CoverageRecord],
+    findings: Iterable[Finding],
+    reviews: Mapping[str, Review],
+) -> list[CoverageRecord]:
+    """Each rule's record with `reviewed` set to the rule's findings that have a review (not OPEN).
+
+    A finding counts for a rule when the rule is its rule_id or its family.
+    """
+    reviewed_findings = [
+        finding
+        for finding in findings
+        if (review := reviews.get(finding.id)) is not None and review.status is not ReviewStatus.OPEN
+    ]
+    return [
+        record.model_copy(
+            update={
+                "reviewed": sum(
+                    1
+                    for finding in reviewed_findings
+                    if record.rule_id in (finding.rule_id, finding.family)
+                )
+            }
+        )
+        for record in records
+    ]
+
+
 def coverage_certificate(
     records: Iterable[CoverageRecord],
     findings: Iterable[Finding],

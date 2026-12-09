@@ -21,6 +21,7 @@ from contracts.models import (
     CoverageRecord,
     CoverageUnit,
     DocType,
+    DocumentCoverageRecord,
     Finding,
     Mode,
     Project,
@@ -37,7 +38,7 @@ from roadster.workspace.classify import PACKAGE_MANIFEST, READABLE
 from roadster.workspace.packages import InventoryItem
 
 VIEW_FILE = "view.json"
-VIEW_SCHEMA = "roadster.workspace-view/1"
+VIEW_SCHEMA = "roadster.workspace-view/2"
 NOT_ATTEMPTED = "NOT_ATTEMPTED"
 UNSCORED_REASON = "No reference answers exist for this package, so no accuracy is measured."
 
@@ -71,6 +72,7 @@ class WorkspaceView:
     documents: dict[str, str]
     run_record: dict[str, Any] = field(default_factory=dict)
     runtime_seconds: float | None = None
+    document_coverage: list[DocumentCoverageRecord] = field(default_factory=list)
 
 
 def _scope_token(project_id: str) -> str:
@@ -166,6 +168,48 @@ def _coverage_rows(
     return records, units
 
 
+def _failed_families(notes: list[str]) -> frozenset[str]:
+    """Rule families whose engine failed in this run: their candidates were abstained."""
+    failed: set[str] = set()
+    for item in discover_engines().engines:
+        if any(note.startswith(f"engines: {item.name} failed") for note in notes):
+            failed.update(getattr(item.engine, "families", ()))
+    return frozenset(failed)
+
+
+def _rule_records(
+    coverage: dict[str, Any], items: list[InventoryItem], blocked: dict[str, int]
+) -> list[CoverageRecord]:
+    typed = {item.doc_id: item.document_type for item in items if item.doc_id}
+    records: list[CoverageRecord] = []
+    for row in coverage["rules"]:
+        unconfirmed = [
+            doc_id for doc_id in row["documents"] if typed.get(doc_id) == DocType.OTHER.value
+        ]
+        records.append(
+            CoverageRecord.model_validate(
+                {
+                    **row,
+                    "blocked_findings": sum(blocked.get(doc_id, 0) for doc_id in unconfirmed),
+                    "type_unconfirmed": bool(unconfirmed),
+                }
+            )
+        )
+    return records
+
+
+def _document_record(row: dict[str, Any]) -> DocumentCoverageRecord:
+    return DocumentCoverageRecord(
+        doc_id=row["rule_id"],
+        eligible=row["eligible"],
+        checked=row["checked"],
+        unassessed=row["unassessed"],
+        unreadable_pages=row["unreadable_pages"],
+        blocked_findings=row["blocked_findings"],
+        type_unconfirmed=row["type_unconfirmed"],
+    )
+
+
 def run_record(items: list[InventoryItem], mode: Mode) -> dict[str, Any]:
     """Versions, registry counts and input digests of one run. No document text is included."""
     engines = discover_engines().engines
@@ -240,8 +284,16 @@ def build_view(
         for claim in raw_claims
     ]
     extraction = read_json(out / "extraction.json")
-    coverage = build_coverage(extraction, mode=mode.value)
-    records, units = _coverage_rows(coverage, items, _blocked_by_document(out, raw_claims))
+    coverage = build_coverage(
+        extraction,
+        mode=mode.value,
+        claims=raw_claims,
+        failed_families=_failed_families(notes),
+    )
+    blocked = _blocked_by_document(out, raw_claims)
+    document_rows, units = _coverage_rows(coverage, items, blocked)
+    rule_records = _rule_records(coverage, items, blocked)
+    document_records = [_document_record(row) for row in document_rows]
     unmapped = [UnmappedHeader.model_validate(item) for item in extraction.get("unmapped", [])]
 
     run_id = f"run-{hashlib.sha256(findings_bytes).hexdigest()[:12]}"
@@ -260,13 +312,14 @@ def build_view(
         "pages_read": sum(1 for unit in pages if unit["status"] == "read"),
         "pages_unread": sum(1 for unit in pages if unit["status"] == "abstained"),
     }
+    record_dicts = [record.model_dump(mode="json") for record in rule_records]
     assurance = {
         "mode": mode.value,
         "run_id": run_id,
         "status": "unscored",
         "accuracy_state": "UNSCORED",
         "accuracy": None,
-        "coverage": records,
+        "coverage": record_dicts,
         "families": [],
         "misses": [],
         "hard_negatives": None,
@@ -284,7 +337,11 @@ def build_view(
         "claims": [item.model_dump(mode="json") for item in claims],
         "assets": [],
         "documents": {item.doc_id: item.path for item in items if item.doc_id and item.status == READABLE},
-        "coverage": {"records": records, "units": units},
+        "coverage": {
+            "records": record_dicts,
+            "documents": [record.model_dump(mode="json") for record in document_records],
+            "units": units,
+        },
         "unmapped_headers": [item.model_dump(mode="json") for item in unmapped],
         "assurance": assurance,
         "run_record": run_record(items, mode),
@@ -308,6 +365,9 @@ def load_view(run_dir: Path) -> WorkspaceView:
     coverage = payload["coverage"]
     runtime = payload.get("runtime_seconds")
     return WorkspaceView(
+        document_coverage=[
+            DocumentCoverageRecord.model_validate(item) for item in coverage.get("documents", [])
+        ],
         project_id=str(payload["project_id"]),
         mode=Mode(payload["mode"]),
         run_id=str(payload["run_id"]),

@@ -115,6 +115,7 @@ export interface Anchor {
 export interface CoverageResponse {
   mode: "REAL" | "SYNTHETIC";
   records: CoverageRecord[];
+  documents?: DocumentCoverageRecord[];
   units?: CoverageUnit[];
 }
 
@@ -241,6 +242,18 @@ export interface CoverageRecord {
   unassessed: number;
   reviewed: number;
   unreadable_pages?: number[];
+  unassessed_reason?: string | null;
+  documents?: string[];
+  blocked_findings?: number;
+  type_unconfirmed?: boolean;
+}
+
+export interface DocumentCoverageRecord {
+  doc_id: string;
+  eligible: number;
+  checked: number;
+  unassessed: number;
+  unreadable_pages?: number[];
   blocked_findings?: number;
   type_unconfirmed?: boolean;
 }
@@ -276,6 +289,7 @@ export interface RuleCard {
   provenance: "A" | "B" | "C";
   status: "ACTIVE" | "ADVISORY_ONLY" | "DISABLED";
   owner?: string | null;
+  demotion_reason?: string | null;
 }
 
 export type Verdict = "CONFLICT" | "NON_COMPLIANT" | "LEGITIMATE_DIFFERENCE" | "INCONCLUSIVE" | "AUTHORITY_CONFLICT" | "VERIFIED";
