@@ -51,9 +51,6 @@ class ExportContext:
     rows: tuple[ExportRow, ...]
     coverage: tuple[CoverageLine, ...]
 
-    @property
-    def synthetic(self) -> bool:
-        return self.mode == "SYNTHETIC"
 
 
 def anchor_label(anchor: Anchor) -> str:

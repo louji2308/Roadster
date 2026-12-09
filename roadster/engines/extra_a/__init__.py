@@ -25,7 +25,7 @@ def _candidate(rule: str, left: Claim, right: Claim, mode: Mode) -> Candidate:
 class ExtraA:
     def run(self, ctx: RunContext) -> list[Candidate]:
         claims = tuple(ctx.claims)
-        mode = getattr(ctx, "mode", Mode.SYNTHETIC)
+        mode = ctx.mode
         result = []
         limits = project_limits(claims)
         if limits:

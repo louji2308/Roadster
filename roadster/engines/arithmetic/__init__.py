@@ -195,8 +195,7 @@ def _equal_2dp(rows: dict[tuple[str, str], dict[str, Claim]], mode: Mode) -> lis
 
 
 def _mode(ctx: RunContext) -> Mode:
-    # RunContext carries no mode yet; default to SYNTHETIC so an unlabelled run is never shown as real.
-    return getattr(ctx, "mode", Mode.SYNTHETIC)
+    return ctx.mode
 
 
 @register_engine("arithmetic", (FAMILY,))

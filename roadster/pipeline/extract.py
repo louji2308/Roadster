@@ -1,4 +1,4 @@
-"""Package ingest, claim extraction and ledger load for one synthetic package."""
+"""Package ingest, claim extraction and ledger load for one staged package."""
 
 from __future__ import annotations
 

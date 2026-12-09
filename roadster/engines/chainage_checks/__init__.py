@@ -128,8 +128,7 @@ def _row_order(claims: tuple[Claim, ...], mode: Mode) -> list[Candidate]:
 
 
 def _mode(ctx: RunContext) -> Mode:
-    # RunContext carries no mode yet; default to SYNTHETIC so an unlabelled run is never shown as real.
-    return getattr(ctx, "mode", Mode.SYNTHETIC)
+    return ctx.mode
 
 
 @register_engine("chainage_checks", (FAMILY,))

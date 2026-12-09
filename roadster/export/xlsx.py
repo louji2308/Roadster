@@ -37,8 +37,6 @@ def _head(sheet: Worksheet, context: ExportContext) -> None:
     sheet["A1"].font = Font(bold=True)
     sheet.append([f"Project {context.project_code} \u00b7 data mode {context.mode}"])
     sheet.append([NOT_AN_APPROVAL])
-    if context.synthetic:
-        sheet.append(["SYNTHETIC: illustrative data, not a project record."])
     sheet.append([])
 
 

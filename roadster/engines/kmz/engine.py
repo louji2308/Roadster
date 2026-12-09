@@ -76,7 +76,7 @@ def _markers(claims: list[Claim]) -> list[_Marker]:
 
 @register_engine("sample_aware.kmz", ("D19",))
 class KmzSpacingEngine:
-    def __init__(self, mode: Mode = Mode.SYNTHETIC) -> None:
+    def __init__(self, mode: Mode = Mode.REAL) -> None:
         self.mode = mode
 
     def run(self, ctx: RunContext) -> list[Candidate]:

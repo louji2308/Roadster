@@ -1,4 +1,4 @@
-﻿# TODO — Roadster final build
+# TODO — Roadster final build
 
 Source of truth for execution. Scope and reasons live in `PLAN.md`; working rules live in `AGENTS.md`.
 
@@ -94,9 +94,9 @@ Do not delete items. If an item becomes impossible, change it to a logged decisi
 ## P2 — Real pipeline core (Wed 9 Dec – Thu 10 Dec)
 
 ### P2-A Mode, identity and metadata
-- [ ] P2-01 Thread the run mode through the pipeline — done when: `RunContext` has a `mode` field set to REAL for every workspace run; no engine defaults to `Mode.SYNTHETIC` (the ~12 sites in code-reality audit §b); a unit test asserts that a candidate built in a REAL run carries REAL.
-- [ ] P2-02 Make the Skeptic and the API show the same mode — done when: `/api/meta`, the run record, the findings, and exports report the same single source (P-18).
-- [ ] P2-03 Ignore package-declared identity — done when: `roadster/workspace/packages.py` no longer lets `manifest.json` set mode, document type, id or revision; a test with a manifest declaring SYNTHETIC produces REAL findings and the declared type is shown as an unverified note only (P-13).
+- [x] P2-01 Thread the run mode through the pipeline — done when: `RunContext` has a `mode` field set to REAL for every workspace run; no engine defaults to `Mode.SYNTHETIC` (the ~12 sites in code-reality audit §b); a unit test asserts that a candidate built in a REAL run carries REAL.
+- [x] P2-02 Make the Skeptic and the API show the same mode — done when: `/api/meta`, the run record, the findings, and exports report the same single source (P-18).
+- [x] P2-03 Ignore package-declared identity — done when: `roadster/workspace/packages.py` no longer lets `manifest.json` set mode, document type, id or revision; a test with a manifest declaring SYNTHETIC produces REAL findings and the declared type is shown as an unverified note only (P-13).
 - [ ] P2-04 Remove the `Mode.SYNTHETIC` enum value from the product path — done when: `grep -rn "SYNTHETIC" roadster/` finds only the contracts' enum (kept for compatibility, unused) and a test that it is never produced.
 
 ### P2-B Extraction completeness
@@ -269,4 +269,4 @@ Single doc set (D-12). Every number comes from `docs/STATUS.md` or a run record.
 - P1-20 DONE: Docker kept, decision D-19. docker compose config validates after ROADSTER_MODE changed to REAL. The image build is verified at freeze (P7-03).
 - P1-30 still open: C:\Users\LOUJAN B\wt\L1A is locked by another process. Close that process and re-run the robocopy move.
 - P1-27 (dependency pass) still open.
-
+- P2-01/P2-02/P2-03 DONE (8 Dec): RunContext.mode (REAL by default), un_engines stamps every candidate with the run's mode, all engine defaults are REAL, the getattr(ctx,'mode',SYNTHETIC) fallbacks are gone, package_mode is always REAL (a manifest inside the package cannot change it), X-Roadster-Mode and exports no longer carry a SYNTHETIC notice, dead routes coverage.py and ccuracy.py deleted. Test: 	ests/pipeline/test_run_mode.py. P2-04 stays open until the deploy-mode check (P1-32) is retired.

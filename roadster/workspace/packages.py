@@ -66,10 +66,9 @@ def package_manifest_of(package_dir: Path) -> dict[str, Any] | None:
 
 
 def package_mode(package_dir: Path) -> Mode:
-    """SYNTHETIC only when the package says so; any other package is REAL."""
-    payload = package_manifest_of(package_dir)
-    declared = payload.get("mode") if payload else None
-    return Mode.SYNTHETIC if declared == Mode.SYNTHETIC.value else Mode.REAL
+    """Every upload is REAL. A manifest inside the package cannot change the mode (PLAN P-13)."""
+    del package_dir
+    return Mode.REAL
 
 
 def _declared_documents(package_dir: Path) -> dict[str, dict[str, Any]]:

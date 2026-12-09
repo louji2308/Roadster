@@ -59,8 +59,6 @@ def build_letter_pdf(context: ExportContext) -> bytes:
         _para(NOT_AN_APPROVAL, styles["body"]),
         Spacer(1, 3 * mm),
     ]
-    if context.synthetic:
-        story.append(_para("SYNTHETIC: illustrative data, not a project record.", styles["notice"]))
     if not context.rows:
         story.append(_para(EMPTY_LINE, styles["body"]))
     for index, row in enumerate(context.rows, start=1):

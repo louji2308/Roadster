@@ -12,7 +12,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
-from contracts.models import Candidate, Claim, Document, Finding, UnmappedHeader
+from contracts.models import Candidate, Claim, Document, Finding, Mode, UnmappedHeader
 
 from roadster import REPO_ROOT, REVIEW_NOTICE
 from roadster.ledger.repository import Repository
@@ -132,6 +132,7 @@ def run_pipeline(
         project_code=project.code,
         bid_date=project.bid_date,
         document_types={document.id: document.type.value for document in documents},
+        mode=Mode(manifest["mode"]),
     )
     candidates_path = out / "candidates.json"
     engines_key = key_for("engines", ENGINES_VERSION, extract_key, engine_sources)

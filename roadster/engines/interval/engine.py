@@ -59,7 +59,7 @@ def _intervals(claims: list[Claim]) -> list[_Interval]:
 
 @register_engine("sample_aware.interval", ("D18",))
 class IntervalCoverageEngine:
-    def __init__(self, mode: Mode = Mode.SYNTHETIC) -> None:
+    def __init__(self, mode: Mode = Mode.REAL) -> None:
         self.mode = mode
 
     def run(self, ctx: RunContext) -> list[Candidate]:

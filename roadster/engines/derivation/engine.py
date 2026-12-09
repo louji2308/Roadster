@@ -29,7 +29,7 @@ def _limit_pairs(claims: list[Claim]) -> dict[str, dict[str, Claim]]:
 
 @register_engine("sample_aware.derivation", ("D20",))
 class DerivationChainEngine:
-    def __init__(self, mode: Mode = Mode.SYNTHETIC) -> None:
+    def __init__(self, mode: Mode = Mode.REAL) -> None:
         self.mode = mode
 
     def run(self, ctx: RunContext) -> list[Candidate]:

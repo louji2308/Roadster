@@ -75,7 +75,7 @@ def candidate(
         family=family,
         claim_ids=list(claim_ids),
         reason_code=reason,
-        mode=Mode.SYNTHETIC,
+        mode=Mode.REAL,
     )
 
 

@@ -26,7 +26,7 @@ def _majority(claims: list[Claim], minimum: int) -> str | None:
 
 @register_engine("sample_aware.identity", ("D15",))
 class ProjectIdentityEngine:
-    def __init__(self, mode: Mode = Mode.SYNTHETIC) -> None:
+    def __init__(self, mode: Mode = Mode.REAL) -> None:
         self.mode = mode
 
     def run(self, ctx: RunContext) -> list[Candidate]:

@@ -46,7 +46,7 @@ def _numeric(claim: Claim | None) -> Decimal | None:
 
 @register_engine("sample_aware.workbook", ("D17",))
 class WorkbookIntegrityEngine:
-    def __init__(self, mode: Mode = Mode.SYNTHETIC) -> None:
+    def __init__(self, mode: Mode = Mode.REAL) -> None:
         self.mode = mode
 
     def run(self, ctx: RunContext) -> list[Candidate]:

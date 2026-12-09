@@ -20,7 +20,7 @@ def json_response(payload: Any, mode: Mode, status_code: int = 200) -> JSONRespo
     return JSONResponse(
         content=payload_of(payload),
         status_code=status_code,
-        headers={"X-Roadster-Mode": mode.value},
+        headers={"X-Roadster-Mode": Mode.REAL.value},
     )
 
 
@@ -28,5 +28,5 @@ def error_response(status: int, code: str, message: str) -> JSONResponse:
     return JSONResponse(
         status_code=status,
         content=ApiError(code=code, message=message).model_dump(mode="json"),
-        headers={"X-Roadster-Mode": Mode.SYNTHETIC.value},
+        headers={"X-Roadster-Mode": Mode.REAL.value},
     )

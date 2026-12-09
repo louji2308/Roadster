@@ -18,7 +18,7 @@ def _candidate(rule: str, claims: list[Claim], mode: Mode) -> Candidate:
 @register_engine("extra_b", ("extra_b",))
 class ExtraB:
     def run(self, ctx: RunContext) -> list[Candidate]:
-        mode = getattr(ctx, "mode", Mode.SYNTHETIC)
+        mode = ctx.mode
         types = getattr(ctx, "document_types", {})
         claims = tuple(ctx.claims)
         out: list[Candidate] = []

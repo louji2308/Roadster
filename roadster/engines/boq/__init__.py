@@ -142,8 +142,7 @@ def _text(row: dict[str, Claim], attribute: str) -> str | None:
 
 
 def _mode(ctx: RunContext) -> Mode:
-    # RunContext carries no mode yet; default to SYNTHETIC so an unlabelled run is never shown as real.
-    return getattr(ctx, "mode", Mode.SYNTHETIC)
+    return ctx.mode
 
 
 @register_engine("boq", (FAMILY,))

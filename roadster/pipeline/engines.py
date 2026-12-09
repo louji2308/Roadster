@@ -28,6 +28,7 @@ class RunContext:
     project_code: str = ""
     bid_date: date | None = None
     document_types: dict[str, str] = field(default_factory=dict)
+    mode: Mode = Mode.REAL
 
 
 @dataclass(frozen=True)
@@ -76,7 +77,7 @@ def discover_engines() -> Discovery:
                     continue
                 try:
                     params = inspect.signature(cls).parameters
-                    engine = cls(mode=Mode.SYNTHETIC) if "mode" in params else cls()
+                    engine = cls(mode=Mode.REAL) if "mode" in params else cls()
                 except Exception as exc:
                     found.notes.append(
                         f"engines: {info.name} initialization failed ({type(exc).__name__})"
@@ -101,7 +102,7 @@ def run_engines(
                 f"engines: {item.name} failed ({type(exc).__name__}); candidates abstained"
             )
             continue
-        candidates.extend(produced)
+        candidates.extend(candidate.model_copy(update={"mode": ctx.mode}) for candidate in produced)
     return sorted(candidates, key=lambda c: (c.rule_id, tuple(c.claim_ids)))
 
 

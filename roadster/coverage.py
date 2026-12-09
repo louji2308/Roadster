@@ -18,7 +18,7 @@ READ = "read"
 ABSTAINED = "abstained"
 
 
-def build_coverage(extraction: dict[str, Any] | None, *, mode: str = "SYNTHETIC") -> dict[str, Any]:
+def build_coverage(extraction: dict[str, Any] | None, *, mode: str = "REAL") -> dict[str, Any]:
     """Build the coverage payload. `extraction=None` means no extraction was recorded."""
     if extraction is None:
         return {"mode": mode, "status": NOT_RUN, "documents": [], "totals": None}
