@@ -43,16 +43,22 @@ function CoverageRecordView({ data }: { data: CoverageResponse }) {
   const unassessedCount = records.reduce((sum, record) => sum + record.unassessed, 0)
     || documents.reduce((sum, document) => sum + document.unassessed, 0);
 
+  const eligibleCount = records.reduce((sum, record) => sum + record.eligible, 0);
+
   const title = unreadCount > 0
     ? `${unreadCount} ${plural(unreadCount, 'page was', 'pages were')} not read`
     : unassessedCount > 0
       ? `${unassessedCount} eligible ${plural(unassessedCount, 'item was', 'items were')} not checked`
-      : 'Every eligible item was checked';
+      : eligibleCount === 0
+        ? 'No eligible item was in this run'
+        : 'Every eligible item was checked';
   const lede = unreadCount > 0
     ? 'Unreadable pages are listed by rule and by document below.'
     : unassessedCount > 0
       ? 'Unassessed items stay open in this review and are listed below.'
-      : 'No eligible item was left unassessed.';
+      : eligibleCount === 0
+        ? 'No rule had an eligible input, so nothing was checked.'
+        : 'No eligible item was left unassessed.';
 
   return (
     <>
