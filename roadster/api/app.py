@@ -16,6 +16,7 @@ from contracts.models import (
     ApiError,
     ChainageSpineResponse,
     CoverageResponse,
+    DocumentTypeRequest,
     EvidenceCellsResponse,
     FindingListResponse,
     HeaderMapRequest,
@@ -58,6 +59,7 @@ from roadster.workspace.packages import (
     PACKAGE_DIR,
     RUN_DIR,
     clear_run,
+    confirm_file_type,
     read_package_manifest,
     store_folder,
     store_zip,
@@ -240,6 +242,27 @@ def create_app(
         finally:
             incoming.unlink(missing_ok=True)
         return json_response(manifest, manifest.mode, status_code=201)
+
+    @app.put("/api/projects/{project_id}/package/files/{path:path}/type")
+    def set_file_type(project_id: str, path: str, request: DocumentTypeRequest) -> JSONResponse:
+        if is_deployed():
+            return deploy_refused()
+        require_project(project_id)
+        if (refused := busy(project_id)) is not None:
+            return refused
+        workspace = repo.workspace_dir(project_id)
+        manifest = read_package_manifest(workspace)
+        if manifest is None:
+            return error_response(404, "NO_PACKAGE", "no package is stored for this workspace")
+        entry = next((item for item in manifest.files if item.path == path), None)
+        if entry is None:
+            return error_response(404, "UNKNOWN_FILE", f"unknown file {path}")
+        if entry.status != "READABLE":
+            return error_response(
+                422, "FILE_NOT_READABLE", "only a readable file has a document type"
+            )
+        updated = confirm_file_type(workspace, manifest, path, request.type)
+        return json_response(updated, manifest.mode)
 
     @app.post("/api/projects/{project_id}/import", status_code=202)
     def import_project(project_id: str, request: ImportRequest) -> JSONResponse:

@@ -116,6 +116,32 @@ paths:
         '409': { $ref: '#/components/responses/Error' }
         '413': { $ref: '#/components/responses/Error' }
         '422': { $ref: '#/components/responses/Error' }
+  /api/projects/{project_id}/package/files/{path}/type:
+    put:
+      operationId: setPackageFileType
+      description: >-
+        Records the document type the officer confirmed for one readable file of the workspace
+        package. The filename gives only a suggestion; this type is what the next run uses. The
+        type is stored with the package and the file record is returned. Refused while a job runs
+        for the workspace, and in deployed mode.
+      parameters:
+        - { name: project_id, in: path, required: true, schema: { type: string } }
+        - { name: path, in: path, required: true, description: Package-relative path of the file, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DocumentTypeRequest' }
+      responses:
+        '200':
+          description: Type recorded; the updated file record
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PackageFile' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
   /api/projects/{project_id}/run:
     post:
       operationId: runProject
@@ -488,6 +514,12 @@ components:
         status: { enum: [read, abstained] }
         claims: { type: integer, minimum: 0 }
         reason: { type: [string, 'null'] }
+    DocumentTypeRequest:
+      type: object
+      additionalProperties: false
+      required: [type]
+      properties:
+        type: { enum: [REPORT, SCHEDULE_A, SCHEDULE_B, SCHEDULE_C, SCHEDULE_D, TCS_SCHEDULE, DRAWING, CURVE_WORKBOOK, COST_WORKBOOK, KMZ, SLIDES, OTHER] }
     PackageManifest:
       type: object
       additionalProperties: false
@@ -511,7 +543,7 @@ components:
         sha256: { type: string, pattern: '^[a-fA-F0-9]{64}$' }
         extension: { type: string }
         document_type:
-          description: DocType value inferred from the file name, or null when the file is not read.
+          description: DocType the officer confirmed for the file (PUT .../type), else the type suggested by the file name; null when the file is not read.
           type: [string, 'null']
         status: { enum: [READABLE, UNSUPPORTED_FORMAT, NOT_A_DOCUMENT, PACKAGE_MANIFEST] }
         reason: { type: [string, 'null'] }

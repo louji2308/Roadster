@@ -132,7 +132,8 @@
       "properties": {
         "rule_id": { "type": "string" }, "eligible": { "type": "integer", "minimum": 0 },
         "checked": { "type": "integer", "minimum": 0 }, "unassessed": { "type": "integer", "minimum": 0 },
-        "reviewed": { "type": "integer", "minimum": 0 }, "unreadable_pages": { "type": "array", "items": { "type": "integer", "minimum": 1 } }
+        "reviewed": { "type": "integer", "minimum": 0 }, "unreadable_pages": { "type": "array", "items": { "type": "integer", "minimum": 1 } },
+        "blocked_findings": { "type": "integer", "minimum": 0 }, "type_unconfirmed": { "type": "boolean" }
       }
     }
   }

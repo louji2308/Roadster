@@ -128,6 +128,10 @@ export interface CoverageUnit {
   reason?: string | null;
 }
 
+export interface DocumentTypeRequest {
+  type: "REPORT" | "SCHEDULE_A" | "SCHEDULE_B" | "SCHEDULE_C" | "SCHEDULE_D" | "TCS_SCHEDULE" | "DRAWING" | "CURVE_WORKBOOK" | "COST_WORKBOOK" | "KMZ" | "SLIDES" | "OTHER";
+}
+
 export interface PackageManifest {
   project_id: string;
   mode: "REAL" | "SYNTHETIC";
@@ -233,6 +237,8 @@ export interface CoverageRecord {
   unassessed: number;
   reviewed: number;
   unreadable_pages?: number[];
+  blocked_findings?: number;
+  type_unconfirmed?: boolean;
 }
 
 export interface Asset {

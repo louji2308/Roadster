@@ -1,5 +1,7 @@
 # UNVERIFIED illustrative value (provenance C). Source: secondary reference in docs/Idea.md F4.
 # Day and month of issue not read. Do not use for findings until sourced (A or B).
+# Primary PDF fetch on 2026-12-09 failed: the URL returned the MoRTH site HTML, not the letter.
+# See registry/sources.md. Effective windows and applicability window are not sourced: null.
 id: PROV-SHOULDER-PAVED-OPEN-MORTH-2015
 authority: MORTH_CIRCULAR
 edition: "2015"

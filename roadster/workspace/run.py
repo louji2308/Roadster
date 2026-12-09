@@ -18,7 +18,15 @@ from roadster.pipeline.cache import write_json
 from roadster.pipeline.run import run_pipeline
 from roadster.workspace.classify import READABLE
 from roadster.workspace.errors import WorkspaceError
-from roadster.workspace.packages import PACKAGE_DIR, RUN_DIR, InventoryItem, inventory, package_mode
+from roadster.workspace.packages import (
+    PACKAGE_DIR,
+    RUN_DIR,
+    InventoryItem,
+    apply_confirmed_types,
+    inventory,
+    package_mode,
+    read_confirmed_types,
+)
 from roadster.workspace.view import build_view, write_view
 
 STAGING_DIR = ".run-staging"
@@ -30,7 +38,7 @@ Reporter = Callable[[str, float], None]
 def run_workspace(workspace: Path, project: Project, report: Reporter) -> dict[str, Any]:
     """Run the pipeline on the stored package and replace the workspace run with the result."""
     package_dir = workspace / PACKAGE_DIR
-    items = inventory(package_dir)
+    items = apply_confirmed_types(inventory(package_dir), read_confirmed_types(workspace))
     readable = [item for item in items if item.status == READABLE]
     if not readable:
         raise WorkspaceError(

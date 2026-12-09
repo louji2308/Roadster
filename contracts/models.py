@@ -237,6 +237,8 @@ class CoverageRecord(ContractModel):
     unassessed: int = Field(ge=0)
     reviewed: int = Field(ge=0)
     unreadable_pages: list[int] = Field(default_factory=list, min_length=0)
+    blocked_findings: int = Field(default=0, ge=0)
+    type_unconfirmed: bool = False
 
 
 class Provision(ContractModel):
@@ -298,6 +300,10 @@ class PackageFile(ContractModel):
     status: Literal["READABLE", "UNSUPPORTED_FORMAT", "NOT_A_DOCUMENT", "PACKAGE_MANIFEST"]
     reason: str | None = None
     page_count: int | None = Field(default=None, ge=0)
+
+
+class DocumentTypeRequest(ContractModel):
+    type: DocType
 
 
 class PackageManifest(ContractModel):

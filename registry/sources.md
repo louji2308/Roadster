@@ -18,8 +18,27 @@ Critical or Major finding relies on it.
 
 | ID | Document / provision | Authority | Edition/date | URL | Page | Provenance | Licence / access | Status |
 |---|---|---|---|---|---:|---|---|---|
-| PROV-SHOULDER-PAVED-OPEN-MORTH-2015 | Paved shoulder width, open country, 1.5 m (secondary, R21) | MORTH_CIRCULAR | 2015 (day/month not read) | https://morth.nic.in/sites/default/files/circulars_document/Width%20of%20shoulder%20(Paved%20and%20Earthen)%20for%20two%20laning%20of%20National%20Highways.pdf | — | C | public web; not read | illustrative, unverified |
-| PROV-SHOULDER-PAVED-OPEN-SP73-2018 | IRC:SP:73-2018, paved shoulder open country, 2.5 m (secondary, R21) | IRC_CODE | 2018 (day/month not read) | https://morth.nic.in/sites/default/files/circulars_document/Width%20of%20shoulder%20(Paved%20and%20Earthen)%20for%20two%20laning%20of%20National%20Highways.pdf | — | C | public web; not read | illustrative, unverified |
-| PROV-PENDING-MIN-RADIUS | Minimum horizontal radius vs design speed (R22 lists conflicting values) | — | — | — | — | C | — | pending: not sourced; RC-DESIGN-SPEED-RADIUS DISABLED |
-| PROV-PENDING-MAX-SUPERELEVATION | Maximum superelevation | — | — | — | — | C | — | pending: not sourced; RC-MAX-SUPERELEVATION DISABLED |
-| PROV-PENDING-GRADIENT-TERRAIN | Gradient limits by terrain | — | — | — | — | C | — | pending: not sourced; RC-GRADIENT-TERRAIN DISABLED |
+| PROV-SHOULDER-PAVED-OPEN-MORTH-2015 | Paved shoulder width, open country, 1.5 m (secondary, R21) | MORTH_CIRCULAR | 2015 (day/month not read) | https://morth.nic.in/sites/default/files/circulars_document/Width%20of%20shoulder%20(Paved%20and%20Earthen)%20for%20two%20laning%20of%20National%20Highways.pdf | — | C | public web; primary fetch failed 2026-12-09 (see below) | illustrative, unverified |
+| PROV-SHOULDER-PAVED-OPEN-SP73-2018 | IRC:SP:73-2018, paved shoulder open country, 2.5 m (secondary, R21) | IRC_CODE | 2018 (day/month not read) | https://morth.nic.in/sites/default/files/circulars_document/Width%20of%20shoulder%20(Paved%20and%20Earthen)%20for%20two%20laning%20of%20National%20Highways.pdf | — | C | public web; primary fetch failed 2026-12-09 (see below) | illustrative, unverified |
+| PROV-PENDING-MIN-RADIUS | Minimum horizontal radius vs design speed (R22 lists conflicting values) | — | — | — | — | C | — | pending: not sourced (websearch HTTP 402, 2026-12-09); RC-DESIGN-SPEED-RADIUS DISABLED |
+| PROV-PENDING-MAX-SUPERELEVATION | Maximum superelevation | — | — | — | — | C | — | pending: not sourced (websearch HTTP 402, 2026-12-09); RC-MAX-SUPERELEVATION DISABLED |
+| PROV-PENDING-GRADIENT-TERRAIN | Gradient limits by terrain | — | — | — | — | C | — | pending: not sourced (websearch HTTP 402, 2026-12-09); RC-GRADIENT-TERRAIN DISABLED |
+
+## P3-05 sourcing attempt (2026-12-09)
+
+The brief gave 2026-12-08; the system clock on the retrieval run read 2026-12-09, so 2026-12-09 is recorded.
+Value read from document: none. No page number was read for any card.
+
+| Card | Source attempted | Result | Provenance now |
+|---|---|---|---|
+| RC-SHOULDER-WIDTH | MoRTH letter "Width of shoulder (Paved and Earthen) for two laning of National Highways" (URL in the table above). Attempts: webfetch (text), webfetch (markdown), one direct download. | FAILED. Every attempt returned the MoRTH site HTML shell (title "Ministry of Road Transport & Highways, Government Of India", 40,934 bytes), not the PDF. No page was read. | C, ADVISORY_ONLY |
+| RC-DESIGN-SPEED-RADIUS | One websearch (IRC / MoRTH minimum radius vs design speed). | not sourced: websearch returned HTTP 402 (search service unavailable). No primary source reached. | C, DISABLED |
+| RC-MAX-SUPERELEVATION | One websearch (IRC maximum superelevation). | not sourced: websearch returned HTTP 402. No primary source reached. | C, DISABLED |
+| RC-GRADIENT-TERRAIN | One websearch (MoRTH maximum gradient by terrain). | not sourced: websearch returned HTTP 402. No primary source reached. | C, DISABLED |
+
+## P3-06 shoulder-width provisions (2026-12-09)
+
+- PROV-SHOULDER-PAVED-OPEN-MORTH-2015: edition "2015" and the 1.5 m value are from the secondary reference only. Effective windows and applicability window are null because the source text was not read. Provenance C, page null.
+- PROV-SHOULDER-PAVED-OPEN-SP73-2018: edition "IRC:SP:73-2018" and the 2.5 m value are from the secondary reference only. Windows null. Provenance C, page null.
+- Timeline outcome: `tests/registry/test_edition_timeline.py` uses synthetic windows, not registry values, to check the rule. When two provisions disagree and the bid date is inside both windows, the result is AUTHORITY_CONFLICT. When only one window contains the bid date, that provision governs. The shipped records carry no windows, so both always apply and the shipped result is AUTHORITY_CONFLICT for any bid date.
+- Authority rank in `roadster/registry/resolver.py` is still the assumed order and is not confirmed.

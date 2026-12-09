@@ -10,7 +10,7 @@ from __future__ import annotations
 import hashlib
 import re
 import shutil
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path, PurePosixPath
 from typing import Any
 
@@ -23,6 +23,7 @@ from roadster.workspace.safety import copy_folder, extract_zip
 
 PACKAGE_DIR = "package"
 PACKAGE_MANIFEST_FILE = "package-manifest.json"
+PACKAGE_TYPES_FILE = "package-types.json"
 RUN_DIR = "run"
 CROP_DIR = "crops"
 STAGING_DIR = ".package-staging"
@@ -167,6 +168,61 @@ def read_package_manifest(workspace: Path) -> PackageManifest | None:
         return None
 
 
+def read_confirmed_types(workspace: Path) -> dict[str, DocType]:
+    """The document types the officer confirmed at intake, by package path."""
+    path = workspace / PACKAGE_TYPES_FILE
+    if not path.is_file():
+        return {}
+    try:
+        payload = read_json(path)
+    except (OSError, ValueError):
+        return {}
+    if not isinstance(payload, dict):
+        return {}
+    return {
+        str(relative): DocType(value)
+        for relative, value in payload.items()
+        if isinstance(value, str) and value in _DOC_TYPES
+    }
+
+
+def apply_confirmed_types(
+    items: list[InventoryItem], confirmed: dict[str, DocType]
+) -> list[InventoryItem]:
+    """Replace the guessed type of each readable file the officer confirmed."""
+    return [
+        replace(item, document_type=confirmed[item.path].value)
+        if item.status == READABLE and item.path in confirmed
+        else item
+        for item in items
+    ]
+
+
+def confirm_file_type(
+    workspace: Path, manifest: PackageManifest, relative: str, doc_type: DocType
+) -> PackageFile:
+    """Record the officer's type for one readable file and return its updated record.
+
+    The stored run used the previous type, so it is cleared, as a package replacement clears it.
+    """
+    files = [
+        item.model_copy(update={"document_type": doc_type}) if item.path == relative else item
+        for item in manifest.files
+    ]
+    confirmed = read_confirmed_types(workspace)
+    confirmed[relative] = doc_type
+    write_json(
+        workspace / PACKAGE_TYPES_FILE,
+        {key: value.value for key, value in sorted(confirmed.items())},
+    )
+    write_json(
+        workspace / PACKAGE_MANIFEST_FILE,
+        manifest.model_copy(update={"files": files}).model_dump(mode="json"),
+    )
+    clear_run(workspace)
+    return next(item for item in files if item.path == relative)
+
+
 def clear_run(workspace: Path) -> None:
     shutil.rmtree(workspace / RUN_DIR, ignore_errors=True)
 
@@ -176,7 +232,10 @@ def _reset(path: Path) -> None:
 
 
 def install(workspace: Path, staged: Path, manifest: PackageManifest) -> None:
-    """Swap the staged package in, write its manifest, and clear the previous run."""
+    """Swap the staged package in, write its manifest, and clear the previous run.
+
+    Confirmed types belong to the package they were given for, so a new package drops them.
+    """
     workspace.mkdir(parents=True, exist_ok=True)
     target = workspace / PACKAGE_DIR
     previous = workspace / ".package-previous"
@@ -185,6 +244,7 @@ def install(workspace: Path, staged: Path, manifest: PackageManifest) -> None:
         target.rename(previous)
     staged.rename(target)
     _reset(previous)
+    (workspace / PACKAGE_TYPES_FILE).unlink(missing_ok=True)
     write_json(workspace / PACKAGE_MANIFEST_FILE, manifest.model_dump(mode="json"))
     clear_run(workspace)
 

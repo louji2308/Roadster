@@ -16,9 +16,11 @@ from typing import Any
 
 from contracts.models import (
     Asset,
+    Candidate,
     Claim,
     CoverageRecord,
     CoverageUnit,
+    DocType,
     Finding,
     Mode,
     Project,
@@ -74,9 +76,32 @@ def _reason(code: str | None) -> str:
     return REASON_TEXT.get(code, code)
 
 
+def _blocked_by_document(out: Path, claims: list[Claim]) -> dict[str, int]:
+    """Candidates the run derived from each document (the findings its type did not let through)."""
+    path = out / "candidates.json"
+    if not path.is_file():
+        return {}
+    document_of = {claim.id: claim.anchor.doc_id for claim in claims}
+    counts: dict[str, int] = {}
+    for item in read_json(path):
+        candidate = Candidate.model_validate(item)
+        for doc_id in {document_of[ref] for ref in candidate.claim_ids if ref in document_of}:
+            counts[doc_id] = counts.get(doc_id, 0) + 1
+    return counts
+
+
 def _coverage_rows(
-    coverage: dict[str, Any], items: list[InventoryItem]
+    coverage: dict[str, Any], items: list[InventoryItem], blocked: dict[str, int]
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    typed = {item.doc_id: item.document_type for item in items if item.doc_id}
+
+    def flags(doc_id: str) -> dict[str, Any]:
+        unconfirmed = typed.get(doc_id) == DocType.OTHER.value
+        return {
+            "blocked_findings": blocked.get(doc_id, 0) if unconfirmed else 0,
+            "type_unconfirmed": unconfirmed,
+        }
+
     records: list[dict[str, Any]] = []
     units: list[dict[str, Any]] = []
     attempted: set[str] = set()
@@ -84,8 +109,11 @@ def _coverage_rows(
         attempted.add(document["rule_id"])
         records.append(
             {
-                key: document[key]
-                for key in ("rule_id", "eligible", "checked", "unassessed", "reviewed", "unreadable_pages")
+                **{
+                    key: document[key]
+                    for key in ("rule_id", "eligible", "checked", "unassessed", "reviewed", "unreadable_pages")
+                },
+                **flags(document["rule_id"]),
             }
         )
         for unit in document["units"]:
@@ -114,6 +142,7 @@ def _coverage_rows(
                 "unassessed": 1,
                 "reviewed": 0,
                 "unreadable_pages": [],
+                **flags(item.doc_id),
             }
         )
         units.append(
@@ -149,15 +178,16 @@ def build_view(
         _scope_finding(Finding.model_validate(item), scoped)
         for item in read_json(out / "findings.json")["findings"]
     ]
+    raw_claims = [Claim.model_validate(item) for item in read_json(out / "claims.json")["claims"]]
     claims = [
         claim.model_copy(
             update={"id": scoped(claim.id), "derived_from": [scoped(ref) for ref in claim.derived_from]}
         )
-        for claim in (Claim.model_validate(item) for item in read_json(out / "claims.json")["claims"])
+        for claim in raw_claims
     ]
     extraction = read_json(out / "extraction.json")
     coverage = build_coverage(extraction, mode=mode.value)
-    records, units = _coverage_rows(coverage, items)
+    records, units = _coverage_rows(coverage, items, _blocked_by_document(out, raw_claims))
     unmapped = [UnmappedHeader.model_validate(item) for item in extraction.get("unmapped", [])]
 
     run_id = f"run-{hashlib.sha256(findings_bytes).hexdigest()[:12]}"
