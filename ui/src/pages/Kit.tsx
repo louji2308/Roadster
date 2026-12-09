@@ -25,8 +25,9 @@ import {
 import type { EvidenceReading } from '../components/kit';
 import { getMeta, listFindings, listProjects } from '../api/client';
 import type { Anchor, ApiMeta, Finding } from '../api/types';
-import { useLoad } from './extra/data';
+import { useLoad } from './workbench/route-b/useLoad';
 import type { Loadable } from './landing/template/serverState';
+import type { LoadState } from './workbench/route-b/useLoad';
 
 const NAV_ITEMS = [
   { to: '/kit', label: 'Kit' },
@@ -109,8 +110,15 @@ function KitFindingCard({ state }: { state: Loadable<KitFinding> }) {
   );
 }
 
+function asLoadable<T>(state: LoadState<T>): Loadable<T> {
+  if (state.error !== null) return { status: 'error', message: state.error };
+  if (state.data === undefined || state.loading) return { status: 'loading' };
+  if (state.data === null) return { status: 'error', message: 'No finding yet: create a workspace and run it.' };
+  return { status: 'ready', value: state.data };
+}
+
 export function Kit() {
-  const firstFinding = useLoad(loadFirstFinding, []);
+  const firstFinding = asLoadable(useLoad(loadFirstFinding, 'kit-first-finding'));
   return (
     <>
       <section className="band band--sky" aria-labelledby="kit-title">
