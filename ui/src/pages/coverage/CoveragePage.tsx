@@ -50,14 +50,14 @@ function CoverageRecordView({ data }: { data: CoverageResponse }) {
     : unassessedCount > 0
       ? `${unassessedCount} eligible ${plural(unassessedCount, 'item was', 'items were')} not checked`
       : eligibleCount === 0
-        ? 'No eligible item was in this run'
+        ? 'No rule had an eligible input in this run'
         : 'Every eligible item was checked';
   const lede = unreadCount > 0
     ? 'Unreadable pages are listed by rule and by document below.'
     : unassessedCount > 0
       ? 'Unassessed items stay open in this review and are listed below.'
       : eligibleCount === 0
-        ? 'No rule had an eligible input, so nothing was checked.'
+        ? 'Every rule shows zero eligible inputs, so no rule result is claimed for this run.'
         : 'No eligible item was left unassessed.';
 
   return (
