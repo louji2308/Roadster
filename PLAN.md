@@ -1,4 +1,4 @@
-# Roadster — Final Plan
+﻿# Roadster — Final Plan
 
 Status: ACTIVE · Version 2.0 · 8 Dec 2026 (IST)
 Owner: H (Loujan). Executor: one agent session at a time, driven by `TODO.md`.
@@ -125,6 +125,7 @@ I took these as the senior engineer on this project. Each is reversible by H thr
 | D-15 | **Deadline working assumption.** Work to **Mon 14 Dec 2026, 11:00 IST** (owner statement), with an internal upload target of **Mon 14 Dec 08:30 IST** and code freeze **Sun 13 Dec 18:00 IST**. H must confirm this against written evidence (H-01). | G-1. |
 | D-16 | **Sample access default: blind.** Agents do not open sample content. The waivers stay on file but are not used. H runs the sample commands and returns structure-only summaries. | C-6; your confidentiality requirement. |
 | D-17 | **Sample location.** The sample and sample-derived folders are moved out of the repo working tree to `~/roadster-private/` by path-only moves, then the repo is checked for any sample-named path. | C-1, C-2, C-3, C-4. |
+| D-19 | **Docker is kept.** docker/compose.yaml validates with docker compose config; the image build is verified at code freeze (P7-03). Compose sets ROADSTER_MODE=REAL. | Decision recorded at P1-20. |
 | D-18 | **Stack stays.** Python 3.12 · FastAPI · Pydantic v2 · SQLite (WAL) · pdfplumber/pypdfium2 · openpyxl · python-pptx · zipfile/XML · reportlab · React 18 + Vite + TypeScript + Tailwind v4 · pnpm · Playwright. The stack already runs the real pipeline. Postgres and any GPU are roadmap only. | Existing code; time. |
 
 ---
@@ -243,3 +244,4 @@ The executor does not decide these. It records the default, proceeds with the de
 | Date | Change | By |
 |---|---|---|
 | 8 Dec 2026 | Plan v2.0 written from the review. Multi-agent apparatus retired (D-01). AWS removed (D-02). Synthetic product data removed (D-03). | Executor for H |
+

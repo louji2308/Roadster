@@ -7,7 +7,7 @@ services:
       context: ..
       dockerfile: docker/Dockerfile
     environment:
-      ROADSTER_MODE: SYNTHETIC
+      ROADSTER_MODE: REAL
     ports:
       - "127.0.0.1:8000:8000"
     read_only: true

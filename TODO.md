@@ -63,22 +63,22 @@ Do not delete items. If an item becomes impossible, change it to a logged decisi
 - [x] P1-11 Remove the `synthetic_seed` import and the `DEMO_PACKAGE` path — done when: `api/app.py` and `ui/src/pages/intake/intakeModel.ts` no longer offer or accept `synthetic_seed`; `tests/api/test_api.py:276` and `tests/api/test_new_workspace.py:111,136` are removed.
 - [x] P1-12 Remove the mock rules route and breaker — done when: `roadster/api/routes/rules.py` and `roadster/circuit/` are deleted if unused by real code (check with grep), and `GET /api/rules` is rebuilt in P2-13 from the registry only.
 - [x] P1-13 Remove the sample-specific CLI paths that depend on synthetic runs — done when: `roadster synth` and `roadster run --seed` are deleted from `roadster/cli.py`; `roadster demo` is deleted; `roadster/sample_cli.py` is kept only if P2-14 finds it reads paths under `~/roadster-private/` only, otherwise deleted.
-- [ ] P1-14 Remove `artifacts/e2e/`, `artifacts/assure/`, `artifacts/ui-review/`, `artifacts/README.md` — done when: the folders are gone and `.gitignore` no longer names them.
+- [x] P1-14 Remove `artifacts/e2e/`, `artifacts/assure/`, `artifacts/ui-review/`, `artifacts/README.md` — done when: the folders are gone and `.gitignore` no longer names them.
 - [x] P1-15 Remove the seed field from non-synthetic metadata — done when: `roadster/pipeline/run.py` and `roadster/workspace/run.py` write no `seed` key (P-14).
 
 ### P1-C UI clean-up
-- [ ] P1-16 Remove the template-sheet data and the duplicate UI prototypes — done when: `ui/src/fixtures/`, `ui/src/pages/extra/`, `ui/src/pages/landing/template/screens/`, `ui/src/pages/workbench/route-b/templateSheets.ts`, `ui/src/pages/coverage/coverage-shapes.ts` (if unused) and `ui/src/pages/spine/spine-shapes.ts` (if unused) are deleted, and `ui/src/pages/accuracy/accuracy.css` is kept only if P5 reuses it.
-- [ ] P1-17 Remove template-only routes from `App.tsx` — done when: `/dashboard`, `/summary`, `/presenter`, `/inspection`, `/blind-first`, `/demo` are no longer routed; `grep -rn "template" ui/src` returns only the files kept by P4.
-- [ ] P1-18 Remove build output and caches — done when: `ui/dist/`, `.hypothesis/`, `.mypy_cache/`, `.pytest_cache/`, `.ruff_cache/`, all `__pycache__/` are deleted (they are regenerable and ignored).
-- [ ] P1-19 Delete empty and stale files — done when: `docs/Design.md` (0 bytes), `orchestration/progress.md` (0 bytes), `.env.local` (0 bytes), `submission/roadster-source.zip`, `submission/sanitisation-report.txt` are deleted.
-- [ ] P1-20 Decide Docker — done when: either `docker/` is verified in P7-03 or it is deleted. Decision recorded in `PLAN.md` §3 as D-19.
+- [~] P1-16 Remove the template-sheet data and the duplicate UI prototypes — done when: `ui/src/fixtures/`, `ui/src/pages/extra/`, `ui/src/pages/landing/template/screens/`, `ui/src/pages/workbench/route-b/templateSheets.ts`, `ui/src/pages/coverage/coverage-shapes.ts` (if unused) and `ui/src/pages/spine/spine-shapes.ts` (if unused) are deleted, and `ui/src/pages/accuracy/accuracy.css` is kept only if P5 reuses it.
+- [x] P1-17 Remove template-only routes from `App.tsx` — done when: `/dashboard`, `/summary`, `/presenter`, `/inspection`, `/blind-first`, `/demo` are no longer routed; `grep -rn "template" ui/src` returns only the files kept by P4.
+- [x] P1-18 Remove build output and caches — done when: `ui/dist/`, `.hypothesis/`, `.mypy_cache/`, `.pytest_cache/`, `.ruff_cache/`, all `__pycache__/` are deleted (they are regenerable and ignored).
+- [x] P1-19 Delete empty and stale files — done when: `docs/Design.md` (0 bytes), `orchestration/progress.md` (0 bytes), `.env.local` (0 bytes), `submission/roadster-source.zip`, `submission/sanitisation-report.txt` are deleted.
+- [x] P1-20 Decide Docker — done when: either `docker/` is verified in P7-03 or it is deleted. Decision recorded in `PLAN.md` §3 as D-19.
 
 ### P1-D Documents and orchestration retirement
 - [x] P1-21 Retire the orchestration apparatus — done when: `tools/orch.sh`, `tools/wt.sh`, `tools/scope_check.py`, `tests/unit/test_scope_check.py`, `tools/hooks/` (if present), `orchestration/plans/`, `orchestration/archive/`, `orchestration/channel*` are deleted; `orchestration/decisions.md` is kept (waivers and decisions).
 - [x] P1-22 Delete lane reports — done when: `docs/reports/` (19 files) is deleted; the history keeps them.
 - [x] P1-23 Delete the duplicate submission docs — done when: `docs/submission/` (16 files) is deleted. Their useful content is rewritten in P6 from the code, not copied.
 - [ ] P1-24 Delete the old state files — done when: `docs/CURRENT-STATE.md` is replaced by `docs/STATUS.md` (created in P3-09) and the old file is deleted.
-- [ ] P1-25 Move `docs/sample/` out of the repo (C-5) — done when: `docs/sample/` is gone from the repo and exists under `~/roadster-private/docs-sample/`. Public reference PDFs are re-fetched in P3-01 into `data/public/`.
+- [x] P1-25 Move `docs/sample/` out of the repo (C-5) — done when: `docs/sample/` is gone from the repo and exists under `~/roadster-private/docs-sample/`. Public reference PDFs are re-fetched in P3-01 into `data/public/`.
 - [x] P1-26 Update the Makefile — done when: `make demo`, `make e2e`, `make e2e-extract`, `make assure`, `make synth` targets are removed; `make verify-fast` exists and runs lint, types and tests; `make sample-*` targets remain only if P1-13 keeps the sample CLI.
 - [ ] P1-27 Update `pyproject.toml` and `requirements/` — done when: no dependency is left for a deleted module, and `LICENSES.csv` matches the remaining dependencies.
 - [x] P1-28 Make the tree green after the deletions — done when: `uv run pytest -q -x` on the remaining tests passes or each failing test is deleted with a reason in the TODO change log at the bottom. Record the count.
@@ -263,4 +263,10 @@ Single doc set (D-12). Every number comes from `docs/STATUS.md` or a run record.
 - [ ] P1-32 Retire the deployed-mode synthetic policy — done when: oadster/api/deploy.py no longer requires ROADSTER_MODE=SYNTHETIC (its test 	est_deployed_config_requires_synthetic_mode is rewritten to the new policy), and the deployed build serves only REAL, read-only data. Found 8 Dec: the check still encodes the synthetic policy.
 - [ ] P1-33 Re-add privacy-guard tests — done when: 	ests/api/test_deploy.py has a test that oadster.privacy.guard_path refuses a path under ROADSTER_PRIVATE and under Demo/NH*, replacing the removed seed-fixture assertion (removed 8 Dec with the seed fixtures).
 - [ ] P1-34 Re-add engine and pipeline tests on inline inputs — done when: the arithmetic, units and cost-word tests deleted on 8 Dec (they built context from the seed-0 manifest) are rewritten as known-answer tests (P3-08) and pass. Until then the coverage they gave is absent; record the count of engine tests per directory in docs/STATUS.md.
+
+## Progress notes (8 Dec, later)
+- P1-16 is IN PROGRESS: pages/extra, ui/src/fixtures, the six template-only routes and the prototype oute-* Playwright specs are deleted. The remaining template machinery (pages/landing/template, pages/workbench/route-b/templateSheets.ts, design/templateData.ts) is used by the live landing, intake, workbench and finding pages. It is removed page by page in P4 (P4-04 to P4-08), not in one step, so the UI keeps building. 	sc passes and ite build passes on this state.
+- P1-20 DONE: Docker kept, decision D-19. docker compose config validates after ROADSTER_MODE changed to REAL. The image build is verified at freeze (P7-03).
+- P1-30 still open: C:\Users\LOUJAN B\wt\L1A is locked by another process. Close that process and re-run the robocopy move.
+- P1-27 (dependency pass) still open.
 
