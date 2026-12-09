@@ -12,7 +12,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
-from contracts.models import Candidate, Claim, Document, Finding, Mode, UnmappedHeader
+from contracts.models import Candidate, Claim, DocType, Document, Finding, Mode, UnmappedHeader
 
 from roadster import REPO_ROOT, REVIEW_NOTICE
 from roadster.ledger.repository import Repository
@@ -83,6 +83,11 @@ def run_pipeline(
     manifest = read_manifest(package)
     project = project_from(manifest)
     documents = ingest(package, manifest)
+    for document in documents:
+        if document.type == DocType.OTHER:
+            notes.append(
+                f"document {document.id} has no recognised DPR type; its values are not compared"
+            )
     ingest_path = out / "ingest.json"
     write_json(ingest_path, [describe(item) for item in documents])
     steps["ingest"] = "ran"
