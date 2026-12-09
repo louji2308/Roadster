@@ -165,34 +165,45 @@ def _anchor(table: Table, cell: TableCell, context: TableContext) -> Anchor:
     )
 
 
-def _value_for(
-    raw: str, match: HeaderMatch
-) -> tuple[Decimal | None, str | None, Decimal | None, EmptyState | None]:
-    """Return (value_decimal, value_text, chainage_m, empty_state) for one cell."""
+MARKER_REASON = "the cell holds an unreadable marker"
+
+_Value = tuple[Decimal | None, str | None, Decimal | None, EmptyState | None, str | None]
+
+
+def _unreadable(problem: ParseProblem) -> _Value:
+    """The reason code and what the parser saw, as text an officer can read."""
+
+    reason = f"{problem.reason}: {problem.detail}" if problem.detail else problem.reason
+    return None, None, None, EmptyState.UNREADABLE, reason
+
+
+def _value_for(raw: str, match: HeaderMatch) -> _Value:
+    """Return (value_decimal, value_text, chainage_m, empty_state, reason) for one cell."""
 
     state = classify_empty(raw)
     if state is not None:
-        return None, None, None, state
+        reason = MARKER_REASON if state is EmptyState.UNREADABLE else None
+        return None, None, None, state, reason
     if is_blank(raw):
-        return None, None, None, EmptyState.MISSING
+        return None, None, None, EmptyState.MISSING, None
 
     kind = match.field.kind
     if kind in DECIMAL_KINDS:
         read = read_decimal(raw)
         if isinstance(read, ParseProblem):
-            return None, None, None, EmptyState.UNREADABLE
-        return read, None, None, None
+            return _unreadable(read)
+        return read, None, None, None, None
     if kind in CHAINAGE_KINDS:
         chainage = read_chainage_in_context(raw, header_is_chainage=True)
         if isinstance(chainage, ParseProblem):
-            return None, None, None, EmptyState.UNREADABLE
-        return None, str(chainage), chainage.metres, None
+            return _unreadable(chainage)
+        return None, str(chainage), chainage.metres, None, None
     if kind in SPAN_KINDS:
         span = read_span(raw)
         if isinstance(span, ParseProblem):
-            return None, None, None, EmptyState.UNREADABLE
-        return None, str(span), None, None
-    return None, raw, None, None
+            return _unreadable(span)
+        return None, str(span), None, None, None
+    return None, raw, None, None, None
 
 
 def _row_code(cells: dict[int, str]) -> str | None:
@@ -281,7 +292,7 @@ def table_to_claims(
         for column, match in sorted(mapping.matches.items()):
             raw = cells.get(column, "")
             cell = TableCell(row=row_index, column=column, text=raw)
-            value_decimal, value_text, chainage_m, state = _value_for(raw, match)
+            value_decimal, value_text, chainage_m, state, reason = _value_for(raw, match)
             claims.append(
                 Claim(
                     id=claim_id(
@@ -298,6 +309,7 @@ def table_to_claims(
                     basis=context.basis,
                     anchor=_anchor(table, cell, context),
                     empty_state=state,
+                    reason=reason,
                 )
             )
     return ClaimBatch(

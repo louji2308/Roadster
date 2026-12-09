@@ -122,8 +122,9 @@ paths:
       description: >-
         The package stored for the workspace: every file with its effective document type (the type
         the officer confirmed, else the type suggested by the file name), its sha256, size, and page
-        count when the package declares it. type_confirmed is true for a file whose type the officer
-        confirmed. Answers 404 NO_PACKAGE when no package is stored.
+        count: measured for each PDF at ingest (never by OCR), else the count the package declares; null
+        for other formats and when neither is known. type_confirmed is true for a file whose type the
+        officer confirmed. Answers 404 NO_PACKAGE when no package is stored.
       parameters:
         - { name: project_id, in: path, required: true, schema: { type: string } }
       responses:
@@ -505,7 +506,7 @@ components:
       properties:
         mode: { enum: [REAL, SYNTHETIC] }
         records:
-          description: One row per rule (the certificate). Rules with no applicable input have eligible 0.
+          description: One row per rule (the certificate). Rules with no applicable input have eligible 0. Each row's abstained lists the reasons its engine abstained on an input (additive field on CoverageRecord; coverage, not findings).
           type: array
           items: { $ref: './schemas/core.schema.json#/$defs/CoverageRecord' }
         documents:
@@ -532,7 +533,7 @@ components:
       additionalProperties: false
       required: [type]
       properties:
-        type: { enum: [REPORT, SCHEDULE_A, SCHEDULE_B, SCHEDULE_C, SCHEDULE_D, TCS_SCHEDULE, DRAWING, CURVE_WORKBOOK, COST_WORKBOOK, KMZ, SLIDES, OTHER] }
+        type: { enum: [REPORT, SCHEDULE_A, SCHEDULE_B, SCHEDULE_C, SCHEDULE_D, SCHEDULE_SET, TCS_SCHEDULE, DRAWING, CURVE_WORKBOOK, COST_WORKBOOK, KMZ, SLIDES, OTHER] }
     PackageManifest:
       type: object
       additionalProperties: false
@@ -560,7 +561,10 @@ components:
           type: [string, 'null']
         status: { enum: [READABLE, UNSUPPORTED_FORMAT, NOT_A_DOCUMENT, PACKAGE_MANIFEST] }
         reason: { type: [string, 'null'] }
-        page_count: { type: [integer, 'null'], minimum: 0 }
+        page_count:
+          description: Number of pages of a PDF file (measured at ingest, or the declared count when it cannot be measured); null for other formats.
+          type: [integer, 'null']
+          minimum: 0
         type_confirmed:
           description: True when the officer confirmed the document type of this file (PUT .../type).
           type: boolean

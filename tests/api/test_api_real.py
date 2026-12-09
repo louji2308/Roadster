@@ -6,7 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 from roadster.api.app import create_app
 from roadster.api.store import Store
-from roadster.registry.loader import load_rule_cards
+from roadster.registry.loader import load_provisions, load_rule_cards
 
 
 @pytest.fixture
@@ -53,6 +53,19 @@ def test_rule_cards_carry_their_provenance(client: TestClient) -> None:
     assert items
     assert all(item["provenance"] in {"A", "B", "C"} for item in items)
     assert all(item["provision_ids"] for item in items)
+
+
+def test_rule_cards_carry_the_source_of_their_first_bound_provision(client: TestClient) -> None:
+    provisions = {provision.id: provision for provision in load_provisions()}
+    items = client.get("/api/rules").json()["items"]
+    for item in items:
+        provision = provisions.get(item["provision_ids"][0])
+        if provision is None:
+            assert item["citation"] is None
+            continue
+        assert item["citation"] == provision.citation
+        assert item["source_url"] == str(provision.source_url)
+        assert item["retrieved_on"] is None
 
 
 def test_run_without_a_package_is_refused(client: TestClient, tmp_path) -> None:

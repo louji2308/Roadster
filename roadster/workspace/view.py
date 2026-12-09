@@ -29,7 +29,7 @@ from contracts.models import (
 )
 from roadster.coverage import build_coverage
 from roadster.pipeline.cache import read_json, sha256_file, write_json
-from roadster.pipeline.engines import discover_engines, skeptic_source
+from roadster.pipeline.engines import Abstention, discover_engines, skeptic_source
 from roadster.pipeline.extract import EXTRACT_VERSION, INGEST_VERSION, LEDGER_VERSION
 from roadster.pipeline.run import ENGINES_VERSION, SKEPTIC_VERSION
 from roadster.registry.loader import RegistryError, load_registry
@@ -284,11 +284,21 @@ def build_view(
         for claim in raw_claims
     ]
     extraction = read_json(out / "extraction.json")
+    abstentions_file = out / "abstentions.json"
+    abstentions = (
+        [
+            Abstention(item["rule_id"], item["reason"], tuple(item["claim_ids"]))
+            for item in read_json(abstentions_file)
+        ]
+        if abstentions_file.is_file()
+        else []
+    )
     coverage = build_coverage(
         extraction,
         mode=mode.value,
         claims=raw_claims,
         failed_families=_failed_families(notes),
+        abstentions=abstentions,
     )
     blocked = _blocked_by_document(out, raw_claims)
     document_rows, units = _coverage_rows(coverage, items, blocked)

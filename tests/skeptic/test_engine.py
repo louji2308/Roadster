@@ -33,10 +33,22 @@ def _two_claims() -> list[Claim]:
     return [claim("a", "10.00", extractor="ext-a"), claim("b", "12.00", extractor="ext-b")]
 
 
-def test_plain_conflict_is_major_without_provenance() -> None:
+def test_a_precedence_ambiguity_finding_is_a_prediction_at_dpr_stage() -> None:
+    [finding] = _run(
+        [candidate("a", "b", family="PREC-AMBIGUOUS", rule="PREC-AMBIGUOUS")], _two_claims()
+    )
+    assert finding.prediction_at_dpr_stage is True
+
+
+def test_an_ordinary_finding_is_not_a_prediction_at_dpr_stage() -> None:
+    [finding] = _run([candidate("a", "b")], _two_claims())
+    assert finding.prediction_at_dpr_stage is False
+
+
+def test_plain_conflict_without_provenance_is_capped_at_minor() -> None:
     [finding] = _run([candidate("a", "b")], _two_claims())
     assert finding.verdict is Verdict.CONFLICT
-    assert finding.severity is Severity.MAJOR
+    assert finding.severity is Severity.MINOR
 
 
 def test_listed_rule_without_provenance_is_capped_at_its_maximum() -> None:

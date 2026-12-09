@@ -12,6 +12,7 @@ from typing import Any
 from contracts.models import Candidate, Claim, Mode, RuleCard
 from contracts.protocols import RunContext, register_engine
 
+from roadster.pipeline.engines import record_abstention
 from roadster.registry.edition import edition_conflicts, editions_in_force, find_citations
 from roadster.registry.loader import Binding, LoadedRegistry, load_registry
 from roadster.registry.resolver import Resolution, resolve
@@ -22,6 +23,7 @@ REASON_NON_COMPLIANT = "NON_COMPLIANT"
 REASON_CONFLICT = "AUTHORITY_CONFLICT"
 REASON_DATE_UNKNOWN = "DATE_UNKNOWN"
 REASON_EDITION = "INCONSISTENT_EDITION"
+ABSTAIN_NO_BID_DATE = "no bid date; edition citation not compared"
 
 
 def _breaches(value: Decimal, threshold: Decimal, direction: str) -> bool:
@@ -98,16 +100,25 @@ class ComplianceEngine:
         )
 
     def _edition_candidates(self, ctx: RunContext, trace: list[dict[str, Any]]) -> list[Candidate]:
-        if ctx.bid_date is None:
-            return []
-        in_force = editions_in_force(ctx.provisions, ctx.bid_date)
+        in_force = {} if ctx.bid_date is None else editions_in_force(ctx.provisions, ctx.bid_date)
         years = {key: year for key, (_, year) in in_force.items()}
         out: list[Candidate] = []
         for claim in ctx.claims:
             if not claim.value_text:
                 continue
-            for conflict in edition_conflicts(find_citations(claim.value_text), years):
+            citations = find_citations(claim.value_text)
+            if ctx.bid_date is None:
+                if citations:
+                    record_abstention(EDITION_CITATION, ABSTAIN_NO_BID_DATE, [claim.id])
+                continue
+            for conflict in edition_conflicts(citations, years):
                 if conflict.applicable_year is None:
+                    missing = ", ".join(str(year) for year in conflict.years)
+                    record_abstention(
+                        EDITION_CITATION,
+                        f"no provision in force for {conflict.key} in {missing}",
+                        [claim.id],
+                    )
                     continue
                 provision = in_force[conflict.key][0]
                 card = next((c for c in self._cards if provision.id in c.provision_ids), None)

@@ -8,6 +8,7 @@ import json
 import zipfile
 from pathlib import Path
 
+import pypdfium2 as pdfium
 from fastapi.testclient import TestClient
 from roadster.api.app import create_app
 from roadster.api.store import Store
@@ -43,6 +44,15 @@ def _upload(client: TestClient, members: list[tuple[str, bytes]]) -> None:
 
 def _file(payload: dict, relative: str) -> dict:
     return next(item for item in payload["files"] if item["path"] == relative)
+
+
+def _pdf_bytes(pages: int) -> bytes:
+    document = pdfium.PdfDocument.new()
+    for _ in range(pages):
+        document.new_page(612, 792)
+    buffer = io.BytesIO()
+    document.save(buffer)
+    return buffer.getvalue()
 
 
 def test_no_package_is_404_no_package(tmp_path: Path) -> None:
@@ -89,6 +99,15 @@ def test_the_page_count_is_served_when_the_package_declares_it(tmp_path: Path) -
     payload = client.get(f"/api/projects/{PROJECT}/package").json()
     assert _file(payload, "dpr/notes.pdf")["page_count"] == 3
     assert _file(payload, "manifest.json")["status"] == "PACKAGE_MANIFEST"
+
+
+def test_a_pdf_page_count_is_measured_at_ingest_and_a_workbook_has_none(tmp_path: Path) -> None:
+    client = _client(tmp_path)
+    _upload(client, [("dpr/report.pdf", _pdf_bytes(2)), ("dpr/costs.xlsx", b"synthetic workbook")])
+
+    payload = client.get(f"/api/projects/{PROJECT}/package").json()
+    assert _file(payload, "dpr/report.pdf")["page_count"] == 2
+    assert _file(payload, "dpr/costs.xlsx")["page_count"] is None
 
 
 def test_a_confirmed_type_is_the_effective_type_after_a_reload(tmp_path: Path) -> None:

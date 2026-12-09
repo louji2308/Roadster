@@ -69,8 +69,9 @@ def test_advisory_tier_has_no_budget_and_is_never_demoted() -> None:
 
 
 def test_unknown_rule_uses_the_default_tier() -> None:
-    decision = decide("RC-SHOULDER-WIDTH", [NOT_USEFUL] + [CONFIRMED] * 4, load_policy())
-    assert decision.tier is Severity.MAJOR
+    policy = load_policy()
+    decision = decide("RC-SHOULDER-WIDTH", [NOT_USEFUL] * 2 + [CONFIRMED] * 3, policy)
+    assert decision.tier is policy.default_max_without_provenance
     assert decision.demoted is True
 
 

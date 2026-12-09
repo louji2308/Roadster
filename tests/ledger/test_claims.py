@@ -82,6 +82,21 @@ def test_nil_and_unreadable_cells_abstain(batch) -> None:
     assert quantities[2].value_text is None
 
 
+def test_an_unreadable_cell_says_why_it_was_not_read(batch) -> None:
+    quantities = batch.by_attribute()["quantity"]
+    assert quantities[2].reason is not None
+    assert "unreadable" in quantities[2].reason
+    assert quantities[1].reason is None
+
+
+def test_a_parse_failure_keeps_the_reason_code_and_detail() -> None:
+    batch = rows_to_claims([["Chainage", "Qty (cum)"], ["Km 12+3x0", "5"]], CONTEXT)
+    chainage = batch.by_attribute()["chainage"][0]
+    assert chainage.empty_state is EmptyState.UNREADABLE
+    assert chainage.reason is not None
+    assert chainage.reason.startswith("MALFORMED")
+
+
 def test_blank_cell_is_missing_not_zero() -> None:
     rows = [["Description", "Qty"], ["Earthwork", ""]]
     batch = rows_to_claims(rows, CONTEXT)

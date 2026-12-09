@@ -12,16 +12,22 @@ pages are the abstained pages of those documents. A page that carries no claim o
 attributed to that rule; it stays visible in the document records.
 
 Per document (`documents`): one row per document with its units, as the run recorded them.
+
+Abstentions (`abstentions`, PLAN D-31) are what an engine declined to judge. They are listed per rule
+(`rules[].abstained`, the reasons) and grouped (`abstained`: rule_id, reason, count). They do not
+change the checked counts: an abstention is a coverage entry, not a finding.
 """
 
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from typing import Any
 
 from contracts.models import Claim, CoverageRecord
 
+from roadster.pipeline.engines import Abstention
 from roadster.registry.loader import load_bindings, load_rule_cards
 from roadster.skeptic.policy import load_policy
 
@@ -110,10 +116,19 @@ def build_coverage(
     claims: Iterable[Claim] = (),
     failed_families: frozenset[str] = frozenset(),
     specs: Mapping[str, RuleSpec] | None = None,
+    abstentions: Iterable[Abstention] = (),
 ) -> dict[str, Any]:
     """Build the coverage payload. `extraction=None` means no extraction was recorded."""
     if extraction is None:
-        return {"mode": mode, "status": NOT_RUN, "documents": [], "rules": [], "totals": None}
+        return {
+            "mode": mode,
+            "status": NOT_RUN,
+            "documents": [],
+            "rules": [],
+            "totals": None,
+            "abstained": [],
+        }
+    recorded = list(abstentions)
 
     grouped: dict[str, list[dict[str, Any]]] = {}
     for record in extraction["records"]:
@@ -150,11 +165,26 @@ def build_coverage(
         )
 
     active = specs if specs is not None else default_specs()
-    rules = _rule_rows(active, list(claims), grouped, failed_families)
+    rules = _rule_rows(active, list(claims), grouped, failed_families, recorded)
     totals = {
         key: sum(doc[key] for doc in documents) for key in ("eligible", "checked", "unassessed")
     }
-    return {"mode": mode, "status": SCORED, "documents": documents, "rules": rules, "totals": totals}
+    return {
+        "mode": mode,
+        "status": SCORED,
+        "documents": documents,
+        "rules": rules,
+        "totals": totals,
+        "abstained": _abstained_groups(recorded),
+    }
+
+
+def _abstained_groups(recorded: list[Abstention]) -> list[dict[str, Any]]:
+    counts = Counter((item.rule_id, item.reason) for item in recorded)
+    return [
+        {"rule_id": rule_id, "reason": reason, "count": count}
+        for (rule_id, reason), count in sorted(counts.items())
+    ]
 
 
 def _rule_rows(
@@ -162,6 +192,7 @@ def _rule_rows(
     claims: list[Claim],
     grouped: dict[str, list[dict[str, Any]]],
     failed_families: frozenset[str],
+    recorded: list[Abstention],
 ) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
     for rule_id in sorted(specs):
@@ -169,6 +200,7 @@ def _rule_rows(
         documents = sorted({claim.anchor.doc_id for claim in claims if spec.inputs.matches(claim)})
         units = [unit for doc_id in documents for unit in grouped.get(doc_id, [])]
         abstained = [unit for unit in units if unit["status"] == ABSTAINED]
+        reasons = sorted({item.reason for item in recorded if item.rule_id == rule_id})
         engine_ran = spec.family not in failed_families
         checked = sum(1 for unit in units if unit["status"] == READ) if engine_ran else 0
         unassessed = len(units) - checked
@@ -191,6 +223,7 @@ def _rule_rows(
                 ),
                 "unassessed_reason": reason,
                 "documents": documents,
+                "abstained": reasons,
             }
         )
     return rows

@@ -76,6 +76,29 @@ def load_rule_cards(directory: Path = RULECARDS_DIR) -> tuple[RuleCard, ...]:
     return records
 
 
+def bind_sources(
+    cards: tuple[RuleCard, ...], provisions: tuple[Provision, ...]
+) -> tuple[RuleCard, ...]:
+    """Copy each card with the source of its first bound provision, in provision_ids order."""
+    by_id = {p.id: p for p in provisions}
+    bound: list[RuleCard] = []
+    for card in cards:
+        provision = next((by_id[pid] for pid in card.provision_ids if pid in by_id), None)
+        if provision is None:
+            bound.append(card)
+            continue
+        bound.append(
+            card.model_copy(
+                update={
+                    "source_url": provision.source_url,
+                    "citation": provision.citation,
+                    "retrieved_on": provision.retrieved_on,
+                }
+            )
+        )
+    return tuple(bound)
+
+
 def load_bindings(path: Path = BINDINGS_PATH) -> dict[str, Binding]:
     data = yaml.safe_load(path.read_text(encoding="utf-8"))
     if not isinstance(data, dict) or not isinstance(data.get("bindings"), list):

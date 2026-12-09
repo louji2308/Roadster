@@ -32,7 +32,7 @@ from contracts.models import (
 from roadster import REPO_ROOT
 from roadster.api.deploy import deployed_data_dir, is_deployed
 from roadster.metrics.breaker import COUNTED_STATUSES, DEMOTED_TO, decide
-from roadster.registry.loader import load_rule_cards
+from roadster.registry.loader import bind_sources, load_provisions, load_rule_cards
 from roadster.skeptic.policy import SeverityPolicy, load_policy
 from roadster.workspace.packages import RUN_DIR
 from roadster.workspace.view import VIEW_FILE, WorkspaceView, load_view
@@ -121,7 +121,7 @@ class Store:
     def __init__(self, data_dir: Path | None = None) -> None:
         self.data_dir = Path(data_dir) if data_dir is not None else default_data_dir()
         self.projects: list[Project] = []
-        self.rules: list[RuleCard] = list(load_rule_cards())
+        self.rules: list[RuleCard] = list(bind_sources(load_rule_cards(), load_provisions()))
         self._registry_status: dict[str, str] = {rule.id: rule.status for rule in self.rules}
         self._policy: SeverityPolicy = load_policy()
         self.reviews: dict[str, Review] = {}

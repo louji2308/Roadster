@@ -166,6 +166,10 @@ def check_enum_parity() -> list[ContractError]:
     doc_type_values = set(core["Document"]["properties"]["type"]["enum"])
     if doc_type_values != {member.value for member in models.DocType}:
         errors.append(ContractError("enum DocType differs between schema and models"))
+    request_schema = load_yaml(OPENAPI)["components"]["schemas"]["DocumentTypeRequest"]
+    request_values = set(request_schema["properties"]["type"]["enum"])
+    if request_values != {member.value for member in models.DocType}:
+        errors.append(ContractError("enum DocType differs between openapi and models"))
     basis_values = set(core["Asset"]["properties"]["basis"]["enum"])
     if basis_values != {member.value for member in models.Basis}:
         errors.append(ContractError("enum Basis differs between schema and models"))
@@ -180,9 +184,9 @@ def check_configs() -> list[ContractError]:
     severity = load_yaml(ROOT / "policy" / "severity.yaml")
     if severity.get("severity_order") != ["CRITICAL", "MAJOR", "MINOR", "ADVISORY"]:
         errors.append(ContractError("policy/severity.yaml severity_order does not match C1"))
-    if severity.get("default_max_without_provenance") != "MAJOR":
+    if severity.get("default_max_without_provenance") != "MINOR":
         errors.append(
-            ContractError("policy/severity.yaml must cap unprovenanced findings at MAJOR")
+            ContractError("policy/severity.yaml must cap unprovenanced findings at MINOR")
         )
     precedence = load_yaml(ROOT / "registry" / "precedence.yaml")
     for key in ("agreement_order", "issue_schedule_map", "arithmetic", "ambiguity"):

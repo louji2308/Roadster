@@ -14,6 +14,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path, PurePosixPath
 from typing import Any
 
+import pdfplumber
 from contracts.models import DocType, Mode, PackageFile, PackageManifest
 from roadster.pipeline.cache import read_json, write_json
 from roadster.workspace.classify import PACKAGE_MANIFEST, READABLE, classify, document_type
@@ -102,14 +103,13 @@ def inventory(package_dir: Path) -> list[InventoryItem]:
         doc_id: str | None = None
         doc_type: str | None = None
         revision = "unknown"
-        pages: int | None = None
+        measured = _pdf_pages(path) if status == READABLE and path.suffix.lower() == ".pdf" else None
+        pages = measured if measured is not None else _declared_pages(entry)
         if status != PACKAGE_MANIFEST:
             doc_id = str(entry["id"]) if entry and entry.get("id") else _doc_id(relative, digest)
         if status == READABLE:
             doc_type = _declared_type(entry) if entry else document_type(relative).value
             revision = str(entry.get("revision", "unknown")) if entry else "unknown"
-        if entry and isinstance(entry.get("pages"), int) and not isinstance(entry["pages"], bool):
-            pages = entry["pages"]
         items.append(
             InventoryItem(
                 path=relative,
@@ -125,6 +125,20 @@ def inventory(package_dir: Path) -> list[InventoryItem]:
             )
         )
     return items
+
+
+def _pdf_pages(path: Path) -> int | None:
+    """Page count from the PDF structure (no rendering, no OCR); None when the file cannot be opened."""
+    try:
+        with pdfplumber.open(path) as pdf:
+            return len(pdf.pages)
+    except Exception:
+        return None
+
+
+def _declared_pages(entry: dict[str, Any] | None) -> int | None:
+    value = entry.get("pages") if entry else None
+    return value if isinstance(value, int) and not isinstance(value, bool) else None
 
 
 def _declared_type(entry: dict[str, Any] | None) -> str:

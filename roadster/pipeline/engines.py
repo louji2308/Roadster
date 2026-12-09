@@ -7,6 +7,7 @@ import importlib.util
 import inspect
 import pkgutil
 from collections.abc import Iterable
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
@@ -17,6 +18,26 @@ from contracts.models import Candidate, Claim, Mode, Provision
 
 ENGINES_PACKAGE = "roadster.engines"
 SKEPTIC_MODULE = "roadster.skeptic"
+
+
+@dataclass(frozen=True)
+class Abstention:
+    """An engine declined to judge some input. It is coverage, not a finding (PLAN D-31)."""
+
+    rule_id: str
+    reason: str
+    claim_ids: tuple[str, ...] = ()
+
+
+_ABSTENTIONS: ContextVar[list[Abstention] | None] = ContextVar("abstentions", default=None)
+
+
+def record_abstention(rule_id: str, reason: str, claim_ids: Iterable[str] = ()) -> None:
+    """Keep an abstention in the collector of the running ``run_engines``; a no-op outside one."""
+
+    sink = _ABSTENTIONS.get()
+    if sink is not None:
+        sink.append(Abstention(rule_id, reason, tuple(claim_ids)))
 
 
 @dataclass(frozen=True)
@@ -91,18 +112,27 @@ def discover_engines() -> Discovery:
 
 
 def run_engines(
-    engines: Iterable[DiscoveredEngine], ctx: RunContext, notes: list[str]
+    engines: Iterable[DiscoveredEngine],
+    ctx: RunContext,
+    notes: list[str],
+    abstentions: list[Abstention] | None = None,
 ) -> list[Candidate]:
     candidates: list[Candidate] = []
-    for item in engines:
-        try:
-            produced = list(item.engine.run(ctx))
-        except Exception as exc:
-            notes.append(
-                f"engines: {item.name} failed ({type(exc).__name__}); candidates abstained"
+    token = _ABSTENTIONS.set(abstentions)
+    try:
+        for item in engines:
+            try:
+                produced = list(item.engine.run(ctx))
+            except Exception as exc:
+                notes.append(
+                    f"engines: {item.name} failed ({type(exc).__name__}); candidates abstained"
+                )
+                continue
+            candidates.extend(
+                candidate.model_copy(update={"mode": ctx.mode}) for candidate in produced
             )
-            continue
-        candidates.extend(candidate.model_copy(update={"mode": ctx.mode}) for candidate in produced)
+    finally:
+        _ABSTENTIONS.reset(token)
     return sorted(candidates, key=lambda c: (c.rule_id, tuple(c.claim_ids)))
 
 

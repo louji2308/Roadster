@@ -146,6 +146,7 @@ def test_rule_with_no_applicable_input_is_not_eligible_and_not_unassessed() -> N
         "unreadable_pages": [],
         "unassessed_reason": None,
         "documents": [],
+        "abstained": [],
     }
 
 

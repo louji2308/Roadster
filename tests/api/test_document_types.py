@@ -111,6 +111,21 @@ def test_an_invalid_type_is_refused_422(tmp_path: Path) -> None:
     assert response.json()["code"] == "VALIDATION_ERROR"
 
 
+def test_schedule_set_is_accepted_and_is_the_effective_type(tmp_path: Path) -> None:
+    client = _client(tmp_path)
+    _with_package(client)
+    response = client.put(
+        f"/api/projects/{PROJECT}/package/files/dpr/notes.pdf/type", json={"type": "SCHEDULE_SET"}
+    )
+    assert response.status_code == 200
+    assert response.json()["document_type"] == "SCHEDULE_SET"
+    assert response.json()["type_confirmed"] is True
+
+    payload = client.get(f"/api/projects/{PROJECT}/package").json()
+    notes = next(item for item in payload["files"] if item["path"] == "dpr/notes.pdf")
+    assert notes["document_type"] == "SCHEDULE_SET"
+
+
 def test_an_unknown_file_or_project_is_404(tmp_path: Path) -> None:
     client = _client(tmp_path)
     _with_package(client)

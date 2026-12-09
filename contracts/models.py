@@ -81,6 +81,7 @@ class DocType(StrEnum):
     SCHEDULE_B = "SCHEDULE_B"
     SCHEDULE_C = "SCHEDULE_C"
     SCHEDULE_D = "SCHEDULE_D"
+    SCHEDULE_SET = "SCHEDULE_SET"
     TCS_SCHEDULE = "TCS_SCHEDULE"
     DRAWING = "DRAWING"
     CURVE_WORKBOOK = "CURVE_WORKBOOK"
@@ -149,6 +150,7 @@ class Claim(ContractModel):
     anchor: Anchor
     derived_from: list[str] = Field(default_factory=list)
     empty_state: EmptyState | None = None
+    reason: str | None = None
 
     @model_validator(mode="after")
     def require_value_or_empty_state(self) -> Claim:
@@ -213,6 +215,7 @@ class Finding(ContractModel):
     evidence_pair: tuple[Anchor, Anchor]
     values: list[FindingValue] = Field(min_length=2)
     governing_source: str | None = None
+    prediction_at_dpr_stage: bool = False
     provision_ref: str | None = None
     suggested_action: str
     refutations: list[Refutation]
@@ -231,7 +234,10 @@ class Review(ContractModel):
 
 
 class CoverageRecord(ContractModel):
-    """One rule's certificate row. `unassessed_reason` names why eligible items were not checked."""
+    """One rule's certificate row. `unassessed_reason` names why eligible items were not checked.
+
+    `abstained` lists the reasons the rule's engine abstained on an input (coverage, not findings).
+    """
 
     rule_id: str
     eligible: int = Field(ge=0)
@@ -243,6 +249,7 @@ class CoverageRecord(ContractModel):
     documents: list[str] = Field(default_factory=list)
     blocked_findings: int = Field(default=0, ge=0)
     type_unconfirmed: bool = False
+    abstained: list[str] = Field(default_factory=list)
 
 
 class DocumentCoverageRecord(ContractModel):
@@ -272,6 +279,7 @@ class Provision(ContractModel):
     citation: str
     page: int | None = Field(default=None, ge=1)
     source_url: AnyUrl | None = None
+    retrieved_on: date | None = None
     provenance: Provenance
     tests: list[str] = Field(default_factory=list)
 
@@ -285,6 +293,9 @@ class RuleCard(ContractModel):
     status: Literal["ACTIVE", "ADVISORY_ONLY", "DISABLED"]
     owner: str | None = None
     demotion_reason: str | None = None
+    source_url: AnyUrl | None = None
+    citation: str | None = None
+    retrieved_on: date | None = None
 
 
 class Template(ContractModel):

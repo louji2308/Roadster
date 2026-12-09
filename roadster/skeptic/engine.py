@@ -29,6 +29,7 @@ from roadster.skeptic.verdict import (
 )
 
 ENGINE_VERSION = "skeptic-1"
+LADDER_RULES = frozenset({"PREC-AMBIGUOUS"})
 SUGGESTED_ACTION: dict[Verdict, str] = {
     Verdict.CONFLICT: "Officer to confirm the governing value and correct the document that disagrees.",
     Verdict.NON_COMPLIANT: "Officer to confirm the provision and whether the stated value meets it.",
@@ -141,6 +142,7 @@ def challenge(
             for c in pair
         ],
         governing_source=provision.citation if provision else None,
+        prediction_at_dpr_stage=candidate.rule_id in LADDER_RULES,
         provision_ref=provision.id if provision else None,
         suggested_action=SUGGESTED_ACTION[verdict],
         refutations=[Refutation(test=c.test, outcome=c.outcome, note=c.note) for c in checks],

@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import importlib
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from pathlib import Path
 
 from contracts.models import (
@@ -34,6 +34,7 @@ from roadster.pipeline.cache import (
 )
 from roadster.pipeline.engines import (
     SKEPTIC_MODULE,
+    Abstention,
     RunContext,
     discover_engines,
     run_engines,
@@ -57,13 +58,14 @@ from roadster.pipeline.extract import (
 from roadster.registry.loader import LoadedRegistry, RegistryError, load_registry
 from roadster.skeptic.refutations import SkepticContext
 
-ENGINES_VERSION = "2"
+ENGINES_VERSION = "3"
 SKEPTIC_VERSION = "3"
 # A rule with no card checks the document against itself (its own sums, numbers, chainages).
 # The governing source is primary, so these rules may raise CRITICAL or MAJOR (PLAN D-20).
 INTERNAL_PROVENANCE = Provenance.A
 DEFAULT_OUT = REPO_ROOT / ".private" / "pipeline-run"
 EXTRACTION_FILE = "extraction.json"
+ABSTENTIONS_FILE = "abstentions.json"
 STEPS = ("ingest", "extract", "ledger", "engines", "skeptic")
 
 
@@ -160,16 +162,23 @@ def run_pipeline(
         mode=Mode(manifest["mode"]),
     )
     candidates_path = out / "candidates.json"
+    abstentions_path = out / ABSTENTIONS_FILE
     engines_key = key_for("engines", ENGINES_VERSION, extract_key, engine_sources)
     engines_failed = False
-    if cache.cached("engines", engines_key, candidates_path):
+    abstentions: list[Abstention] = []
+    if cache.cached("engines", engines_key, candidates_path) and abstentions_path.is_file():
         candidates = [Candidate.model_validate(item) for item in read_json(candidates_path)]
+        abstentions = [
+            Abstention(item["rule_id"], item["reason"], tuple(item["claim_ids"]))
+            for item in read_json(abstentions_path)
+        ]
         steps["engines"] = "cached"
     else:
         notes_before_engines = len(notes)
-        candidates = run_engines(discovery.engines, ctx, notes)
+        candidates = run_engines(discovery.engines, ctx, notes, abstentions)
         engines_failed = len(notes) != notes_before_engines
         write_json(candidates_path, [item.model_dump(mode="json") for item in candidates])
+        write_json(abstentions_path, [asdict(item) for item in abstentions])
         if not engines_failed:
             cache.record("engines", engines_key, candidates_path)
         steps["engines"] = "ran"

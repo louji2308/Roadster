@@ -1,6 +1,6 @@
 version: 2
 severity_order: [CRITICAL, MAJOR, MINOR, ADVISORY]
-default_max_without_provenance: MAJOR
+default_max_without_provenance: MINOR
 critical_requires:
   provenance: [A, B]
   independent_agreeing_reads: 2

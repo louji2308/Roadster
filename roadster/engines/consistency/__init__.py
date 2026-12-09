@@ -18,6 +18,7 @@ from contracts.models import Basis, Candidate, Claim, EmptyState, Mode, Provisio
 from contracts.protocols import RunContext, register_engine
 
 from roadster.ledger.keys import is_document_local
+from roadster.pipeline.engines import record_abstention
 from roadster.registry.edition import find_citations, in_force_on
 
 RULE_BASIS = "BASIS-MIX"
@@ -198,7 +199,14 @@ def _editions(
                 # Both editions must have been in force at the bid date; otherwise the
                 # difference is a later or superseded edition, and this engine abstains.
                 both = {int(match_left["year"]), int(match_right["year"])}
-                if not both <= in_force.get(match_left["standard"], set()):
+                missing = sorted(both - in_force.get(match_left["standard"], set()))
+                if missing:
+                    years = ", ".join(str(year) for year in missing)
+                    record_abstention(
+                        RULE_EDITION,
+                        f"no provision in force for {match_left['standard']} in {years}",
+                        [left.id, right.id],
+                    )
                     continue
             out.append(
                 _candidate(
