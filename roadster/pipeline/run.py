@@ -12,7 +12,16 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
-from contracts.models import Candidate, Claim, DocType, Document, Finding, Mode, UnmappedHeader
+from contracts.models import (
+    Candidate,
+    Claim,
+    DocType,
+    Document,
+    Finding,
+    Mode,
+    Provenance,
+    UnmappedHeader,
+)
 
 from roadster import REPO_ROOT, REVIEW_NOTICE
 from roadster.ledger.repository import Repository
@@ -45,9 +54,14 @@ from roadster.pipeline.extract import (
     unmapped_rows,
     write_ledger,
 )
+from roadster.registry.loader import LoadedRegistry, RegistryError, load_registry
+from roadster.skeptic.refutations import SkepticContext
 
 ENGINES_VERSION = "2"
-SKEPTIC_VERSION = "2"
+SKEPTIC_VERSION = "3"
+# A rule with no card checks the document against itself (its own sums, numbers, chainages).
+# The governing source is primary, so these rules may raise CRITICAL or MAJOR (PLAN D-20).
+INTERNAL_PROVENANCE = Provenance.A
 DEFAULT_OUT = REPO_ROOT / ".private" / "pipeline-run"
 EXTRACTION_FILE = "extraction.json"
 STEPS = ("ingest", "extract", "ledger", "engines", "skeptic")
@@ -132,8 +146,14 @@ def run_pipeline(
         f"{item.name}:{sha256_file(item.source) if item.source else 'none'}"
         for item in discovery.engines
     ]
+    try:
+        registry = load_registry()
+    except RegistryError as exc:
+        notes.append(f"registry: not loaded ({exc}); rule cards and provisions were not applied")
+        registry = LoadedRegistry(provisions=(), cards=(), bindings={})
     ctx = RunContext(
         claims=tuple(claims),
+        provisions=registry.provisions,
         project_code=project.code,
         bid_date=project.bid_date,
         document_types={document.id: document.type.value for document in documents},
@@ -167,7 +187,7 @@ def run_pipeline(
         findings = [Finding.model_validate(item) for item in read_json(findings_path)["findings"]]
         steps["skeptic"] = "cached"
     else:
-        findings = _run_skeptic(candidates, ctx)
+        findings = _run_skeptic(candidates, ctx, registry)
         steps["skeptic"] = "ran"
 
     if steps["skeptic"] != "cached":
@@ -207,9 +227,15 @@ def _document_rows(documents: list[PackageDocument]) -> list[Document]:
     ]
 
 
-def _run_skeptic(candidates: list[Candidate], ctx: RunContext) -> list[Finding]:
+def _run_skeptic(candidates: list[Candidate], ctx: RunContext, registry: LoadedRegistry) -> list[Finding]:
     module = importlib.import_module(SKEPTIC_MODULE)
-    return list(module.run(candidates, ctx.claims))
+    provenance = {card.id: card.provenance for card in registry.cards}
+    for candidate in candidates:
+        provenance.setdefault(candidate.rule_id, INTERNAL_PROVENANCE)
+    skeptic_context = SkepticContext(
+        provisions=ctx.provisions, bid_date=ctx.bid_date, provenance=provenance
+    )
+    return list(module.run(candidates, ctx.claims, ctx=skeptic_context))
 
 
 def _counts(

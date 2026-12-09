@@ -1,4 +1,4 @@
-﻿# Roadster — Final Plan
+# Roadster — Final Plan
 
 Status: ACTIVE · Version 2.0 · 8 Dec 2026 (IST)
 Owner: H (Loujan). Executor: one agent session at a time, driven by `TODO.md`.
@@ -126,6 +126,7 @@ I took these as the senior engineer on this project. Each is reversible by H thr
 | D-16 | **Sample access default: blind.** Agents do not open sample content. The waivers stay on file but are not used. H runs the sample commands and returns structure-only summaries. | C-6; your confidentiality requirement. |
 | D-17 | **Sample location.** The sample and sample-derived folders are moved out of the repo working tree to `~/roadster-private/` by path-only moves, then the repo is checked for any sample-named path. | C-1, C-2, C-3, C-4. |
 | D-19 | **Docker is kept.** docker/compose.yaml validates with docker compose config; the image build is verified at code freeze (P7-03). Compose sets ROADSTER_MODE=REAL. | Decision recorded at P1-20. |
+| D-20 | **Internal rules are primary.** A rule with no rule card (arithmetic sums, numerals against words, chainage order, counts, attribute drift) checks the DPR against its own numbers. Its governing source is the DPR itself, so it is graded provenance A and may raise MAJOR or CRITICAL under D-06. Rule-card rules take the card's provenance. | Decided at P2-13 so that real findings can carry severity honestly. |
 | D-18 | **Stack stays.** Python 3.12 · FastAPI · Pydantic v2 · SQLite (WAL) · pdfplumber/pypdfium2 · openpyxl · python-pptx · zipfile/XML · reportlab · React 18 + Vite + TypeScript + Tailwind v4 · pnpm · Playwright. The stack already runs the real pipeline. Postgres and any GPU are roadmap only. | Existing code; time. |
 
 ---
