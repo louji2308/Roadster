@@ -132,6 +132,15 @@ I took these as the senior engineer on this project. Each is reversible by H thr
 | D-24 | **Accuracy contract replaced.** The accuracy fields of the scoreboard (sample_size, recall, false_positives, false_negatives) are seed-era and are replaced by honest fields (reviewed, confirmed, not_useful, precision or none, interval, recall statement). Approved 9 Dec in principle; applied under P5-10. | PLAN D-05. |
 | D-25 | **Template is the design rulebook.** DP-UI-OVERRIDE (7 Dec) supersedes DESIGN.md. tools/design_lint.py must follow the template; the old bans on gradients and box-shadow came from the superseded design file and are removed when P4 touches the lint. | Decided 9 Dec at P4-02: the template itself uses both features. |
 | D-26 | **Kit tokens stay.** Spacing, type, radius, band, sticker and verdict tokens that the template does not define remain as they are; kit.css depends on them. | Decided 9 Dec at P4-02; reversible if H prefers template-only values. |
+| D-27 | **History rewritten for sample identifiers (approved 9 Dec).** Project names and a page-count string in committed history were replaced with placeholders with git filter-repo, and main, p1-clean-slate and tags were force-pushed. GitHub still keeps read-only pull-request refs (refs/pull/*) to old commits until GitHub support purges them. Backup bundles are private. | Owner decision P0-09b. |
+| D-28 | **Mode and severity defaults.** default_max_without_provenance becomes MINOR (approved). | Owner decision P2-28. |
+| D-29 | **Contract additions approved:** Finding prediction flag (P2-32), reason text on unreadable claims (P2-34), rule-card source in the API (P2-35), and page_count served on package files (P4-22). Each is additive. | Owner decisions, approved 9 Dec. |
+| D-30 | **Precedence rows without data are removed** from the spec (agreement over referred documents; written over scaled), with this log entry as the record (approved). | Owner decision P2-31. |
+| D-31 | **Abstentions are recorded as a coverage-level 'abstained' entry**, not a finding and not silent (approved). | Owner decision P3-17. |
+| D-32 | **New DocType SCHEDULE_SET** for documents titled 'Schedules (A, B, C & D)' (approved). | Owner decision P3-19. |
+| D-33 | **Spine screen is cut** for this submission (P4-09), recorded in docs/UI-MAP.md. | Owner decision P4-09. |
+| D-34 | **Fonts:** keep Inter for body text; drop Antonio if nothing renders it (approved). | Owner decision P4-21. |
+| D-35 | **Source archive excludes orchestration/ and docs/archive/** (approved). | Owner decision for P7-07. |
 | D-18 | **Stack stays.** Python 3.12 · FastAPI · Pydantic v2 · SQLite (WAL) · pdfplumber/pypdfium2 · openpyxl · python-pptx · zipfile/XML · reportlab · React 18 + Vite + TypeScript + Tailwind v4 · pnpm · Playwright. The stack already runs the real pipeline. Postgres and any GPU are roadmap only. | Existing code; time. |
 
 ---
