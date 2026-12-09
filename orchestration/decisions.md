@@ -7,3 +7,8 @@ DP-06-WAIVER-3 (H, 6 Dec 2026): H personally authorises agents to read the organ
 
 DP-UI-OVERRIDE (H, 7 Dec 2026): The UI design source is docs/HTML Template.html and docs/Figma Design Template.pdf only. For UI work, AGENTS.md section 11 and DESIGN.md are superseded. Orchestrator O may assign UI work directly without a lane claim. Signed: Loujan
 H-01 ANSWERED (8 Dec 2026, H): the deadline is Mon 14 Dec 2026, 11:00 IST. No other date applies. Time is not the constraint; quality is. (Recorded by executor per PLAN H-01.)
+H-03 ANSWERED (8 Dec 2026, H): the project repository is public. Only the sample under Demo/NH* is confidential and must never be committed, published, or sent anywhere. Confidentiality scans run before every push (P7-05/P7-06 become continuous).
+P0-16 ANSWERED (8 Dec 2026, H): no history rewrite. One historical commit with a sample-derived page-count estimate stays as is; disclosed here only.
+Sample location (H): the sample sits in ~/roadster-private/sample/Demo (outside the repo), which is where roadster/sample_cli.py expects it (ROADSTER_PRIVATE/sample). Tell the executor if it should be placed back under Demo/NH* inside the repo working tree; both are gitignored.
+
+H-04 DONE (8 Dec 2026, H approved): Vercel production alias taken offline with the Vercel CLI (alias rm of roadster-louji2308-7257s-projects.vercel.app, roadster-rho.vercel.app, roadster-git-main-louji2308-7257s-projects.vercel.app). Production deployment roadster-8ag7cbgd2 kept (reversible). vercel.json now sets git.deploymentEnabled.main=false so a push cannot re-publish. Re-enable only when the real product is ready (vercel alias set). Unrelated projects (hirex, kappan, lyra) untouched.
