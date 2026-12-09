@@ -1,4 +1,4 @@
-"""End-to-end run on one synthetic package: ingest, extract, ledger, engines, skeptic.
+"""End-to-end run on one staged package: ingest, extract, ledger, engines, skeptic.
 
 Every step writes one artifact under ``artifacts/e2e`` and is skipped when its input key and
 output content hash are unchanged (see ``roadster.pipeline.cache``). Nothing here decides a
@@ -48,14 +48,13 @@ from roadster.pipeline.extract import (
 
 ENGINES_VERSION = "2"
 SKEPTIC_VERSION = "2"
-DEFAULT_OUT = REPO_ROOT / "artifacts" / "e2e"
+DEFAULT_OUT = REPO_ROOT / ".private" / "pipeline-run"
 EXTRACTION_FILE = "extraction.json"
 STEPS = ("ingest", "extract", "ledger", "engines", "skeptic")
 
 
 @dataclass(frozen=True)
 class RunResult:
-    seed: int
     counts: dict[str, int]
     steps: dict[str, str]
     notes: tuple[str, ...]
@@ -63,18 +62,14 @@ class RunResult:
 
 
 def run_pipeline(
-    seed: int = 0,
     *,
-    package: Path | None = None,
+    package: Path,
     out: Path | None = None,
     progress: Callable[[str], None] | None = None,
 ) -> RunResult:
-    package = (
-        package if package is not None else REPO_ROOT / "fixtures" / "synthetic" / f"seed-{seed}"
-    )
     out = out if out is not None else DEFAULT_OUT
     if not (package / "manifest.json").is_file():
-        raise FileNotFoundError(f"no synthetic package for seed {seed} at {package}")
+        raise FileNotFoundError(f"no staged package at {package}")
     out.mkdir(parents=True, exist_ok=True)
     cache = StepCache(out)
     steps: dict[str, str] = {}
@@ -112,7 +107,7 @@ def run_pipeline(
         steps["extract"] = "ran"
     write_json(
         extraction_path,
-        {"mode": manifest["mode"], "seed": seed, "records": records, "unmapped": unmapped_data},
+        {"mode": manifest["mode"], "records": records, "unmapped": unmapped_data},
     )
 
     report("ledger")
@@ -176,7 +171,6 @@ def run_pipeline(
             {
                 "notice": REVIEW_NOTICE,
                 "mode": manifest["mode"],
-                "seed": seed,
                 "skeptic": skeptic_state,
                 "counts": counts,
                 "findings": [item.model_dump(mode="json") for item in findings],
@@ -192,7 +186,6 @@ def run_pipeline(
             repository.add_finding(finding)
 
     return RunResult(
-        seed=seed,
         counts=_counts(statuses, claims, candidates, findings),
         steps=steps,
         notes=tuple(notes),

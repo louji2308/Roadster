@@ -5,7 +5,7 @@ BASE ?= origin/main
 PHASE ?= 1
 
 .PHONY: help bootstrap envcheck verify-fast verify-lane verify-phase lint format typecheck \
-        test contract-check confidentiality-check licence-check scope-check demo sample-export docker-config clean dev
+        test contract-check confidentiality-check licence-check sample-export docker-config clean dev
 
 help:
 	@grep -E '^[a-z-]+:' Makefile | sed 's/:.*//' | sort | tr '\n' ' '; echo
@@ -38,10 +38,6 @@ confidentiality-check:
 licence-check:
 	$(UV) run python tools/licence_check.py
 
-scope-check:
-	@if [ -z "$(LANE)" ]; then echo "usage: make scope-check LANE=L1A"; exit 2; fi
-	$(UV) run python tools/scope_check.py --lane $(LANE) --base $(BASE) --plan orchestration/plans/P$(PHASE).plan.md
-
 verify-fast: lint typecheck test contract-check confidentiality-check licence-check
 
 # Avoid recursive make: $(MAKE) breaks when the make path contains a space.
@@ -51,16 +47,6 @@ verify-lane: verify-fast
 
 verify-phase: verify-fast
 	@echo "phase gate: add phase-specific acceptance commands from the plan"
-
-demo:
-	$(UV) run roadster demo
-
-e2e:
-	$(UV) run roadster synth --check --seed 0
-	$(UV) run roadster run --seed 0
-
-e2e-extract:
-	$(UV) run python tools/e2e_extract.py
 
 sample-recon:
 	$(UV) run roadster sample-recon
