@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import os
 import shutil
+import time
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -37,6 +38,7 @@ Reporter = Callable[[str, float], None]
 
 def run_workspace(workspace: Path, project: Project, report: Reporter) -> dict[str, Any]:
     """Run the pipeline on the stored package and replace the workspace run with the result."""
+    started = time.perf_counter()
     package_dir = workspace / PACKAGE_DIR
     items = apply_confirmed_types(inventory(package_dir), read_confirmed_types(workspace))
     readable = [item for item in items if item.status == READABLE]
@@ -76,6 +78,7 @@ def run_workspace(workspace: Path, project: Project, report: Reporter) -> dict[s
             list(result.notes),
             result.counts,
         )
+        payload["runtime_seconds"] = round(time.perf_counter() - started, 1)
         write_view(out, payload)
         target = workspace / RUN_DIR
         shutil.rmtree(target, ignore_errors=True)

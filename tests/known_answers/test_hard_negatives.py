@@ -185,13 +185,6 @@ def test_h04_same_width_label_with_different_definitions_is_not_drift() -> None:
     assert consistency.run(ctx(deck, carriageway)) == []
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "not implemented: bid-date edition applicability; consistency._editions compares cited "
-        "years across documents with no bid date, so an older edition that governed is flagged"
-    ),
-)
 def test_h05_older_edition_governing_at_bid_date_is_not_inconsistent() -> None:
     # Would otherwise trigger: EDITION-CITE. Schedule cites IRC:SP:73-2015, which governed at the
     # bid date 2016-06-01. The DPR cites IRC:SP:73-2018, issued later, which is the current one.
@@ -214,13 +207,6 @@ def test_h05_older_edition_governing_at_bid_date_is_not_inconsistent() -> None:
     assert consistency.run(ctx(schedule, dpr, bid_date=date(2016, 6, 1))) == []
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "not implemented: ComplianceEngine._edition_candidates takes the most recent issue of a "
-        "code, not the edition in force at the bid date"
-    ),
-)
 def test_h05_compliance_citation_of_edition_in_force_at_bid_date() -> None:
     # Would otherwise trigger: EDITION-CITE via the compliance engine. The 2018 edition was issued
     # after the bid date 2016-06-01, so the 2015 citation is the one that governed.
@@ -266,13 +252,6 @@ def test_h06_explicit_nil_table_agreeing_with_zero_is_silent() -> None:
     assert _rule(consistency.run(ctx(nil, zero_b, zero_c)), "COUNT-MISMATCH") == []
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "not implemented: NIL is not read as an explicit zero; consistency._counts drops every "
-        "count claim without a value, so a NIL table is treated like a missing one"
-    ),
-)
 def test_h06_explicit_nil_table_is_an_explicit_zero_not_missing() -> None:
     # Would otherwise trigger: nothing; the NIL is a stated zero, so a count of 2 elsewhere is a
     # real COUNT-MISMATCH. Today the NIL is dropped and the conflict is silent.

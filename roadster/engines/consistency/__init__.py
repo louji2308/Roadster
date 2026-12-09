@@ -10,11 +10,14 @@ from __future__ import annotations
 
 import re
 from collections import Counter, defaultdict
+from datetime import date
 from decimal import Decimal
 from itertools import combinations
 
-from contracts.models import Basis, Candidate, Claim, Mode
+from contracts.models import Basis, Candidate, Claim, EmptyState, Mode, Provision
 from contracts.protocols import RunContext, register_engine
+
+from roadster.registry.edition import find_citations, in_force_on
 
 RULE_BASIS = "BASIS-MIX"
 RULE_TRANSPOSITION = "ATTR-DRIFT"
@@ -26,6 +29,7 @@ RULE_DRIFT = "ATTR-DRIFT"
 
 CHAINAGE_ATTRS = frozenset({"chainage", "kmz_marker"})
 COUNT_ATTRS = frozenset({"structure_count"})
+EDITION_ATTRS = frozenset({"edition_citation"})
 _EDITION = re.compile(r"^(?P<standard>.+?)-(?P<year>\d{4})$")
 
 
@@ -129,19 +133,25 @@ def _structure_sets(claims: tuple[Claim, ...], mode: Mode) -> list[Candidate]:
     return out
 
 
+def _count_value(claim: Claim) -> Decimal | str | None:
+    if claim.empty_state is EmptyState.NIL:
+        return Decimal(0)
+    return _value(claim)
+
+
 def _counts(claims: tuple[Claim, ...], mode: Mode) -> list[Candidate]:
     out: list[Candidate] = []
-    items = [c for c in claims if c.attribute in COUNT_ATTRS and _value(c) is not None]
+    items = [c for c in claims if c.attribute in COUNT_ATTRS and _count_value(c) is not None]
     if len(items) < 2:
         return out
-    ranked = Counter(_value(c) for c in items).most_common()
+    ranked = Counter(_count_value(c) for c in items).most_common()
     top_count = ranked[0][1]
     if sum(1 for _, n in ranked if n == top_count) > 1:
         return out  # no majority: abstain and let precedence decide
     majority = ranked[0][0]
-    anchor = next(c for c in items if _value(c) == majority)
+    anchor = next(c for c in items if _count_value(c) == majority)
     for claim in items:
-        if _value(claim) != majority:
+        if _count_value(claim) != majority:
             out.append(
                 _candidate(
                     RULE_COUNT, [claim, anchor], "STRUCTURE COUNT DIFFERS FROM MAJORITY", mode
@@ -150,8 +160,23 @@ def _counts(claims: tuple[Claim, ...], mode: Mode) -> list[Candidate]:
     return out
 
 
-def _editions(claims: tuple[Claim, ...], mode: Mode) -> list[Candidate]:
+def _editions_in_force(provisions: tuple[Provision, ...], bid_date: date) -> dict[str, set[int]]:
+    years: dict[str, set[int]] = defaultdict(set)
+    for provision in provisions:
+        if in_force_on(provision, bid_date):
+            for citation in find_citations(provision.citation):
+                years[citation.key].add(citation.year)
+    return years
+
+
+def _editions(
+    claims: tuple[Claim, ...],
+    provisions: tuple[Provision, ...],
+    bid_date: date | None,
+    mode: Mode,
+) -> list[Candidate]:
     items = [c for c in claims if c.attribute == "edition_citation" and c.value_text]
+    in_force = None if bid_date is None else _editions_in_force(provisions, bid_date)
     out: list[Candidate] = []
     for left, right in combinations(items, 2):
         if left.anchor.doc_id == right.anchor.doc_id:
@@ -164,6 +189,12 @@ def _editions(claims: tuple[Claim, ...], mode: Mode) -> list[Candidate]:
             match_left["standard"] == match_right["standard"]
             and match_left["year"] != match_right["year"]
         ):
+            if in_force is not None:
+                # Both editions must have been in force at the bid date; otherwise the
+                # difference is a later or superseded edition, and this engine abstains.
+                both = {int(match_left["year"]), int(match_right["year"])}
+                if not both <= in_force.get(match_left["standard"], set()):
+                    continue
             out.append(
                 _candidate(
                     RULE_EDITION, [left, right], "SAME STANDARD CITED IN DIFFERENT EDITIONS", mode
@@ -176,6 +207,8 @@ def _attribute_drift(claims: tuple[Claim, ...], mode: Mode) -> list[Candidate]:
     groups: dict[tuple[str, str], list[Claim]] = defaultdict(list)
     for claim in claims:
         if claim.attribute in CHAINAGE_ATTRS or claim.attribute in COUNT_ATTRS:
+            continue
+        if claim.attribute in EDITION_ATTRS:
             continue
         if _value(claim) is None:
             continue
@@ -211,7 +244,7 @@ class Consistency:
             *_chainage_pairs(claims, mode),
             *_structure_sets(claims, mode),
             *_counts(claims, mode),
-            *_editions(claims, mode),
+            *_editions(claims, tuple(ctx.provisions), ctx.bid_date, mode),
             *_attribute_drift(claims, mode),
         ]
 

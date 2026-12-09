@@ -9,10 +9,10 @@ from datetime import date
 from decimal import Decimal
 from typing import Any
 
-from contracts.models import Candidate, Claim, Mode, Provision, RuleCard
+from contracts.models import Candidate, Claim, Mode, RuleCard
 from contracts.protocols import RunContext, register_engine
 
-from roadster.registry.edition import edition_conflicts, find_citations
+from roadster.registry.edition import edition_conflicts, editions_in_force, find_citations
 from roadster.registry.loader import Binding, LoadedRegistry, load_registry
 from roadster.registry.resolver import Resolution, resolve
 
@@ -98,21 +98,18 @@ class ComplianceEngine:
         )
 
     def _edition_candidates(self, ctx: RunContext, trace: list[dict[str, Any]]) -> list[Candidate]:
-        latest: dict[str, tuple[Provision, int]] = {}
-        for provision in ctx.provisions:
-            for citation in find_citations(provision.citation):
-                current = latest.get(citation.key)
-                if current is None or provision.issue_date > current[0].issue_date:
-                    latest[citation.key] = (provision, citation.year)
+        if ctx.bid_date is None:
+            return []
+        in_force = editions_in_force(ctx.provisions, ctx.bid_date)
+        years = {key: year for key, (_, year) in in_force.items()}
         out: list[Candidate] = []
         for claim in ctx.claims:
             if not claim.value_text:
                 continue
-            years = {key: year for key, (_, year) in latest.items()}
             for conflict in edition_conflicts(find_citations(claim.value_text), years):
                 if conflict.applicable_year is None:
                     continue
-                provision = latest[conflict.key][0]
+                provision = in_force[conflict.key][0]
                 card = next((c for c in self._cards if provision.id in c.provision_ids), None)
                 if card is None:
                     continue
