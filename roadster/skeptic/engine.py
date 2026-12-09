@@ -20,6 +20,7 @@ from contracts.models import (
 from roadster.scribe import render
 from roadster.skeptic.policy import SeverityPolicy, load_policy
 from roadster.skeptic.refutations import SkepticContext, run_checks
+from roadster.skeptic.scribe_check import ScribeRejected, check_wording
 from roadster.skeptic.verdict import (
     agreeing_reads,
     assign_severity,
@@ -75,6 +76,14 @@ def _first_difference(group: list[Claim]) -> tuple[Claim, Claim] | None:
                 return first, second
     return None
 
+
+
+def _verified_wording(text: str, payload: dict[str, str]) -> str:
+    """Return the rendered wording only if every number and rule id in it is in the payload."""
+    try:
+        return check_wording(text, payload)
+    except ScribeRejected:
+        return "Observation wording could not be verified against its evidence; see the evidence pair."
 
 def challenge(
     candidate: Candidate,
@@ -139,7 +148,7 @@ def challenge(
             rule_version=f"policy-v{policy.version}",
             engine_version=ENGINE_VERSION,
         ),
-        observation_text=render(verdict, payload),
+        observation_text=_verified_wording(render(verdict, payload), payload),
         mode=candidate.mode,
     )
 

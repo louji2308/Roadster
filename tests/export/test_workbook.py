@@ -4,9 +4,9 @@ import io
 from typing import Any
 
 from openpyxl import load_workbook
-
 from roadster.export import build_context, build_workbook_xlsx
 from roadster.export.model import EMPTY_LINE, MACHINE_LINE, NO_RUN_RECORD
+
 from tests.export.builders import findings
 
 HEADER_ROW = 5

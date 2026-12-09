@@ -554,6 +554,7 @@ def create_app(
             repo.list_findings(project_id=project_id),
             lambda finding_id: repo.status_of(finding_id).value,
             coverage,
+            run_record=repo.workspace_view(project_id).run_record,
         )
         stem = safe_stem(project.code)
         if kind == "letter":

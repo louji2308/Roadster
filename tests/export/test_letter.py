@@ -4,9 +4,9 @@ import io
 
 import pdfplumber
 from contracts.models import Finding
-
 from roadster.export import build_context, build_letter_pdf
 from roadster.export.model import EMPTY_LINE, MACHINE_LINE, NOT_AN_APPROVAL, PROTOTYPE_LINE
+
 from tests.export.builders import findings
 
 PROJECT = "SYN-PRJ-1"

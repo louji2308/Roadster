@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 from contracts.models import Finding
-
 from roadster.skeptic import SkepticContext, load_policy, run
+
 from tests.skeptic.factories import candidate, claim, provision
 
 
