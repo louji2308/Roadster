@@ -1,5 +1,7 @@
 # UI map: HTML template sheets to Roadster screens
 
+Updated 9 Dec 2026: spine cut (D-33); the workbench count and the coverage headline are being bound to the API (P4-22, P4-23).
+
 Status: P4-01. Source: `docs/HTML Template.html` (`data-sheet` and `aria-label` only) and `contracts/openapi.yaml` with `contracts/schemas/core.schema.json`.
 
 Decision rules:
@@ -43,8 +45,8 @@ Notes:
 | 13 | Full-page source evidence | MERGE | Into 12: full-page view of the evidence crop (`GET /api/evidence/{claim_id}/crop`) |
 | 14 | Difference explained | MERGE | Into 12: verdict `LEGITIMATE_DIFFERENCE` and review reason `LEGIT_DIFFERENCE` |
 | 15 | Authority conflict | MERGE | Into 12: verdict `AUTHORITY_CONFLICT` |
-| 16 | Chainage — design | KEEP | Chainage spine, design basis. `GET /api/projects/{project_id}/chainage-spine` |
-| 17 | Chainage — existing | MERGE | Into 16: the existing-basis view of the same spine (`basis: EXISTING` or `DESIGN`) |
+| 16 | Chainage — design | CUT | Cut for this submission (PLAN D-33); the public set cannot show it honestly yet. Route `GET /api/projects/{project_id}/chainage-spine` stays in the contracts. |
+| 17 | Chainage — existing | CUT | Cut with 16 (PLAN D-33): it was the existing-basis view of the same spine. |
 | 18 | Coverage record | KEEP | Coverage per rule and unread units. `GET /api/projects/{project_id}/coverage` |
 | 19 | Rule registry | KEEP | Rule list. `GET /api/rules`; restore `POST /api/rules/{rule_id}/restore` |
 | 20 | Rule demoted | MERGE | Into 19: rule `status` `ADVISORY_ONLY` or `DISABLED`, with the restore action |
@@ -65,8 +67,8 @@ Notes:
 
 ## Counts
 
-- KEEP: 13 (sheets 1, 3, 4, 5, 6, 7, 10, 12, 16, 18, 19, 21, 22)
-- MERGE: 15 (sheets 8, 9, 11, 13, 14, 15, 17, 20, 24, 25, 26, 27, 28, 30, 34)
-- CUT: 6 (sheets 2, 23, 29, 31, 32, 33)
+- KEEP: 12 (sheets 1, 3, 4, 5, 6, 7, 10, 12, 18, 19, 21, 22)
+- MERGE: 14 (sheets 8, 9, 11, 13, 14, 15, 20, 24, 25, 26, 27, 28, 30, 34)
+- CUT: 8 (sheets 2, 16, 17, 23, 29, 31, 32, 33)
 - ADD: 5 (A1 to A5)
 - Total sheets: 34 (KEEP + MERGE + CUT)

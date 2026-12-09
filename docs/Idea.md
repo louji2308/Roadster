@@ -161,12 +161,12 @@ Applies the model agreement's own conflict rules [R16].
 
 | Contract rule (paraphrased) | Engine behaviour |
 |---|---|
-| Agreement prevails over other documents forming part of it or referred to by it | A report chapter not referred to by the Agreement gets the flag "no contractual precedence"; the officer must reconcile |
 | Schedules prevail over Annexes; between two Schedules, the one relevant to the issue prevails | An issue-to-schedule map (existing site facts: A; proposed works: B; facilities: C; standards and deviations: D) names the predicted governing source. If the map is not unique, the finding is "precedence ambiguous", itself valuable because ambiguity turns into a dispute after award |
 | Specifications and Standards prevail over the written description on a drawing | A drawing note contradicting a Schedule D clause is reported with Schedule D as governing source |
-| A written dimension prevails over a scaled one | We never scale drawings; drawing-derived values come only from written callouts |
 | Words prevail over numerals | Deterministic numerals-versus-words check on every amount and quantity written in both forms |
 | Arithmetic to two decimals, third digit 5 or more rounds up (Clause 1.3) | All recomputation uses Decimal with round-half-up at two places; the rounding stage is declared in the evidence |
+
+Two rows were removed on 9 Dec 2026 (PLAN D-30): they need data the model does not carry (document references, a scale field).
 
 **Caveat.** Clause 1.4 governs the executed agreement. At DPR stage the engine predicts how the model clause would resolve the conflict and says that it is a prediction. [I]
 
