@@ -98,9 +98,9 @@ def test_ids_are_stable_and_unique(batch) -> None:
     assert ids[0] == claim_id("doc-syn-01", "R1", 1, 0, 1, 0)
 
 
-def test_entity_key_is_the_row(batch) -> None:
+def test_entity_key_is_the_row_chainage_not_the_document(batch) -> None:
     keys = {claim.entity_key for claim in batch.claims}
-    assert keys == {"doc-syn-01#p1#t0#r1", "doc-syn-01#p1#t0#r2", "doc-syn-01#p1#t0#r3"}
+    assert keys == {"Km 12+340", "Km 12+500", "Km 13+000"}
 
 
 def test_unmapped_headers_are_reported_not_guessed() -> None:

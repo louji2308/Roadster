@@ -17,6 +17,7 @@ from itertools import combinations
 from contracts.models import Basis, Candidate, Claim, EmptyState, Mode, Provision
 from contracts.protocols import RunContext, register_engine
 
+from roadster.ledger.keys import is_document_local
 from roadster.registry.edition import find_citations, in_force_on
 
 RULE_BASIS = "BASIS-MIX"
@@ -66,7 +67,11 @@ def _integer_digits(claim: Claim) -> list[str]:
 def _chainage_pairs(claims: tuple[Claim, ...], mode: Mode) -> list[Candidate]:
     by_key: dict[str, list[Claim]] = defaultdict(list)
     for claim in claims:
-        if claim.attribute in CHAINAGE_ATTRS and claim.chainage_m is not None:
+        if (
+            claim.attribute in CHAINAGE_ATTRS
+            and claim.chainage_m is not None
+            and not is_document_local(claim.entity_key)
+        ):
             by_key[claim.entity_key].append(claim)
 
     out: list[Candidate] = []
@@ -208,7 +213,7 @@ def _attribute_drift(claims: tuple[Claim, ...], mode: Mode) -> list[Candidate]:
     for claim in claims:
         if claim.attribute in CHAINAGE_ATTRS or claim.attribute in COUNT_ATTRS:
             continue
-        if claim.attribute in EDITION_ATTRS:
+        if claim.attribute in EDITION_ATTRS or is_document_local(claim.entity_key):
             continue
         if _value(claim) is None:
             continue

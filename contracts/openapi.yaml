@@ -602,6 +602,7 @@ components:
         mode: { enum: [REAL, SYNTHETIC] }
     ScoreboardResponse:
       type: object
+      description: The assurance scoreboard. For a workspace, accuracy is the officer-verified precision of its run (null when there is no run); precision counts only CONFIRMED and NOT_USEFUL reviews of that run's findings. Recall is printed as not measured unless a labelled set exists.
       additionalProperties: false
       required: [mode, run_id, accuracy, coverage]
       properties:
@@ -631,14 +632,26 @@ components:
         hard_negatives: { type: ['object', 'null'], additionalProperties: true }
     AccuracyMetrics:
       type: object
+      description: Officer-verified precision for one run. precision is null and precision_label is "none yet" until a finding of the run is confirmed or marked not useful. interval is a 95% Wilson interval, or null with no counted review.
       additionalProperties: false
-      required: [sample_size, precision, recall, false_positives, false_negatives]
+      required: [method, reviewed, confirmed, not_useful, precision, precision_label, interval, recall_statement]
       properties:
-        sample_size: { type: integer, minimum: 0 }
+        method: { type: string, minLength: 1 }
+        reviewed: { type: integer, minimum: 0 }
+        confirmed: { type: integer, minimum: 0 }
+        not_useful: { type: integer, minimum: 0 }
         precision: { type: [number, 'null'], minimum: 0, maximum: 1 }
-        recall: { type: [number, 'null'], minimum: 0, maximum: 1 }
-        false_positives: { type: integer, minimum: 0 }
-        false_negatives: { type: integer, minimum: 0 }
+        precision_label: { type: string, minLength: 1 }
+        interval:
+          oneOf:
+            - type: array
+              minItems: 2
+              maxItems: 2
+              prefixItems:
+                - { type: number, minimum: 0, maximum: 1 }
+                - { type: number, minimum: 0, maximum: 1 }
+            - { type: 'null' }
+        recall_statement: { type: string, minLength: 1 }
     RuleListResponse:
       type: object
       additionalProperties: false

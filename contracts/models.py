@@ -409,11 +409,14 @@ class ReviewResponse(ContractModel):
 
 
 class AccuracyMetrics(ContractModel):
-    sample_size: int = Field(ge=0)
+    method: str = Field(min_length=1)
+    reviewed: int = Field(ge=0)
+    confirmed: int = Field(ge=0)
+    not_useful: int = Field(ge=0)
     precision: float | None = Field(ge=0, le=1)
-    recall: float | None = Field(ge=0, le=1)
-    false_positives: int = Field(ge=0)
-    false_negatives: int = Field(ge=0)
+    precision_label: str = Field(min_length=1)
+    interval: tuple[float, float] | None
+    recall_statement: str = Field(min_length=1)
 
 
 class ScoreboardResponse(ContractModel):

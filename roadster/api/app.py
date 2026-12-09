@@ -49,6 +49,8 @@ from roadster.api.jobs import JobRegistry
 from roadster.api.responses import error_response, json_response
 from roadster.api.store import PROJECT_ID_PATTERN, Store
 from roadster.export import build_context, build_letter_pdf, build_workbook_xlsx
+from roadster.metrics.precision import precision_label, run_precision
+from roadster.metrics.recall import recall_statement
 from roadster.privacy import ForbiddenPathError, guard_path
 from roadster.workspace.crop import UNAVAILABLE as UNAVAILABLE_CROP
 from roadster.workspace.crop import render_crop
@@ -510,10 +512,16 @@ def create_app(
         if (refused := blocked(repo, registry, project_id)) is not None:
             return refused
         view = repo.workspace_view(project_id)
+        result = run_precision((item.id for item in view.findings), repo.reviews)
         workspace_payload = {
             "mode": view.mode.value,
             "run_id": view.run_id,
-            "accuracy": None,
+            "accuracy": {
+                **result.to_payload(),
+                "precision": result.precision,
+                "precision_label": precision_label(result),
+                "recall_statement": recall_statement(),
+            },
             "coverage": [record.model_dump(mode="json") for record in view.coverage],
         }
         return json_response(ScoreboardResponse.model_validate(workspace_payload), view.mode)

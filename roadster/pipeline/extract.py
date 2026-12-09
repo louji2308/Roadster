@@ -36,6 +36,7 @@ from roadster.ingest.inventory import SUPPORTED_FORMATS, inspect_document
 from roadster.ledger.claims import Table as LedgerTable
 from roadster.ledger.claims import TableCell, TableContext, table_to_claims
 from roadster.ledger.confidence import EXACT_TEXT, table_confidence
+from roadster.ledger.keys import document_local_key
 from roadster.ledger.numbers import read_decimal
 from roadster.ledger.repository import Repository
 from roadster.match.patterns import pattern
@@ -532,7 +533,7 @@ def _extra_cell_claim(
     return Claim(
         id=identifier,
         entity_type=entity_type,
-        entity_key=entity_key or f"p{page}:{cell.bbox}",
+        entity_key=entity_key or document_local_key(document.id, f"p{page}", str(cell.bbox)),
         attribute=attribute,
         literal=cell.text,
         value_text=cell.text if number is None else None,
@@ -579,7 +580,7 @@ def _cost_claims(
                     attribute,
                     number if isinstance(number, Decimal) else None,
                     entity_type="COST",
-                    entity_key=f"{document.id}#p{page}#t{table_index}",
+                    entity_key=document_local_key(document.id, f"p{page}", f"t{table_index}"),
                     unit="INR" if attribute == "cost_in_figures" else None,
                 )
             )

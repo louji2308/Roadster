@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
 from contracts.models import Review, ReviewStatus
@@ -40,6 +41,13 @@ class Precision:
             "precision": NONE_YET if self.precision is None else self.precision,
             "interval": None if self.interval is None else list(self.interval),
         }
+
+
+def precision_label(result: Precision) -> str:
+    if result.precision is None:
+        return NONE_YET
+    percent = Decimal(result.confirmed) * 100 / Decimal(result.counted)
+    return f"{percent.quantize(Decimal(1), rounding=ROUND_HALF_UP)}%"
 
 
 def run_precision(finding_ids: Iterable[str], reviews: Mapping[str, Review]) -> Precision:

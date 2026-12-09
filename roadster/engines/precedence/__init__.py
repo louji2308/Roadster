@@ -20,6 +20,8 @@ import yaml
 from contracts.models import Basis, Candidate, Claim, Mode
 from contracts.protocols import RunContext, register_engine
 
+from roadster.ledger.keys import is_document_local
+
 RULE_AMBIGUOUS = "PREC-AMBIGUOUS"
 NO_SINGLE_SOURCE = "PRECEDENCE AMBIGUOUS: NO SINGLE GOVERNING SOURCE"
 DEFAULT_PATH = Path(__file__).resolve().parents[3] / "registry" / "precedence.yaml"
@@ -121,6 +123,8 @@ def _conflicts(claims: tuple[Claim, ...]) -> Iterator[tuple[Claim, Claim]]:
         key: tuple[str, ...]
         if claim.attribute in CROSS_ENTITY:
             key = (claim.attribute,)
+        elif is_document_local(claim.entity_key):
+            continue
         elif claim.attribute in CHAINAGE_ATTRS:
             key = ("chainage", claim.entity_key)
         else:

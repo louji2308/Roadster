@@ -1,7 +1,8 @@
 """Turn interval-table rows into C1 claims (entity type ``tcs_interval``).
 
-Each data row becomes one entity keyed by document and row. Chainages are read with the
-exact ledger parser; an unreadable chainage becomes an explicit empty state, not a skip.
+Each data row becomes one entity with a document-local key, since intervals have no shared key.
+Chainages are read with the exact ledger parser; an unreadable chainage becomes an explicit
+empty state, not a skip.
 """
 
 from __future__ import annotations
@@ -15,6 +16,7 @@ from contracts.models import Anchor, Basis, Claim, EmptyState, PdfLocation
 from roadster.extract.pdf import Cell, Table
 from roadster.ledger.chainage import ParseProblem, read_chainage
 from roadster.ledger.confidence import EXACT_TEXT
+from roadster.ledger.keys import document_local_key
 from roadster.match.headers import map_headers
 
 ENTITY_TYPE = "tcs_interval"
@@ -59,7 +61,7 @@ def claims_from_table(doc_id: str, revision: str, page: int, table: Table) -> li
         if row_number == header_row:
             continue
         row = grid[row_number]
-        key = f"{doc_id}-r{row_number}"
+        key = document_local_key(doc_id, f"r{row_number}")
         serial = row.get(names.get("serial_no", -1))
         if serial is not None and serial.text.strip():
             claims.append(_text_claim(doc_id, revision, key, "interval_id", serial, page))

@@ -36,9 +36,9 @@ class _Interval:
 
 
 def _intervals(claims: list[Claim]) -> list[_Interval]:
-    rows: dict[str, dict[str, Claim]] = defaultdict(dict)
+    rows: dict[tuple[str, str], dict[str, Claim]] = defaultdict(dict)
     for claim in claims:
-        rows[claim.entity_key][claim.attribute] = claim
+        rows[(claim.anchor.doc_id, claim.entity_key)][claim.attribute] = claim
     out: list[_Interval] = []
     for row in rows.values():
         start = row.get("chainage_from")

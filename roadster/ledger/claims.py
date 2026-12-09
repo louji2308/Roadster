@@ -7,7 +7,9 @@ or unreadable. A column that does not resolve to a canonical field is never gues
 is returned as an ``UnmappedHeader`` for the officer to map.
 
 Claim ids are a content hash of ``doc/revision/page/table/row/column``, so re-running
-extraction on the same document yields the same ids (AGENTS §10 determinism).
+extraction on the same document yields the same ids (AGENTS §10 determinism). Entity keys
+follow :mod:`roadster.ledger.keys`: a structure code or chainage is shared across documents,
+and a row without one is document-local.
 """
 
 from __future__ import annotations
@@ -30,9 +32,11 @@ from contracts.models import (
 
 from roadster.ledger.chainage import ParseProblem, read_chainage_in_context, read_span
 from roadster.ledger.empty import classify_empty, is_blank
+from roadster.ledger.keys import document_local_key, shared_key
 from roadster.ledger.numbers import read_decimal
 from roadster.match.canonical import CanonicalVocabulary, HeaderMatch, load_vocabulary
 from roadster.match.headers import map_headers
+from roadster.match.patterns import pattern
 
 DECIMAL_KINDS = frozenset({"decimal", "integer"})
 CHAINAGE_KINDS = frozenset({"chainage"})
@@ -191,6 +195,52 @@ def _value_for(
     return None, raw, None, None
 
 
+def _row_code(cells: dict[int, str]) -> str | None:
+    for column in sorted(cells):
+        match = pattern("structure_code_prefix").test(cells[column])
+        if match is not None:
+            return match.group(1)
+    return None
+
+
+def _row_chainage(cells: dict[int, str], matches: dict[int, HeaderMatch]) -> Decimal | None:
+    for column, match in sorted(matches.items()):
+        if match.field.kind in CHAINAGE_KINDS:
+            chainage_m = _value_for(cells.get(column, ""), match)[2]
+            if chainage_m is not None:
+                return chainage_m
+    return None
+
+
+def _entity_keys(
+    table: Table,
+    context: TableContext,
+    data_rows: dict[int, dict[int, str]],
+    matches: dict[int, HeaderMatch],
+) -> dict[int, str]:
+    """One entity key per data row, following the rule in :mod:`roadster.ledger.keys`.
+
+    A shared key (code, then chainage) that repeats within this table is a guess, so those rows
+    take the document-local key instead.
+    """
+
+    shared = {
+        row_index: shared_key(code=_row_code(cells), chainage_m=_row_chainage(cells, matches))
+        for row_index, cells in data_rows.items()
+    }
+    repeats = Counter(key for key in shared.values() if key is not None)
+    return {
+        row_index: (
+            key
+            if key is not None and repeats[key] == 1
+            else document_local_key(
+                context.doc_id, f"p{table.page}", f"t{table.index}", f"r{row_index}"
+            )
+        )
+        for row_index, key in shared.items()
+    }
+
+
 def table_to_claims(
     table: Table,
     context: TableContext,
@@ -218,12 +268,16 @@ def table_to_claims(
 
     claims: list[Claim] = []
     skipped: list[int] = []
+    data_rows: dict[int, dict[int, str]] = {}
     for row_index in sorted(index for index in rows if index > header_row):
         cells = rows[row_index]
         if all(is_blank(text) for text in cells.values()):
             skipped.append(row_index)
             continue
-        entity_key = f"{context.doc_id}#p{table.page}#t{table.index}#r{row_index}"
+        data_rows[row_index] = cells
+    entity_keys = _entity_keys(table, context, data_rows, mapping.matches)
+    for row_index, cells in data_rows.items():
+        entity_key = entity_keys[row_index]
         for column, match in sorted(mapping.matches.items()):
             raw = cells.get(column, "")
             cell = TableCell(row=row_index, column=column, text=raw)

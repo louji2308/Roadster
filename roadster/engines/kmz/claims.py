@@ -17,6 +17,7 @@ from roadster.extract.kmz import Placemark
 from roadster.extract.pdf import Cell, Table
 from roadster.ledger.chainage import ParseProblem, read_chainage
 from roadster.ledger.confidence import EXACT_TEXT
+from roadster.ledger.keys import document_local_key
 from roadster.match.headers import map_headers
 from roadster.match.patterns import pattern
 
@@ -55,7 +56,7 @@ def claims_from_placemarks(
             Claim(
                 id=_claim_id(doc_id, revision, PLACEMARK, key, "coordinates"),
                 entity_type=PLACEMARK,
-                entity_key=item.name.strip() or key,
+                entity_key=item.name.strip() or document_local_key(doc_id, f"placemark{index}"),
                 attribute="coordinates",
                 literal=text,
                 value_text=text,

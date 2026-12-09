@@ -206,11 +206,14 @@ export interface AssuranceDetail {
 }
 
 export interface AccuracyMetrics {
-  sample_size: number;
+  method: string;
+  reviewed: number;
+  confirmed: number;
+  not_useful: number;
   precision: number | null;
-  recall: number | null;
-  false_positives: number;
-  false_negatives: number;
+  precision_label: string;
+  interval: [number, number] | null;
+  recall_statement: string;
 }
 
 export interface RuleListResponse {
