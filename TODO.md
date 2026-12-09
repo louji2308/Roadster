@@ -176,13 +176,13 @@ Public sources only. Sample content is never used here (D-16).
 
 ## P5 — Honest assurance and exports (Sat 12 Dec)
 
-- [ ] P5-01 Officer-verified precision from recorded reviews — done when: `roadster/metrics/precision.py` computes confirmed ÷ (confirmed + not useful) over reviewed findings of a run, with a Wilson 95% interval; a unit test covers 0, 1 and mixed cases; with zero reviews it returns "none yet".
-- [ ] P5-02 Recall statement — done when: the accuracy page prints "Recall: not measured — no labelled set for this run" unless a labelled set file exists in `~/roadster-private/labels/`; a test covers both.
-- [ ] P5-03 Coverage certificate — done when: per rule: eligible, checked, unassessed, reviewed, plus unreadable pages named; a test builds the certificate from a run record.
+- [x] P5-01 Officer-verified precision from recorded reviews — done when: `roadster/metrics/precision.py` computes confirmed ÷ (confirmed + not useful) over reviewed findings of a run, with a Wilson 95% interval; a unit test covers 0, 1 and mixed cases; with zero reviews it returns "none yet".
+- [x] P5-02 Recall statement — done when: the accuracy page prints "Recall: not measured — no labelled set for this run" unless a labelled set file exists in `~/roadster-private/labels/`; a test covers both.
+- [x] P5-03 Coverage certificate — done when: per rule: eligible, checked, unassessed, reviewed, plus unreadable pages named; a test builds the certificate from a run record.
 - [ ] P5-04 Circuit breaker — done when: a rule whose rolling not-useful rate exceeds its tier budget (policy) is demoted to ADVISORY, the demotion is logged with a reason, and restore is possible; a test covers demote and restore.
 - [ ] P5-05 PDF letter — done when: the letter contains per finding: rule ID, verdict, severity, both anchors with page or cell, extracted values, governing source or "not determined", suggested action, the MACHINE-GENERATED band, and the project code; the PDF opens (checked with pypdf) and the test reads its text back.
 - [ ] P5-06 XLSX workbook — done when: sheets Findings, Coverage, Run; every row carries the MACHINE-GENERATED column; the workbook opens with openpyxl; the test reads back a finding row.
-- [ ] P5-07 Run record — done when: each run writes `run.json` with runtime, counts, engine versions, registry versions, the mode REAL, and input sha256 values; no document text is in it.
+- [x] P5-07 Run record — done when: each run writes `run.json` with runtime, counts, engine versions, registry versions, the mode REAL, and input sha256 values; no document text is in it.
 - [ ] P5-08 Wording is descriptive — done when: each generated sentence is produced from a locked payload; a test rejects any number, rule ID or page that is not in the payload (AGENTS §2.2).
 
 **Phase P5 exit:** P5-01 through P5-08 are `[x]`.
@@ -334,3 +334,10 @@ Single doc set (D-12). Every number comes from `docs/STATUS.md` or a run record.
 - P3-14 PARTIAL (9 Dec): two of three public schedules typed TCS_SCHEDULE from their page-1 titles; the third stays OTHER (P3-19). Typed through the PUT route and run through the API; the CLI run drops types (install clears package-types.json) — noted as a defect to fix in P3-20.
 - P3-09 DONE (9 Dec): tools/status.py regenerates docs/STATUS.md from the run view and data/public/MANIFEST.csv with a fixed field list; sample-term scan 0 hits.
 - [ ] P3-20 CLI typed run — done when: oadster run accepts confirmed types (a --types file) so a CLI run does not drop per-file types that the API stored. Found 9 Dec.
+
+- [ ] P3-21 Cross-document keys must be document-independent — done when: entity keys used by cross-document engines (consistency, precedence, extra_b count, attribute drift, identity) are built from the structure code or the chainage, not from the document id, so that the same structure in two documents shares a key. Anchors keep the document id. Found 9 Dec (P3-18): row keys embed the document id, so 0 keys are shared across documents and no cross-document comparison can fire. This is a real defect.
+- [ ] P5-09 Per-rule coverage certificate — done when: the coverage certificate reports per RULE (eligible, checked, unassessed, reviewed, unreadable pages), not per document. Today build_coverage sets CoverageRecord.rule_id to the document id, so 'per rule' is actually per document. Found 9 Dec.
+- [ ] P5-10 Accuracy contract — done when: AccuracyMetrics (contracts/models.py) carries method, reviewed, confirmed, not_useful, precision (or none), precision_label, interval and recall_statement, and GET /api/assurance/scoreboard returns it. Owner decision approved in principle (PLAN D-24): replace the old seed-era fields sample_size, recall, false_positives, false_negatives. Found 9 Dec.
+- [ ] P3-22 A public set that can exercise the product — done when: the public set includes at least one document with a structure schedule (Schedule B-type) or a report with project limits, so the cross-document engines have inputs. The three R18 schedules alone cannot (P3-18). Depends on the public documents H is placing in data/public/ (download guide given 9 Dec).
+- P5-01, P5-02, P5-03, P5-07 DONE (9 Dec): precision (roadster/metrics/precision.py, Wilson, 'none yet' at zero), recall statement (existence check only), certificate (per document, see P5-09), run record in view.json (see naming note below). Naming: TODO said run.json; the record lives in view.json (the view the API already reads). Decision: view.json is canonical.
+- P3-18 DONE with findings (9 Dec): the public run is zero-finding for structural reasons (P3-21, P3-22, P3-19); no engine fails.

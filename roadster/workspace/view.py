@@ -27,7 +27,12 @@ from contracts.models import (
     UnmappedHeader,
 )
 from roadster.coverage import build_coverage
-from roadster.pipeline.cache import read_json, write_json
+from roadster.pipeline.cache import read_json, sha256_file, write_json
+from roadster.pipeline.engines import discover_engines, skeptic_source
+from roadster.pipeline.extract import EXTRACT_VERSION, INGEST_VERSION, LEDGER_VERSION
+from roadster.pipeline.run import ENGINES_VERSION, SKEPTIC_VERSION
+from roadster.registry.loader import RegistryError, load_registry
+from roadster.skeptic.policy import load_policy
 from roadster.workspace.classify import PACKAGE_MANIFEST, READABLE
 from roadster.workspace.packages import InventoryItem
 
@@ -159,6 +164,53 @@ def _coverage_rows(
     return records, units
 
 
+def run_record(items: list[InventoryItem], mode: Mode) -> dict[str, Any]:
+    """Versions, registry counts and input digests of one run. No document text is included."""
+    engines = discover_engines().engines
+    source = skeptic_source()
+    try:
+        registry = load_registry()
+        provisions: int | None = len(registry.provisions)
+        cards: int | None = len(registry.cards)
+    except RegistryError:
+        provisions = cards = None
+    return {
+        "mode": mode.value,
+        "engines": [
+            {
+                "name": item.name,
+                "engine_id": str(getattr(item.engine, "engine_id", item.name)),
+                "source_sha256": sha256_file(item.source) if item.source else None,
+            }
+            for item in engines
+        ],
+        "versions": {
+            "ingest": INGEST_VERSION,
+            "extract": EXTRACT_VERSION,
+            "ledger": LEDGER_VERSION,
+            "engines": ENGINES_VERSION,
+            "skeptic": SKEPTIC_VERSION,
+        },
+        "skeptic_source_sha256": None if source is None else sha256_file(source),
+        "registry": {
+            "severity_policy_version": load_policy().version,
+            "provisions": provisions,
+            "rule_cards": cards,
+            "records": None if provisions is None or cards is None else provisions + cards,
+        },
+        "inputs": [
+            {
+                "doc_id": item.doc_id,
+                "document_type": item.document_type,
+                "revision": item.revision,
+                "sha256": item.sha256,
+            }
+            for item in items
+            if item.status == READABLE
+        ],
+    }
+
+
 def build_view(
     out: Path,
     project: Project,
@@ -233,6 +285,7 @@ def build_view(
         "coverage": {"records": records, "units": units},
         "unmapped_headers": [item.model_dump(mode="json") for item in unmapped],
         "assurance": assurance,
+        "run_record": run_record(items, mode),
     }
     return payload
 
