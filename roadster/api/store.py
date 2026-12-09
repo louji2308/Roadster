@@ -384,9 +384,6 @@ class Store:
         self._workspace_maps[project_id] = mapping
         return mapping
 
-    def scoreboard(self) -> dict[str, object]:
-        return {"mode": self.mode.value, "run_id": None, "accuracy": None, "coverage": []}
-
     def coverage_of(self, project_id: str) -> list[CoverageRecord]:
         return list(self.workspace_view(project_id).coverage)
 

@@ -1,4 +1,6 @@
-# WORKFLOW.md — Roadster product demo: screens, navigation, motion, storytelling
+Superseded by PLAN.md and TODO.md (8 Dec 2026); kept for reference.
+
+# WORKFLOW.md - Roadster product demo: screens, navigation, motion, storytelling
 
 > v1.0 · 6 Dec 2026 · design + experience spec for the final demo. Sits beside `IMPLEMENTATION_PLAN.md` §7 and refines it; where this file and §7 differ, **this file wins for UI/UX** and §10 lists the amendments O must apply (motion, type, wording, new endpoints).
 > Audience: O (planning), UI workers (building), V (visual QA), the presenter.

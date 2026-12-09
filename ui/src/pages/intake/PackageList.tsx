@@ -45,7 +45,7 @@ export function PackageList({ manifest, busy, notice, onSetType }: PackageListPr
     return (
       <section aria-label="Package files" style={{ font: FONT, padding: '24px 0' }}>
         <h3 style={{ margin: 0 }}>Package files</h3>
-        <p>{NOT_REPORTED}. The files are listed when the zip is uploaded in this session.</p>
+        <p>{NOT_REPORTED}. The files are listed when the zip is uploaded to this workspace.</p>
       </section>
     );
   }

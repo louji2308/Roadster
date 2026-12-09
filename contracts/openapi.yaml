@@ -74,7 +74,7 @@ paths:
       description: >-
         Workspaces copy a local folder into the workspace
         package. The job reports COMPLETED or FAILED with an error code. Refused in deployed mode.
-        The demo workspace is not imported: its job is FAILED with DEMO_IMPORT_NOT_BUILT.
+        There is no demo workspace; every workspace is created by the user.
       responses:
         '202':
           description: Import job accepted
@@ -164,8 +164,8 @@ paths:
       operationId: runProject
       description: >-
         Runs the real pipeline on the workspace package and writes its run output. The job reports
-        RUNNING stages, then COMPLETED, or FAILED with a reason. Refused in deployed mode. The demo
-        workspace is not re-run: its job is FAILED with DEMO_RUN_NOT_BUILT.
+        RUNNING stages, then COMPLETED, or FAILED with a reason. Refused in deployed mode.
+        Only user-created workspaces run.
       parameters:
         - { name: project_id, in: path, required: true, schema: { type: string } }
       responses:
@@ -324,7 +324,7 @@ paths:
     get:
       operationId: getScoreboard
       description: >-
-        Without project_id: the demo's recorded assurance run. With project_id (added in 1.1.0): that
+        Without project_id: refused with VALIDATION_ERROR (422). With project_id (added in 1.1.0): that workspace's measures.
         workspace's run; a workspace with no run answers 409 NOT_RUN. A workspace accuracy is null
         because a package carries no reference answers.
       parameters:
@@ -632,7 +632,7 @@ components:
           type: array
           items: { $ref: './schemas/core.schema.json#/$defs/CoverageRecord' }
         runtime_seconds:
-          description: Wall-clock seconds the run took (null for a run recorded without a time, and for the demo).
+          description: Wall-clock seconds the run took (null for a run recorded without a time).
           type: [number, 'null']
           minimum: 0
     AssuranceDetail:

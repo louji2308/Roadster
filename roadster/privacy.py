@@ -1,7 +1,6 @@
 """Path guard for assurance inputs and outputs.
 
-Assurance reads frozen test seeds only. Any path under ROADSTER_PRIVATE or any
-`Demo` directory is refused before it is opened.
+Any path under ROADSTER_PRIVATE or any `Demo` directory is refused before it is opened.
 """
 
 from __future__ import annotations

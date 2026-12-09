@@ -44,7 +44,7 @@ def _numeric(claim: Claim | None) -> Decimal | None:
     return claim.value_decimal
 
 
-@register_engine("sample_aware.workbook", ("WORKBOOK-ERROR",))
+@register_engine("workbook", ("WORKBOOK-ERROR",))
 class WorkbookIntegrityEngine:
     def __init__(self, mode: Mode = Mode.REAL) -> None:
         self.mode = mode

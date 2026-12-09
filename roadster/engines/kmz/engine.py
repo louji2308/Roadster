@@ -111,7 +111,7 @@ def _residuals(markers: list[_Marker]) -> list[Decimal] | None:
     return [offset - base for offset in offsets]
 
 
-@register_engine("sample_aware.kmz", ("KMZ-SPACING",))
+@register_engine("kmz", ("KMZ-SPACING",))
 class KmzSpacingEngine:
     def __init__(self, mode: Mode = Mode.REAL) -> None:
         self.mode = mode

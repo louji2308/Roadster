@@ -27,7 +27,7 @@ def _limit_pairs(claims: list[Claim]) -> dict[str, dict[str, Claim]]:
     return {doc: pair for doc, pair in by_doc.items() if {"start_m", "end_m"} <= pair.keys()}
 
 
-@register_engine("sample_aware.derivation", ("DERIVATION",))
+@register_engine("derivation", ("DERIVATION",))
 class DerivationChainEngine:
     def __init__(self, mode: Mode = Mode.REAL) -> None:
         self.mode = mode

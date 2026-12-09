@@ -1,9 +1,9 @@
 # Roadster — The Idea
 NHAI Hackathon 8.0 · DPR validation platform · prepared 5 Dec 2026 · final submission 7 Dec 2026, 11:00 AM
 
-Role of this file: what NHAI asks for, the problem, every problem we solve, and the full solution. Companion files: `Tools & technologies.md` and `Architecture.md`.
+Role of this file: what NHAI asks for, the problem, every problem we solve, and the full solution. Companion files: `docs/archive/Tools & technologies.md` and `docs/archive/Architecture.md`.
 
-Evidence tags: [P] primary source, [S] secondary or trade press, [V] vendor-run, [I] our inference. [R#] points to the reference list at the end (R29–R37 are in `Tools & technologies.md`).
+Evidence tags: [P] primary source, [S] secondary or trade press, [V] vendor-run, [I] our inference. [R#] points to the reference list at the end (R29–R37 are in `docs/archive/Tools & technologies.md`).
 
 ---
 

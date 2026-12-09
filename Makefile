@@ -71,9 +71,10 @@ clean:
 
 dev:
 	@echo "Starting API server and UI dev server..."
-	@uv run roadster serve > /tmp/roadster-api.log 2>&1 &
+	@mkdir -p .private/logs
+	@uv run roadster serve > .private/logs/roadster-api.log 2>&1 &
 	@sleep 3
-	@cd ui && pnpm dev > /tmp/roadster-ui.log 2>&1 &
+	@cd ui && pnpm dev > ../.private/logs/roadster-ui.log 2>&1 &
 	@sleep 5
 	@echo "Servers started. API at http://127.0.0.1:8000, UI at http://localhost:5173"
 	@echo "Run Ctrl-C to stop both; individual servers can be killed separately."

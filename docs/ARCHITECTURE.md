@@ -89,8 +89,7 @@ Each step writes one artifact in the run folder. A step is skipped when its inpu
 ## 7. Exports and evidence
 
 - `roadster/export/pdf.py` builds the letter (reportlab, A4). `roadster/export/xlsx.py` builds the workbook (openpyxl). Each export line carries the machine marking (`MACHINE_LINE` in roadster/export/model.py). The project code keys the export.
-- `roadster/render/evidence.py` and `roadster/workspace/crop.py` cut page crops with pypdfium2. Cell values come from `roadster/api/cells.py`.
-- PLAN §2.2 (P-15) records that evidence cells are empty for workspaces. This document does not re-check it.
+- `roadster/workspace/crop.py` cuts page crops with pypdfium2. Cell values come from `roadster/api/cells.py` (tested, TODO P2-21).
 
 ## 8. Network and processing
 

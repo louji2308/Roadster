@@ -1,6 +1,6 @@
 """End-to-end run on one staged package: ingest, extract, ledger, engines, skeptic.
 
-Every step writes one artifact under ``artifacts/e2e`` and is skipped when its input key and
+Every step writes one artifact under ``.private/pipeline-run`` and is skipped when its input key and
 output content hash are unchanged (see ``roadster.pipeline.cache``). Nothing here decides a
 finding: engines emit candidates, the Skeptic challenges them, severity comes from policy.
 """

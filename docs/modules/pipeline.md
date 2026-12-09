@@ -28,5 +28,5 @@ In the output folder: `ingest.json`, `claims.json`, `ledger.sqlite`, `candidates
 - Documents of type OTHER get a note and are not compared.
 - If an engine fails, its step is not cached, so the next run tries again.
 - Engines and the Skeptic are discovered by scanning the packages. Nothing is listed by hand.
-- Stale text: the module docstring of `run.py` says artifacts go to `artifacts/e2e`. The code default is `.private/pipeline-run` (`DEFAULT_OUT`).
+- The default output folder is .private/pipeline-run (DEFAULT_OUT).
 - Stale text: the note "roadster.skeptic not on main" in `run.py` refers to an old branch state. The Skeptic is present in the tree.

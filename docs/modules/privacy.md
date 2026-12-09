@@ -25,5 +25,5 @@ The resolved path, or `ForbiddenPathError` with a reason that names the file.
 - Refused: any path with a `Demo` folder in it (case-insensitive).
 - In deployed mode, `roadster/api/deploy.py` `refused_reason` adds more refusals, including `.private` folders and the sample and public-data folders.
 - Used by the API import route (`POST /api/projects/{id}/import`), by `sample_cli.py` and by `metrics/recall.py`.
-- Stale text: the module docstring still says "Assurance reads frozen test seeds only". The seeds were removed (TODO P1-09). The guard is still needed for the sample and private folders.
+- The guard refuses sample and private paths (ROADSTER_PRIVATE and Demo folders).
 - Tests: `tests/unit/test_privacy_guard.py`, `tests/api/test_deploy.py`.

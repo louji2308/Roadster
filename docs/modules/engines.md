@@ -40,4 +40,4 @@ Claims from the ledger, the provision registry, and the run context.
 - The KMZ engine keeps chainage as Decimal. Its only `float` use is in the geodesic distance helper (lines 57 to 59 of `kmz/engine.py`).
 - Arithmetic compares both sides rounded to 2 dp, so a difference that disappears at 2 dp is not a candidate.
 - The seven refutation tests and their positive and negative cases are in `tests/skeptic/`.
-- Five engine modules (`derivation`, `identity`, `interval`, `kmz`, `workbook`) register under names with the prefix `sample_aware.`. The prefix is a naming leftover. It does not point to any data path.
+- The five workbook, interval, identity, kmz and derivation engines register under descriptive names (derivation, identity, interval, kmz, workbook); the old sample_aware prefix is gone (TODO P1-35).

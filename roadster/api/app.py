@@ -524,7 +524,9 @@ def create_app(
     @app.get("/api/assurance/scoreboard")
     def get_scoreboard(project_id: str | None = None) -> JSONResponse:
         if project_id is None:
-            return json_response(ScoreboardResponse.model_validate(repo.scoreboard()), Mode.REAL)
+            return error_response(
+                422, "VALIDATION_ERROR", "project_id is required: the scoreboard is per workspace"
+            )
         require_project(project_id)
         if (refused := blocked(repo, registry, project_id)) is not None:
             return refused

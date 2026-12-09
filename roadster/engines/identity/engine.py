@@ -24,7 +24,7 @@ def _majority(claims: list[Claim], minimum: int) -> str | None:
     return code if votes * 2 > len(claims) else None
 
 
-@register_engine("sample_aware.identity", ("IDENTITY",))
+@register_engine("identity", ("IDENTITY",))
 class ProjectIdentityEngine:
     def __init__(self, mode: Mode = Mode.REAL) -> None:
         self.mode = mode

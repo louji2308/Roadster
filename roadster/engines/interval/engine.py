@@ -57,7 +57,7 @@ def _intervals(claims: list[Claim]) -> list[_Interval]:
     return sorted(out, key=lambda item: (item.start_m, item.end_m))
 
 
-@register_engine("sample_aware.interval", ("INTERVAL-GAP",))
+@register_engine("interval", ("INTERVAL-GAP",))
 class IntervalCoverageEngine:
     def __init__(self, mode: Mode = Mode.REAL) -> None:
         self.mode = mode

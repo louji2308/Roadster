@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { createProject, runProject, uploadPackage } from '../../api/client';
+import { createProject, getPackage, listProjects, runProject, uploadPackage } from '../../api/client';
 import type { JobResponse, PackageFile, PackageManifest, Project } from '../../api/types';
-import { rememberWorkspace, setPackageFileType } from '../../api/workspace';
+import { pickWorkspace, rememberWorkspace, setPackageFileType } from '../../api/workspace';
 import { StatePanel } from '../../components/kit';
 import { modeLabel, watermarkMode } from '../landing/template/chrome';
 import { messageOf, useServerMeta } from '../landing/template/serverState';
@@ -51,6 +51,37 @@ export function IntakePage() {
       alive.current = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (project !== null || (step !== 'package' && step !== 'review')) return;
+    let active = true;
+    listProjects()
+      .then((listed) => {
+        if (active) setProject(pickWorkspace(listed.items));
+      })
+      .catch((caught: unknown) => {
+        if (active) setError(messageOf(caught));
+      });
+    return () => {
+      active = false;
+    };
+  }, [project, step]);
+
+  useEffect(() => {
+    if (project === null) return;
+    let active = true;
+    getPackage(project.id)
+      .then((stored) => {
+        if (active) setManifest(stored);
+      })
+      .catch((caught: unknown) => {
+        const missing = caught instanceof Error && caught.message.startsWith('NO_PACKAGE:');
+        if (active && !missing) setError(messageOf(caught));
+      });
+    return () => {
+      active = false;
+    };
+  }, [project]);
 
   const goTo = (next: Step) => setParams({ step: next });
   const patch = (next: Partial<IntakeDraft>) => setDraft((current) => ({ ...current, ...next }));

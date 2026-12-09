@@ -1,4 +1,6 @@
-# IMPLEMENTATION_PLAN.md — Roadster v2 (NHAI Hackathon 8.0)
+Superseded by PLAN.md and TODO.md (8 Dec 2026); kept for reference.
+
+# IMPLEMENTATION_PLAN.md - Roadster v2 (NHAI Hackathon 8.0)
 
 > v1.0 · 5 Dec 2026 · owner: Orchestrator. Defines **what** we build, in which phases, by which lanes, against which contracts. **How** agents behave is in `AGENTS.md`. Per-phase detail is refined by O into `orchestration/plans/P<N>.plan.md` — that file overrides this one for its phase.
 > Deadline: **Mon 7 Dec 2026, 11:00 IST**. ≈ 37 h remain at time of writing (assumes P0 starts ≈ 22:00 IST, 5 Dec; O re-baselines).

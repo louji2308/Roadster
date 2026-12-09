@@ -117,6 +117,11 @@ function errorText(raw: string, status: number): string {
   return `HTTP_ERROR: the request failed with ${status}`;
 }
 
+/** The package stored for a workspace. Rejects with "NO_PACKAGE: ..." when none is stored yet. */
+export async function getPackage(projectId: string): Promise<PackageManifest> {
+  return request<PackageManifest>(`/api/projects/${encodeURIComponent(projectId)}/package`);
+}
+
 export async function runProject(projectId: string): Promise<JobAccepted> {
   return request<JobAccepted>(`/api/projects/${encodeURIComponent(projectId)}/run`, {
     method: 'POST',

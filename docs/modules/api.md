@@ -36,4 +36,4 @@ The local HTTP API that the workbench calls. FastAPI application `roadster.api.a
 - `Store.scoreboard()` without a workspace returns no accuracy and an empty coverage list; accuracy is served per workspace.
 - Evidence cells return EVIDENCE_CELLS_UNAVAILABLE when the source document is not part of the run or is not a workbook.
 - Data directory: `ROADSTER_DATA_DIR`. Default is `.private/api-data` inside the repository, which git ignores.
-- Open: `contracts/openapi.yaml` still describes the old demo workspace (TODO P2-36).
+- The contract text about the old demo workspace was removed on 9 Dec (TODO P2-36).

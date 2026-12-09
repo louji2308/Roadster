@@ -1,4 +1,6 @@
-# Roadster — Tools and Technologies
+Superseded by PLAN.md and TODO.md (8 Dec 2026); kept for reference.
+
+# Roadster - Tools and Technologies
 
 > Superseded in part by `PLAN.md` (8 Dec 2026). AWS is not used (PLAN D-02). This file is rewritten as `docs/VALIDATION.md` and `docs/ARCHITECTURE.md` in P6.
 
