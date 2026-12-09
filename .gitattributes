@@ -4,3 +4,4 @@ orchestration/decisions.md merge=union
 orchestration/channel/*.md merge=union
 orchestration/todo/*.md merge=union
 orchestration/verify/*.md merge=union
+docs/archive/** export-ignore

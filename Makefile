@@ -69,6 +69,9 @@ archive:
 clean:
 	rm -rf .pytest_cache .mypy_cache .ruff_cache dist build *.egg-info
 
+e2e-ui:
+	cd ui && pnpm exec playwright test tests/e2e/path.spec.ts
+
 dev:
 	@echo "Starting API server and UI dev server..."
 	@mkdir -p .private/logs

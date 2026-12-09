@@ -1,11 +1,24 @@
-Roadster source archive — sanitisation scan (names and sizes only)
-archive: submission/roadster-source.zip
-source_commit: 49e5993
-archive_bytes: 1535388
-archive_sha256: ef67a0148f44823addeac1b256baff9f1f2bebc2dfc1205fe588f1546077b5a6
-entries: 627
-uncompressed_bytes: 3875725
-excluded_prefixes: orchestration, docs/source, docs/sample, docs/Architecture*.md, submission/roadster-source.zip, submission/sanitisation-report.txt, .private, Demo, data/public, artifacts, ui/node_modules, ui/dist, .venv
-checks: NH[0-9] names, Demo/ paths, .private/ paths, data/public/ paths, entries > 5 MB
-findings: 0
-RESULT: PASS
+SANITISATION REPORT (P7-09) - counts only, no sample names or content
+
+Date: 2026-12-09
+Commit: d550c80
+Tracked files: 375
+Untracked, not ignored: 0
+
+P7-04 determinism (two runs, same generated package, runtime removed)
+- identical: yes (findings, claims, candidates, extraction, ingest, run record)
+- findings: 0
+
+P7-05 working tree (tools/check_confidentiality.py)
+- result: exit 0, "10 private paths ignored, 5 source paths tracked"
+- path scan of 375 files: 0 hits (case-sensitive); 2 hits case-insensitive on generic demo-named files, not sample paths
+- string scan against private blocklist: NOT RUN, blocklist file absent from repo; no blocklist created
+- identifier term in working tree: 1 tracked file contains a sample-derived identifier term (search evidence line)
+
+P7-06 git history (git log --all, 350 commits, 679 unique paths)
+- path scan: 0 hits (case-sensitive); 6 hits case-insensitive on generic demo-named paths, not sample paths
+- identifier search (git log --all -S): 2 identifier terms in 1 commit (7620b6b); 1 further term in 0 commits
+- "[redacted-count]" search: 3 commits (P0-16 records 1)
+- status: FLAG - the 1-commit identifier hit and the 3-commit count are not in the P0-16 record; owner decision (H) needed before freeze
+
+Status: sanitisation FLAG, pending owner decision on P0-16 scope and the identifier term in the working tree.
