@@ -19,7 +19,7 @@ from roadster.api.deploy import (
     deployed_data_dir,
 )
 from roadster.api.store import default_data_dir
-from roadster.assure.paths import ForbiddenPathError, guard_path
+from roadster.privacy import ForbiddenPathError, guard_path
 
 FORBIDDEN_DATA_DIRS = [
     REPO_ROOT / ".private" / "api-data",
@@ -87,7 +87,7 @@ def test_deployed_import_fails_before_serving() -> None:
     assert "DeployConfigError" in result.stderr
 
 
-def test_vercel_entrypoint_serves_synthetic_app() -> None:
+def test_vercel_entrypoint_imports() -> None:
     env = {key: value for key, value in os.environ.items() if not key.startswith("ROADSTER_")}
     result = subprocess.run(
         [sys.executable, "-c", "import api.index as m; print(m.app.title)"],
@@ -116,13 +116,13 @@ def test_vercel_entrypoint_refuses_private_state_dir() -> None:
     assert "DeployConfigError" in result.stderr
 
 
-def test_deployed_meta_is_synthetic(monkeypatch, tmp_path) -> None:
+def test_deployed_meta_is_real(monkeypatch, tmp_path) -> None:
     state = tmp_path / "state"
     monkeypatch.setenv("ROADSTER_DEPLOY", "1")
     monkeypatch.delenv("ROADSTER_MODE", raising=False)
     monkeypatch.setenv("ROADSTER_DATA_DIR", str(state))
     client = TestClient(create_app())
-    assert client.get("/api/meta").json()["mode"] == "SYNTHETIC"
+    assert client.get("/api/meta").json()["mode"] == "REAL"
     assert default_data_dir() == state
 
 

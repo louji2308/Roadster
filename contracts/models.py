@@ -286,14 +286,7 @@ class ProjectListResponse(ContractModel):
 
 
 class ImportRequest(ContractModel):
-    local_path: str | None = Field(default=None, min_length=1)
-    synthetic_seed: int | None = None
-
-    @model_validator(mode="after")
-    def require_one_import_source(self) -> ImportRequest:
-        if (self.local_path is None) == (self.synthetic_seed is None):
-            raise ValueError("provide exactly one import source")
-        return self
+    local_path: str = Field(min_length=1)
 
 
 class PackageFile(ContractModel):
@@ -310,7 +303,7 @@ class PackageFile(ContractModel):
 class PackageManifest(ContractModel):
     project_id: str
     mode: Mode
-    source: Literal["ZIP", "LOCAL_FOLDER", "SYNTHETIC_SEED"]
+    source: Literal["ZIP", "LOCAL_FOLDER"]
     files: list[PackageFile]
     readable: int = Field(ge=0)
     not_read: int = Field(ge=0)

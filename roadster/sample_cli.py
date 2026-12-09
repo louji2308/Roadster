@@ -22,8 +22,8 @@ from typing import Any
 from contracts.models import ReviewStatus, Severity, Verdict
 
 from roadster import REPO_ROOT
-from roadster.assure.paths import private_root
 from roadster.extract.isolation import recon_document_isolated
+from roadster.privacy import private_root
 
 SAMPLE_FOLDER = "sample"
 RUN_DIR = REPO_ROOT / ".private" / "sample-run"
@@ -132,10 +132,10 @@ def _run() -> int:
     started = time.perf_counter()
     try:
         if (folder / "manifest.json").is_file():
-            result = run_pipeline(seed=0, package=folder, out=RUN_DIR)
+            result = run_pipeline(package=folder, out=RUN_DIR)
         else:
             with stage_folder(folder, RUN_DIR) as staged:
-                result = run_pipeline(seed=0, package=staged, out=RUN_DIR)
+                result = run_pipeline(package=staged, out=RUN_DIR)
     except Exception as error:
         print(f"sample-run: failed · {type(error).__name__}", file=sys.stderr)
         return 1

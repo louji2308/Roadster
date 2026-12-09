@@ -9,7 +9,6 @@ strings) and carries the data mode, so the UI can watermark synthetic results.
 from __future__ import annotations
 
 import hashlib
-import os
 import re
 from pathlib import Path
 from typing import Annotated, Any, Literal
@@ -17,7 +16,6 @@ from typing import Annotated, Any, Literal
 from contracts.models import (
     ApiError,
     ChainageSpineResponse,
-    Claim,
     CoverageResponse,
     EvidenceCell,
     EvidenceCellsResponse,
@@ -36,7 +34,6 @@ from contracts.models import (
     RuleRestoreResponse,
     ScoreboardResponse,
     SheetLocation,
-    UnmappedHeader,
     UnmappedHeadersResponse,
 )
 from fastapi import FastAPI, File, HTTPException, Query, Request, Response, UploadFile
@@ -44,19 +41,14 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from roadster import CONTRACTS_VERSION, REPO_ROOT
-from roadster.api import mock
+from roadster import CONTRACTS_VERSION
 from roadster.api.deploy import check_deployed_config, is_deployed
-from roadster.api.gate import DEMO_PROJECT_ID, blocked
+from roadster.api.gate import blocked
 from roadster.api.jobs import JobRegistry
 from roadster.api.responses import error_response, json_response
-from roadster.api.routes import assurance as assurance_routes
 from roadster.api.store import PROJECT_ID_PATTERN, Store
-from roadster.assure.paths import ForbiddenPathError, guard_path
-from roadster.assure.scoreboard import contract_view
-from roadster.assure.state import SCORED
 from roadster.export import build_context, build_letter_pdf, build_workbook_xlsx
-from roadster.pipeline.cache import read_json
+from roadster.privacy import ForbiddenPathError, guard_path
 from roadster.workspace.crop import UNAVAILABLE as UNAVAILABLE_CROP
 from roadster.workspace.crop import render_crop
 from roadster.workspace.errors import WorkspaceError
@@ -74,24 +66,14 @@ from roadster.workspace.run import run_workspace
 
 MODE_ENV = "ROADSTER_MODE"
 INCOMING_FILE = ".incoming.zip"
-DEPLOY_MESSAGE = (
-    "deployed mode is read-only: uploads, imports and runs are refused; "
-    "the synthetic demo is served as published"
-)
-DEMO_UPLOAD_MESSAGE = (
-    "the demo workspace keeps its recorded run; create a new workspace to upload a package"
-)
-DEMO_PACKAGE = REPO_ROOT / "fixtures" / "synthetic" / "seed-0"
+DEPLOY_MESSAGE = "deployed mode is read-only: uploads, imports and runs are refused"
 XLSX_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 UPLOAD_CHUNK = MB
 
 
 def current_mode() -> str:
-    """Return the data mode: from config, defaulting to SYNTHETIC; always SYNTHETIC when deployed."""
-    if is_deployed():
-        return "SYNTHETIC"
-    mode = os.environ.get(MODE_ENV, "SYNTHETIC").upper()
-    return mode if mode in {"REAL", "SYNTHETIC"} else "SYNTHETIC"
+    """The data is always REAL: the API serves only what the pipeline produced from a package."""
+    return "REAL"
 
 
 def _status_for_refusal(code: str) -> int:
@@ -111,39 +93,6 @@ def _receive(upload: UploadFile, target: Path, max_bytes: int) -> None:
             sink.write(chunk)
     if written == 0:
         raise WorkspaceError("NOT_A_ZIP", "the upload is empty")
-
-
-def demo_not_built(stage: str) -> ApiError:
-    return ApiError(
-        code=f"DEMO_{stage.upper()}_NOT_BUILT",
-        message=(
-            "the demo workspace shows its recorded run and is not re-run by the API; "
-            "create a workspace and add a package to run the pipeline"
-        ),
-    )
-
-
-def demo_document(doc_id: str) -> Path | None:
-    """The synthetic seed package file of the demo's document type, or None when there is none."""
-    document = next((item for item in mock.DOCUMENTS if item.id == doc_id), None)
-    if document is None:
-        return None
-    manifest = read_json(DEMO_PACKAGE / "manifest.json")
-    entries = manifest.get("documents", []) if isinstance(manifest, dict) else []
-    entry = next(
-        (
-            item
-            for item in entries
-            if isinstance(item, dict)
-            and item.get("type") == document.type.value
-            and str(item.get("path", "")).lower().endswith(".pdf")
-        ),
-        None,
-    )
-    if entry is None:
-        return None
-    path = DEMO_PACKAGE / str(entry["path"])
-    return path if path.is_file() else None
 
 
 def safe_stem(code: str) -> str:
@@ -187,8 +136,6 @@ def create_app(
     app.state.store = repo
     app.state.jobs = registry
     app.state.limits = package_limits
-    for route_module in (assurance_routes,):
-        app.include_router(route_module.router)
 
     app.add_middleware(
         CORSMiddleware,
@@ -270,11 +217,9 @@ def create_app(
 
     @app.post("/api/projects/{project_id}/package", status_code=201)
     def upload_package(project_id: str, file: Annotated[UploadFile, File()]) -> JSONResponse:
-        require_project(project_id)
         if is_deployed():
             return deploy_refused()
-        if project_id == DEMO_PROJECT_ID:
-            return error_response(409, "DEMO_WORKSPACE", DEMO_UPLOAD_MESSAGE)
+        require_project(project_id)
         if (refused := busy(project_id)) is not None:
             return refused
         workspace = repo.workspace_dir(project_id)
@@ -291,44 +236,33 @@ def create_app(
 
     @app.post("/api/projects/{project_id}/import", status_code=202)
     def import_project(project_id: str, request: ImportRequest) -> JSONResponse:
-        require_project(project_id)
         if is_deployed():
             return deploy_refused()
+        require_project(project_id)
         if request.local_path is not None and not Path(request.local_path).is_dir():
             return error_response(422, "PATH_NOT_FOUND", "local_path is not an existing folder")
-        if project_id == DEMO_PROJECT_ID:
-            job = registry.fail_now("import", repo.mode, demo_not_built("import"), owner=project_id)
-            return json_response(job, repo.mode, status_code=202)
         if (refused := busy(project_id)) is not None:
             return refused
         workspace = repo.workspace_dir(project_id)
-        if request.local_path is not None:
-            try:
-                source = guard_path(request.local_path)
-            except ForbiddenPathError as exc:
-                return error_response(422, "PATH_REFUSED", str(exc))
-            kind = "LOCAL_FOLDER"
-        else:
-            source = REPO_ROOT / "fixtures" / "synthetic" / f"seed-{request.synthetic_seed}"
-            kind = "SYNTHETIC_SEED"
+        try:
+            source = guard_path(request.local_path)
+        except ForbiddenPathError as exc:
+            return error_response(422, "PATH_REFUSED", str(exc))
 
         def work(report) -> None:
             if not source.is_dir():
-                raise WorkspaceError("SEED_NOT_FOUND", "there is no such synthetic seed package")
+                raise WorkspaceError("PATH_NOT_FOUND", "local_path is not an existing folder")
             report("copy", 50.0)
-            store_folder(workspace, source, project_id, package_limits, source_kind=kind)
+            store_folder(workspace, source, project_id, package_limits, source_kind="LOCAL_FOLDER")
 
         job = registry.start("import", repo.mode, work, owner=project_id)
         return json_response(job, repo.mode, status_code=202)
 
     @app.post("/api/projects/{project_id}/run", status_code=202)
     def run_project(project_id: str) -> JSONResponse:
-        project = require_project(project_id)
         if is_deployed():
             return deploy_refused()
-        if project_id == DEMO_PROJECT_ID:
-            job = registry.fail_now("run", repo.mode, demo_not_built("run"), owner=project_id)
-            return json_response(job, repo.mode, status_code=202)
+        project = require_project(project_id)
         if (refused := busy(project_id)) is not None:
             return refused
         workspace = repo.workspace_dir(project_id)
@@ -384,7 +318,7 @@ def create_app(
             q=q,
         )
         mode = repo.mode_for(project_id)
-        candidates = repo.candidates if project_id == DEMO_PROJECT_ID else repo.workspace_view(project_id).counts.get("candidates")
+        candidates = repo.workspace_view(project_id).counts.get("candidates")
         return json_response(
             FindingListResponse(items=items, total=len(items), mode=mode, candidates=candidates),
             mode,
@@ -415,30 +349,7 @@ def create_app(
         claim, owner = repo.claim(claim_id), repo.claim_owner(claim_id)
         if claim is None or owner is None:
             return error_response(404, "UNKNOWN_CLAIM", f"unknown claim {claim_id}")
-        if owner != DEMO_PROJECT_ID:
-            return _workspace_crop(owner, claim_id)
-        return _demo_crop(claim)
-
-    def _demo_crop(claim: Claim) -> Response:
-        location = claim.anchor.location
-        if not isinstance(location, PdfLocation):
-            return error_response(422, UNAVAILABLE_CROP, page_refusal(location))
-        source = demo_document(claim.anchor.doc_id)
-        if source is None:
-            return error_response(
-                422,
-                UNAVAILABLE_CROP,
-                "the demo's synthetic package has no PDF of this document type",
-            )
-        try:
-            png = render_crop(source, location.page, location.bbox)
-        except WorkspaceError as exc:
-            return error_response(422, exc.code, exc.message)
-        return Response(
-            content=png,
-            media_type="image/png",
-            headers={"X-Roadster-Mode": repo.mode_for(DEMO_PROJECT_ID).value},
-        )
+        return _workspace_crop(owner, claim_id)
 
     def _workspace_crop(owner: str, claim_id: str) -> Response:
         claim = repo.claim(claim_id)
@@ -477,11 +388,7 @@ def create_app(
         claim, owner = repo.claim(claim_id), repo.claim_owner(claim_id)
         if claim is None or owner is None:
             return error_response(404, "UNKNOWN_CLAIM", f"unknown claim {claim_id}")
-        cells = (
-            [EvidenceCell(**cell) for cell in mock.EVIDENCE_CELLS.get(claim_id, ())]
-            if owner == DEMO_PROJECT_ID
-            else []
-        )
+        cells: list[EvidenceCell] = []
         mode = repo.mode_for(owner)
         return json_response(
             EvidenceCellsResponse(mode=mode, anchor=claim.anchor, cells=cells), mode
@@ -493,8 +400,6 @@ def create_app(
         require_project(project_id)
         if (refused := blocked(repo, registry, project_id)) is not None:
             return refused
-        if project_id == DEMO_PROJECT_ID:
-            return json_response(CoverageResponse(mode=repo.mode, records=repo.coverage), repo.mode)
         view = repo.workspace_view(project_id)
         return json_response(
             CoverageResponse(mode=view.mode, records=view.coverage, units=view.units), view.mode
@@ -505,11 +410,6 @@ def create_app(
         require_project(project_id)
         if (refused := blocked(repo, registry, project_id)) is not None:
             return refused
-        if project_id == DEMO_PROJECT_ID:
-            return json_response(
-                ChainageSpineResponse(mode=repo.mode, assets=repo.assets, claims=repo.claims),
-                repo.mode,
-            )
         view = repo.workspace_view(project_id)
         return json_response(
             ChainageSpineResponse(mode=view.mode, assets=view.assets, claims=view.claims),
@@ -521,9 +421,6 @@ def create_app(
         require_project(project_id)
         if (refused := blocked(repo, registry, project_id)) is not None:
             return refused
-        if project_id == DEMO_PROJECT_ID:
-            items = [UnmappedHeader.model_validate(item) for item in repo.unmapped_headers]
-            return json_response(UnmappedHeadersResponse(mode=repo.mode, items=items), repo.mode)
         mode = repo.mode_for(project_id)
         items = repo.workspace_unmapped(project_id)
         return json_response(UnmappedHeadersResponse(mode=mode, items=items), mode)
@@ -533,8 +430,7 @@ def create_app(
         require_project(project_id)
         if (refused := blocked(repo, registry, project_id)) is not None:
             return refused
-        scope = None if project_id == DEMO_PROJECT_ID else project_id
-        repo.map_header(request.observed_header, request.canonical_field, scope)
+        repo.map_header(request.observed_header, request.canonical_field, project_id)
         mode = repo.mode_for(project_id)
         return json_response(
             HeaderMapResponse(
@@ -549,25 +445,19 @@ def create_app(
     # -- assurance and rules --------------------------------------------
     @app.get("/api/assurance/scoreboard")
     def get_scoreboard(project_id: str | None = None) -> JSONResponse:
-        if project_id is not None and project_id != DEMO_PROJECT_ID:
-            require_project(project_id)
-            if (refused := blocked(repo, registry, project_id)) is not None:
-                return refused
-            view = repo.workspace_view(project_id)
-            workspace_payload = {
-                "mode": view.mode.value,
-                "run_id": view.run_id,
-                "accuracy": None,
-                "coverage": [record.model_dump(mode="json") for record in view.coverage],
-            }
-            return json_response(ScoreboardResponse.model_validate(workspace_payload), view.mode)
-        detail = assurance_routes.read_detail()
-        payload = contract_view(detail)
-        if detail["accuracy_state"] != SCORED:
-            payload["accuracy"] = None
-        return json_response(
-            ScoreboardResponse.model_validate(payload), Mode(payload["mode"])
-        )
+        if project_id is None:
+            return json_response(ScoreboardResponse.model_validate(repo.scoreboard()), Mode.REAL)
+        require_project(project_id)
+        if (refused := blocked(repo, registry, project_id)) is not None:
+            return refused
+        view = repo.workspace_view(project_id)
+        workspace_payload = {
+            "mode": view.mode.value,
+            "run_id": view.run_id,
+            "accuracy": None,
+            "coverage": [record.model_dump(mode="json") for record in view.coverage],
+        }
+        return json_response(ScoreboardResponse.model_validate(workspace_payload), view.mode)
 
     @app.get("/api/rules")
     def list_rules() -> JSONResponse:
@@ -590,7 +480,7 @@ def create_app(
         if (refused := blocked(repo, registry, project_id)) is not None:
             return refused
         mode = repo.mode_for(project_id)
-        coverage = repo.coverage if project_id == DEMO_PROJECT_ID else repo.workspace_view(project_id).coverage
+        coverage = repo.workspace_view(project_id).coverage
         context = build_context(
             project.code,
             mode.value,

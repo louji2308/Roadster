@@ -21,10 +21,10 @@ def test_api_meta_matches_c3() -> None:
     assert response.headers["x-roadster-mode"] == payload["mode"]
 
 
-def test_mode_is_explicit_and_defaults_to_synthetic(monkeypatch) -> None:
+def test_mode_is_explicit_and_defaults_to_real(monkeypatch) -> None:
     monkeypatch.delenv("ROADSTER_MODE", raising=False)
     client = TestClient(create_app())
-    assert client.get("/api/meta").json()["mode"] == "SYNTHETIC"
+    assert client.get("/api/meta").json()["mode"] == "REAL"
 
     monkeypatch.setenv("ROADSTER_MODE", "REAL")
     assert client.get("/api/meta").json()["mode"] == "REAL"

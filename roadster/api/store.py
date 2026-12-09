@@ -1,9 +1,9 @@
-"""Repository for the API: the synthetic demo, the workspaces and their runs, and review state.
+"""Repository for the API: the workspaces and their runs, the rule registry, and review state.
 
-The demo workspace is seeded in memory, with its recorded pipeline run from ``artifacts/e2e``
-when that exists. Every other workspace is listed in ``projects.json`` and keeps its package and
-its run under ``workspaces/<id>/``; nothing from one workspace is read for another. Review state
-and header mappings persist as small JSON files under the data directory.
+Every workspace is listed in ``projects.json`` and keeps its package and its run under
+``workspaces/<id>/``; nothing from one workspace is read for another. The rule cards come from the
+registry on disk. Review state and header mappings persist as small JSON files under the data
+directory. There is no demo project and no seeded data.
 """
 
 from __future__ import annotations
@@ -29,8 +29,8 @@ from contracts.models import (
 )
 
 from roadster import REPO_ROOT
-from roadster.api import mock
 from roadster.api.deploy import deployed_data_dir, is_deployed
+from roadster.registry.loader import load_rule_cards
 from roadster.workspace.packages import RUN_DIR
 from roadster.workspace.view import VIEW_FILE, WorkspaceView, load_view
 
@@ -42,7 +42,6 @@ WORKSPACE_HEADER_MAP_FILE = "header-map.json"
 RUN_STATUS_FILE = "status.json"
 WORKSPACES_DIR = "workspaces"
 PROJECT_ID_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$")
-FINDINGS_FILE = REPO_ROOT / "artifacts" / "e2e" / "findings.json"
 
 
 def default_data_dir() -> Path:
@@ -53,12 +52,6 @@ def default_data_dir() -> Path:
     if configured:
         return Path(configured)
     return REPO_ROOT / ".private" / "api-data"
-
-
-def _candidate_count(payload: object) -> int | None:
-    counts = payload.get("counts") if isinstance(payload, dict) else None
-    value = counts.get("candidates") if isinstance(counts, dict) else None
-    return value if isinstance(value, int) and not isinstance(value, bool) and value >= 0 else None
 
 
 def _atomic_write(path: Path, payload: object) -> None:
@@ -92,29 +85,14 @@ class WorkspaceState:
 
 
 class Store:
-    """Synthetic demo repository plus file-backed workspaces and officer-review state."""
+    """File-backed workspaces, the rule registry, and officer-review state."""
 
-    mode = Mode.SYNTHETIC
+    mode = Mode.REAL
 
     def __init__(self, data_dir: Path | None = None) -> None:
         self.data_dir = Path(data_dir) if data_dir is not None else default_data_dir()
-        self.projects = [mock.PROJECT]
-        self.assets = list(mock.ASSETS)
-        self.claims = list(mock.CLAIMS)
-        self.coverage = list(mock.COVERAGE)
-        self.rules = list(mock.RULES)
-        self.unmapped_headers = [dict(item) for item in mock.UNMAPPED_HEADERS]
-        self.pipeline_findings = not is_deployed() and FINDINGS_FILE.is_file()
-        self.candidates: int | None = None
-        if self.pipeline_findings:
-            payload = json.loads(FINDINGS_FILE.read_text(encoding="utf-8-sig"))
-            findings = [Finding.model_validate(item) for item in payload["findings"]]
-            if any(finding.mode != Mode.SYNTHETIC for finding in findings):
-                raise ValueError("Pipeline findings must be synthetic")
-            self.candidates = _candidate_count(payload)
-        else:
-            findings = mock.FINDINGS
-        self.findings = {finding.id: finding for finding in findings}
+        self.projects: list[Project] = []
+        self.rules: list[RuleCard] = list(load_rule_cards())
         self.reviews: dict[str, Review] = {}
         self._header_map: dict[str, str] = {}
         self._rule_state: dict[str, str] = {}
@@ -132,11 +110,6 @@ class Store:
                     self.reviews[finding_id] = Review.model_validate(record)
                 except ValueError:
                     continue
-        headers = _read_json(self.data_dir / HEADER_MAP_FILE)
-        if isinstance(headers, dict):
-            self._header_map = {
-                str(key): str(value) for key, value in headers.items() if isinstance(value, str)
-            }
         rules = _read_json(self.data_dir / RULE_STATE_FILE)
         if isinstance(rules, dict):
             self._rule_state = {
@@ -156,13 +129,13 @@ class Store:
             except ValueError:
                 continue
             known = any(existing.id == project.id for existing in self.projects)
-            if project.id != mock.PROJECT.id and not known and PROJECT_ID_PATTERN.match(project.id):
+            if not known and PROJECT_ID_PATTERN.match(project.id):
                 self.projects.append(project)
 
     def save_projects(self) -> None:
         if is_deployed():
             return
-        listed = [item.model_dump(mode="json") for item in self.projects if item.id != mock.PROJECT.id]
+        listed = [item.model_dump(mode="json") for item in self.projects]
         _atomic_write(self.data_dir / PROJECTS_FILE, listed)
 
     def _apply_state(self) -> None:
@@ -170,11 +143,6 @@ class Store:
             status = self._rule_state.get(rule.id)
             if status in {"ACTIVE", "ADVISORY_ONLY", "DISABLED"}:
                 rule.status = status  # type: ignore[assignment]
-        self.unmapped_headers = [
-            item
-            for item in self.unmapped_headers
-            if item["observed_header"] not in self._header_map
-        ]
 
     def _save_reviews(self) -> None:
         _atomic_write(
@@ -235,8 +203,6 @@ class Store:
         return view
 
     def mode_for(self, project_id: str) -> Mode:
-        if project_id == mock.PROJECT.id:
-            return self.mode
         return self.workspace_view(project_id).mode
 
     def write_run_status(self, project_id: str, record: dict[str, Any]) -> None:
@@ -246,12 +212,7 @@ class Store:
 
     # -- reads -----------------------------------------------------------
     def finding(self, finding_id: str) -> Finding | None:
-        found = self.findings.get(finding_id)
-        if found is not None:
-            return found
         for project in self.projects:
-            if project.id == mock.PROJECT.id:
-                continue
             view = self.workspace_state(project.id).view
             if view is None:
                 continue
@@ -267,12 +228,7 @@ class Store:
         return self._claim_and_owner(claim_id)[1]
 
     def _claim_and_owner(self, claim_id: str) -> tuple[Claim | None, str | None]:
-        for claim in self.claims:
-            if claim.id == claim_id:
-                return claim, mock.PROJECT.id
         for project in self.projects:
-            if project.id == mock.PROJECT.id:
-                continue
             view = self.workspace_state(project.id).view
             if view is None:
                 continue
@@ -291,17 +247,14 @@ class Store:
     def list_findings(
         self,
         *,
-        project_id: str | None = None,
+        project_id: str,
         severity: str | None = None,
         verdict: str | None = None,
         rule: str | None = None,
         status: str | None = None,
         q: str | None = None,
     ) -> list[Finding]:
-        if project_id is None or project_id == mock.PROJECT.id:
-            source = list(self.findings.values())
-        else:
-            source = list(self.workspace_view(project_id).findings)
+        source = list(self.workspace_view(project_id).findings)
         needle = q.casefold() if q else None
         selected: list[Finding] = []
         for finding in source:
@@ -348,12 +301,7 @@ class Store:
         return mapping
 
     def scoreboard(self) -> dict[str, object]:
-        return {
-            "mode": self.mode.value,
-            "run_id": None,
-            "accuracy": None,
-            "coverage": self.coverage,
-        }
+        return {"mode": self.mode.value, "run_id": None, "accuracy": None, "coverage": []}
 
     def coverage_of(self, project_id: str) -> list[CoverageRecord]:
         return list(self.workspace_view(project_id).coverage)
@@ -367,14 +315,7 @@ class Store:
         self._save_reviews()
         return stored
 
-    def map_header(self, observed: str, canonical: str, project_id: str | None = None) -> None:
-        if project_id is None or project_id == mock.PROJECT.id:
-            self._header_map[observed] = canonical
-            _atomic_write(self.data_dir / HEADER_MAP_FILE, self._header_map)
-            self.unmapped_headers = [
-                item for item in self.unmapped_headers if item["observed_header"] != observed
-            ]
-            return
+    def map_header(self, observed: str, canonical: str, project_id: str) -> None:
         mapping = dict(self._workspace_map(project_id))
         mapping[observed] = canonical
         _atomic_write(self.workspace_dir(project_id) / WORKSPACE_HEADER_MAP_FILE, mapping)

@@ -24,7 +24,7 @@ from contracts.models import (
     Project,
     UnmappedHeader,
 )
-from roadster.assure.coverage import build_coverage
+from roadster.coverage import build_coverage
 from roadster.pipeline.cache import read_json, write_json
 from roadster.workspace.classify import PACKAGE_MANIFEST, READABLE
 from roadster.workspace.packages import InventoryItem
