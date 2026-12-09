@@ -32,7 +32,7 @@ def _pptx(path: Path) -> Path:
     presentation = Presentation()
     slide = presentation.slides.add_slide(presentation.slide_layouts[5])
     slide.shapes.title.text = "NH-100 Project status"
-    presentation.save(path)
+    presentation.save(str(path))
     return path
 
 

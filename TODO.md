@@ -124,7 +124,7 @@ Do not delete items. If an item becomes impossible, change it to a logged decisi
 - [ ] P2-22 Name the review actions — done when: `POST /api/findings/{id}/review` accepts exactly CONFIRM, NOT_USEFUL (with reason), RESOLVED, FOLLOW_UP and remarks; a test covers each and each persists.
 
 ### P2-E Gate
-- [ ] P2-23 Run the unit suite on the real pipeline — done when: `make verify-fast` is green and the count of tests per directory is written to `docs/STATUS.md` (created in P3-09).
+- [x] P2-23 Run the unit suite on the real pipeline — done when: `make verify-fast` is green and the count of tests per directory is written to `docs/STATUS.md` (created in P3-09).
 
 **Phase P2 exit:** P2-01 through P2-23 are `[x]`.
 
@@ -307,3 +307,6 @@ Single doc set (D-12). Every number comes from `docs/STATUS.md` or a run record.
 - P2-30 DONE (8 Dec): read_chainage_in_context in roadster/ledger/chainage.py; table builder passes header_is_chainage for chainage headers. Decision (8 Dec): km.metres metres group is exactly three digits; 12.5 abstains (MALFORMED) rather than reading as 12005 m. Tests tests/ledger/test_chainage_context.py.
 - P1-27 DONE with notes (8 Dec): no dependency removed (already gone with the deleted modules); LICENSES.csv deduplicated and types-PyYAML added; open: python-multipart missing from requirements.txt (the upload route needs it) and FastAPI transitive packages absent from LICENSES.csv. The P2-23 gate is NOT passed: mypy fails with 20 errors (see below).
 - P2-23 NOT PASSED (8 Dec): make verify-fast stops at typecheck (mypy, 20 errors in 12 files; first: roadster/engines/precedence/__init__.py:140 RunContext has no attribute mode). lint, pytest, contract-check, confidentiality-check, licence-check pass.
+- P2-23 PASSED (8 Dec): make verify-fast exits 0 (lint, typecheck, pytest, contract-check, confidentiality-check, licence-check). mypy: 30 errors fixed (contracts/protocols.py RunContext protocol gained mode; verdict.py confidence_level Literal; test fakes). Two type-ignore lines in contracts/protocols.py for runtime-stamped engine attributes, with reason. requirements.txt: python-multipart pinned to the uv.lock version (the upload route needs it).
+- Licence warnings to review under P6-10: lightningcss (MPL-2.0, UI build tool) and hypothesis (MPL-2.0, test tool). Neither is linked into the product; file-level copyleft only.
+- Format: ruff format --check flags 26 files already unformatted before this work; not in scope of the gate.

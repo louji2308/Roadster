@@ -248,7 +248,9 @@ def _read_placemarks_or_slides(
             claims = claims_from_placemarks(document.id, document.revision, placemarks)
             units = [ReadUnit(kind="placemarks", ref="doc.kml", read=True, reason=None)]
         else:
-            slides = [{"slide": number, "text": text} for number, text in extract_slide_text(document.path)]
+            slides: list[dict[str, Any]] = [
+                {"slide": number, "text": text} for number, text in extract_slide_text(document.path)
+            ]
             claims = claims_from_slides(document.id, document.revision, document.type.value, slides)
             units = [ReadUnit(kind="slide", ref=item["slide"], read=True, reason=None) for item in slides]
     except Exception:

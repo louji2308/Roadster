@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from datetime import date
 from decimal import Decimal
 
-from contracts.models import Basis, Claim, Mode
+from contracts.models import Basis, Claim, Mode, Provision
 from roadster.engines.arithmetic import Arithmetic
 from roadster.engines.precedence import (
     RULE_AMBIGUOUS,
@@ -17,11 +18,14 @@ from roadster.engines.precedence import (
 from tests.skeptic.factories import anchor, claim
 
 
-@dataclass(frozen=True)
+@dataclass
 class _Ctx:
     claims: tuple[Claim, ...]
     document_types: dict[str, str] = field(default_factory=dict)
     mode: Mode = Mode.REAL
+    provisions: tuple[Provision, ...] = ()
+    project_code: str = ""
+    bid_date: date | None = None
 
 
 def _entity(value: Claim, entity_type: str) -> Claim:

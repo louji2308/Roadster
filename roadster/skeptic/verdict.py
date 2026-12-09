@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from decimal import ROUND_HALF_UP, Decimal
+from typing import Literal
 
 from contracts.models import Candidate, Claim, Provenance, Severity, Verdict
 
@@ -29,7 +30,9 @@ def assign_verdict(candidate: Candidate, checks: Sequence[Check], *, complete: b
     return Verdict.CONFLICT
 
 
-def confidence_level(raw: float, reads: int, checks: Sequence[Check]) -> str:
+def confidence_level(
+    raw: float, reads: int, checks: Sequence[Check]
+) -> Literal["HIGH", "MEDIUM", "LOW"]:
     """Categorical confidence of a Finding: HIGH, MEDIUM or LOW. It is a level, not a probability.
 
     ``raw`` is the measured anchor score (EXACT_TEXT or TEXT_WITHOUT_POSITION), ``reads`` the

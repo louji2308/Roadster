@@ -11,6 +11,7 @@ from contracts.models import (
     Claim,
     CoverageRecord,
     Finding,
+    Mode,
     Provision,
 )
 
@@ -29,6 +30,7 @@ class RunContext(Protocol):
     provisions: tuple[Provision, ...]
     project_code: str
     bid_date: date | None
+    mode: Mode
 
 
 class Extractor(Protocol):
@@ -62,7 +64,7 @@ class Registry(Protocol):
 
 def register_extractor(cls: type[Extractor]) -> type[Extractor]:
     """Decorator target; implementations are discovered by module scanning."""
-    cls.__roadster_extractor__ = True
+    cls.__roadster_extractor__ = True  # type: ignore[attr-defined]  # read by module discovery; undeclared on the Protocol
     return cls
 
 
@@ -70,8 +72,8 @@ def register_engine(engine_id: str, families: tuple[str, ...]):
     """Decorator target; the engine registry is data-driven and auto-discovered."""
 
     def decorate(cls: type[Engine]) -> type[Engine]:
-        cls.engine_id = engine_id
-        cls.families = families
+        cls.engine_id = engine_id  # type: ignore[attr-defined]  # read by engine discovery; undeclared on the Protocol
+        cls.families = families  # type: ignore[attr-defined]  # read by engine discovery; undeclared on the Protocol
         return cls
 
     return decorate

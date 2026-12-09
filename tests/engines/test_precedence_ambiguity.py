@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from datetime import date
 
-from contracts.models import Claim, Mode
+from contracts.models import Claim, Mode, Provision
 from roadster.engines.precedence import (
     RULE_AMBIGUOUS,
     PrecedenceEngine,
@@ -15,11 +16,14 @@ from roadster.engines.precedence import (
 from tests.skeptic.factories import claim
 
 
-@dataclass(frozen=True)
+@dataclass
 class _Ctx:
     claims: tuple[Claim, ...]
     document_types: dict[str, str] = field(default_factory=dict)
     mode: Mode = Mode.REAL
+    provisions: tuple[Provision, ...] = ()
+    project_code: str = ""
+    bid_date: date | None = None
 
 
 def _project(claim_id: str, value: str, doc_id: str) -> Claim:

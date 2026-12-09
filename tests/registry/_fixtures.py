@@ -7,7 +7,16 @@ from datetime import date
 from decimal import Decimal
 from typing import Any
 
-from contracts.models import Anchor, Basis, Claim, PdfLocation, Provenance, Provision, RuleCard
+from contracts.models import (
+    Anchor,
+    Basis,
+    Claim,
+    Mode,
+    PdfLocation,
+    Provenance,
+    Provision,
+    RuleCard,
+)
 
 
 def provision(
@@ -85,3 +94,4 @@ class Ctx:
     project_code: str = "SYNTH-PROJECT"
     bid_date: date | None = date(2019, 6, 1)
     extra: dict[str, Any] = field(default_factory=dict)
+    mode: Mode = Mode.REAL
