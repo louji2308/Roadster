@@ -34,6 +34,7 @@ from roadster.extract.workbook import WorkbookCell, extract_workbook
 from roadster.ingest.inventory import SUPPORTED_FORMATS, inspect_document
 from roadster.ledger.claims import Table as LedgerTable
 from roadster.ledger.claims import TableCell, TableContext, table_to_claims
+from roadster.ledger.confidence import EXACT_TEXT, table_confidence
 from roadster.ledger.numbers import read_decimal
 from roadster.ledger.repository import Repository
 from roadster.pipeline.cache import read_json
@@ -271,6 +272,7 @@ def extract_document(
         revision=document.revision,
         extractor=extractor,
         basis=Basis.UNKNOWN,
+        confidence=table_confidence(extractor, [cell for table in tables for cell in table.cells]),
     )
     claims: list[Claim] = []
     for table in tables:
@@ -480,7 +482,7 @@ def _extra_cell_claim(
             revision=document.revision,
             location=PdfLocation(page=page, bbox=cell.bbox),
             extractor="pdfplumber",
-            confidence=1,
+            confidence=EXACT_TEXT,
         ),
     )
 

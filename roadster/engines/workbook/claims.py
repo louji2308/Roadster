@@ -9,6 +9,7 @@ from hashlib import sha256
 from contracts.models import Anchor, Basis, Claim, SheetLocation
 
 from roadster.extract.workbook import WorkbookCell
+from roadster.ledger.confidence import EXACT_TEXT
 
 ENTITY_TYPE = "workbook_cell"
 EXTRACTOR = "openpyxl"
@@ -41,7 +42,7 @@ def _claim(
             revision=revision,
             location=SheetLocation(sheet=cell.sheet, cell=cell.cell),
             extractor=EXTRACTOR,
-            confidence=1,
+            confidence=EXACT_TEXT,
         ),
     )
 

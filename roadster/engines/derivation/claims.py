@@ -16,6 +16,7 @@ from contracts.models import Anchor, Basis, Claim, EmptyState, PdfLocation
 
 from roadster.extract.pdf import Page
 from roadster.ledger.chainage import ParseProblem, read_chainage
+from roadster.ledger.confidence import EXACT_TEXT
 
 LIMIT = "project_limit"
 STATED = "stated_length"
@@ -34,7 +35,7 @@ def _anchor(doc_id: str, revision: str, page: Page) -> Anchor:
         revision=revision,
         location=PdfLocation(page=page.number, bbox=bbox),
         extractor="pdfplumber",
-        confidence=1,
+        confidence=EXACT_TEXT,
     )
 
 

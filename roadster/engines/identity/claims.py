@@ -13,6 +13,7 @@ from hashlib import sha256
 from contracts.models import Anchor, Basis, Claim, PdfLocation, SheetLocation
 
 from roadster.extract.pdf import Page
+from roadster.ledger.confidence import EXACT_TEXT
 
 ENTITY_TYPE = "project_identity"
 CODE = re.compile(r"\bNH-\d{3}\b")
@@ -35,7 +36,7 @@ def _claim(doc_id: str, revision: str, doc_type: str, code: str, location, extra
             revision=revision,
             location=location,
             extractor=extractor,
-            confidence=1,
+            confidence=EXACT_TEXT,
         ),
     )
 

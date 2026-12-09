@@ -14,6 +14,7 @@ from contracts.models import Anchor, Basis, Claim, EmptyState, PdfLocation
 
 from roadster.extract.pdf import Cell, Table
 from roadster.ledger.chainage import ParseProblem, read_chainage
+from roadster.ledger.confidence import EXACT_TEXT
 from roadster.match.headers import map_headers
 
 ENTITY_TYPE = "tcs_interval"
@@ -90,7 +91,7 @@ def _base(
             revision=revision,
             location=PdfLocation(page=page, bbox=cell.bbox),
             extractor=EXTRACTOR,
-            confidence=1,
+            confidence=EXACT_TEXT,
         ),
     }
 

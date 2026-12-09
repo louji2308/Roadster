@@ -16,6 +16,7 @@ from contracts.models import Anchor, Basis, Claim, EmptyState, PdfLocation, Shee
 from roadster.extract.kmz import Placemark
 from roadster.extract.pdf import Cell, Table
 from roadster.ledger.chainage import ParseProblem, read_chainage
+from roadster.ledger.confidence import EXACT_TEXT
 from roadster.match.headers import map_headers
 
 PLACEMARK = "kmz_placemark"
@@ -64,7 +65,7 @@ def claims_from_placemarks(
                     revision=revision,
                     location=SheetLocation(sheet="placemarks", cell=f"row {index + 1}"),
                     extractor="kml",
-                    confidence=1,
+                    confidence=EXACT_TEXT,
                 ),
             )
         )
@@ -110,7 +111,7 @@ def _structure_claim(doc_id: str, revision: str, code: str, cell: Cell, page: in
             revision=revision,
             location=PdfLocation(page=page, bbox=cell.bbox),
             extractor="pdfplumber",
-            confidence=1,
+            confidence=EXACT_TEXT,
         ),
     }
     if isinstance(parsed, ParseProblem):
