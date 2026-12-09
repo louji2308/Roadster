@@ -18,10 +18,10 @@ from roadster.extract.pdf import Cell, Table
 from roadster.ledger.chainage import ParseProblem, read_chainage
 from roadster.ledger.confidence import EXACT_TEXT
 from roadster.match.headers import map_headers
+from roadster.match.patterns import pattern
 
 PLACEMARK = "kmz_placemark"
 STRUCTURE = "structure_chainage"
-_CODE = re.compile(r"^\s*([A-Z]{2}-\d{2})\b")
 _CHAINAGE_TOKEN = re.compile(r"\d{1,4}\s*\+\s*\d{1,5}(?:[.,]\d+)?")
 
 
@@ -90,16 +90,31 @@ def claims_from_structure_table(doc_id: str, revision: str, page: int, table: Ta
             continue
         row = grid[row_number]
         description = row.get(names["description"])
-        chainage = row.get(names["chainage"])
-        code = _CODE.match(description.text) if description is not None else None
-        if code is None or chainage is None:
+        if description is None:
             continue
-        claims.append(_structure_claim(doc_id, revision, code.group(1), chainage, page))
+        code = pattern("structure_code_prefix").test(description.text)
+        if code is None:
+            continue
+        chainage = row.get(names["chainage"])
+        claims.append(
+            _structure_claim(doc_id, revision, code.group(1), chainage, description, page)
+        )
     return claims
 
 
-def _structure_claim(doc_id: str, revision: str, code: str, cell: Cell, page: int) -> Claim:
-    parsed = read_chainage(chainage_text(cell.text))
+def _structure_claim(
+    doc_id: str,
+    revision: str,
+    code: str,
+    chainage: Cell | None,
+    description: Cell,
+    page: int,
+) -> Claim:
+    """A chainage claim for one structure row; a blank or absent chainage is UNREADABLE."""
+
+    cell = chainage if chainage is not None else description
+    text = chainage.text if chainage is not None else ""
+    parsed = read_chainage(chainage_text(text))
     base = {
         "id": _claim_id(doc_id, revision, STRUCTURE, code, "chainage"),
         "entity_type": STRUCTURE,
@@ -115,7 +130,7 @@ def _structure_claim(doc_id: str, revision: str, code: str, cell: Cell, page: in
         ),
     }
     if isinstance(parsed, ParseProblem):
-        return Claim(**base, literal=cell.text, empty_state=EmptyState.UNREADABLE)  # type: ignore[arg-type]
+        return Claim(**base, literal=text, empty_state=EmptyState.UNREADABLE)  # type: ignore[arg-type]
     return Claim(
         **base,  # type: ignore[arg-type]
         literal=str(parsed.metres),

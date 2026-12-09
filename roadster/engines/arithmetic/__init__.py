@@ -102,7 +102,12 @@ def _line_amounts(rows: dict[tuple[str, str], dict[str, Claim]], mode: Mode) -> 
         expected = q2(quantity.value_decimal * rate.value_decimal)  # type: ignore[operator]
         if expected != q2(amount.value_decimal):  # type: ignore[arg-type]
             out.append(
-                _candidate(RULE_LINE, [amount, quantity, rate], "AMOUNT != QUANTITY x RATE", mode)
+                _candidate(
+                    RULE_LINE,
+                    [amount, quantity, rate],
+                    "AMOUNT != QUANTITY x RATE (2 DP, ROUND_HALF_UP)",
+                    mode,
+                )
             )
     return out
 
@@ -134,7 +139,10 @@ def _subtotals(rows: dict[tuple[str, str], dict[str, Claim]], mode: Mode) -> lis
             members = [a for a in amounts if a is not None]
             out.append(
                 _candidate(
-                    RULE_SUBTOTAL, [subtotal, *members], "SUBTOTAL != SUM OF COMPONENTS", mode
+                    RULE_SUBTOTAL,
+                    [subtotal, *members],
+                    "SUBTOTAL != SUM OF COMPONENTS (2 DP, ROUND_HALF_UP)",
+                    mode,
                 )
             )
     return out
@@ -170,7 +178,12 @@ def _derived_length(claims: tuple[Claim, ...], mode: Mode) -> list[Candidate]:
         expected_km = (span.end_m - span.start_m) / Decimal(1000)
         if q2(expected_km) != q2(claim.value_decimal):
             out.append(
-                _candidate(RULE_DERIVED, [claim, limit_claim], "LENGTH != LIMITS DIFFERENCE", mode)
+                _candidate(
+                    RULE_DERIVED,
+                    [claim, limit_claim],
+                    "LENGTH != LIMITS DIFFERENCE (2 DP, ROUND_HALF_UP)",
+                    mode,
+                )
             )
     return out
 

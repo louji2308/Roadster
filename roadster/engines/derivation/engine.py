@@ -8,7 +8,7 @@ limit pairs in the ledger mean the reference is ambiguous, so nothing is emitted
 from __future__ import annotations
 
 from collections import defaultdict
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 
 from contracts.models import Candidate, Claim, Mode
 from contracts.protocols import RunContext, register_engine
@@ -43,13 +43,13 @@ class DerivationChainEngine:
         start_claim, end_claim = limits["start_m"], limits["end_m"]
         assert start_claim.value_decimal is not None and end_claim.value_decimal is not None
         implied = ((end_claim.value_decimal - start_claim.value_decimal) / METRES_PER_KM).quantize(
-            KM_PLACES
+            KM_PLACES, rounding=ROUND_HALF_UP
         )
         out: list[Candidate] = []
         for claim in ctx.claims:
             if claim.entity_type != STATED or claim.value_decimal is None:
                 continue
-            if claim.value_decimal.quantize(KM_PLACES) != implied:
+            if claim.value_decimal.quantize(KM_PLACES, rounding=ROUND_HALF_UP) != implied:
                 out.append(
                     Candidate(
                         rule_id="DERIVATION",

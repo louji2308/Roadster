@@ -48,6 +48,13 @@ def test_rules_come_from_the_registry(client: TestClient) -> None:
     assert {item["id"] for item in items} == {card.id for card in load_rule_cards()}
 
 
+def test_rule_cards_carry_their_provenance(client: TestClient) -> None:
+    items = client.get("/api/rules").json()["items"]
+    assert items
+    assert all(item["provenance"] in {"A", "B", "C"} for item in items)
+    assert all(item["provision_ids"] for item in items)
+
+
 def test_run_without_a_package_is_refused(client: TestClient, tmp_path) -> None:
     client = TestClient(create_app(store=Store(tmp_path / "data")))
     client.post("/api/projects", json=_project("P-REAL-02"))

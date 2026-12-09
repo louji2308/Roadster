@@ -93,6 +93,11 @@ def test_read_survives_when_all_readable() -> None:
     assert check.outcome is RefutationOutcome.CLEARED
 
 
+def test_read_not_applicable_without_claims() -> None:
+    check = check_read(candidate("a"), [], SkepticContext())
+    assert check.outcome is RefutationOutcome.NOT_APPLICABLE
+
+
 def test_provision_refuted_when_no_provision_in_force() -> None:
     ctx = SkepticContext(bid_date=date(2026, 6, 1))
     check = check_provision(candidate("a", reason="BELOW_THRESHOLD"), [claim("a", "10.00")], ctx)

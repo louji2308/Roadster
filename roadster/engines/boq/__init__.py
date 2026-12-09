@@ -111,7 +111,7 @@ def _area(items: dict[tuple[str, str], dict[str, Claim]], mode: Mode) -> list[Ca
                 _candidate(
                     RULE_AREA,
                     [row["boq_quantity"], row["boq_length"], row["boq_width"]],
-                    "QUANTITY != LENGTH x WIDTH",
+                    "QUANTITY != LENGTH x WIDTH (2 DP, ROUND_HALF_UP)",
                     mode,
                 )
             )

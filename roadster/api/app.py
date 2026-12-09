@@ -1,8 +1,7 @@
 """FastAPI application for the local-only Roadster officer workbench API.
 
-Implements the C3 surface in ``contracts/openapi.yaml``. The demo workspace answers from its
-recorded run; every other workspace answers from its own uploaded package and its own real
-pipeline run. Every response is serialised through the Pydantic contract models (decimals stay
+Implements the C3 surface in ``contracts/openapi.yaml``. Every workspace answers from its own
+uploaded package and its own real pipeline run. Every response is serialised through the Pydantic contract models (decimals stay
 strings) and carries the data mode (always REAL), so the UI can show it.
 """
 
@@ -17,7 +16,6 @@ from contracts.models import (
     ApiError,
     ChainageSpineResponse,
     CoverageResponse,
-    EvidenceCell,
     EvidenceCellsResponse,
     FindingListResponse,
     HeaderMapRequest,
@@ -30,6 +28,7 @@ from contracts.models import (
     ProjectListResponse,
     Review,
     ReviewResponse,
+    ReviewStatus,
     RuleListResponse,
     RuleRestoreResponse,
     ScoreboardResponse,
@@ -42,6 +41,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from roadster import CONTRACTS_VERSION
+from roadster.api.cells import neighbourhood
 from roadster.api.deploy import check_deployed_config, is_deployed
 from roadster.api.gate import blocked
 from roadster.api.jobs import JobRegistry
@@ -69,6 +69,13 @@ INCOMING_FILE = ".incoming.zip"
 DEPLOY_MESSAGE = "deployed mode is read-only: uploads, imports and runs are refused"
 XLSX_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 UPLOAD_CHUNK = MB
+UNAVAILABLE_CELLS = "EVIDENCE_CELLS_UNAVAILABLE"
+REVIEW_ACTIONS = (
+    ReviewStatus.CONFIRMED,
+    ReviewStatus.NOT_USEFUL,
+    ReviewStatus.RESOLVED,
+    ReviewStatus.FOLLOW_UP,
+)
 
 
 def current_mode() -> str:
@@ -337,6 +344,16 @@ def create_app(
             return error_response(
                 422, "FINDING_ID_MISMATCH", "review.finding_id must match the path finding_id"
             )
+        if review.status not in REVIEW_ACTIONS:
+            return error_response(
+                422,
+                "REVIEW_STATUS_NOT_ALLOWED",
+                "status must be one of " + ", ".join(REVIEW_ACTIONS),
+            )
+        if review.status is ReviewStatus.NOT_USEFUL and review.reason_code is None:
+            return error_response(
+                422, "REASON_REQUIRED", "a NOT_USEFUL review needs a reason_code"
+            )
         try:
             stored = repo.add_review(review)
         except KeyError:
@@ -388,8 +405,27 @@ def create_app(
         claim, owner = repo.claim(claim_id), repo.claim_owner(claim_id)
         if claim is None or owner is None:
             return error_response(404, "UNKNOWN_CLAIM", f"unknown claim {claim_id}")
-        cells: list[EvidenceCell] = []
         mode = repo.mode_for(owner)
+        location = claim.anchor.location
+        if not isinstance(location, SheetLocation):
+            return error_response(
+                422,
+                UNAVAILABLE_CELLS,
+                "the evidence is a PDF page location; workbook cells exist only for sheet anchors",
+            )
+        relative = repo.workspace_view(owner).documents.get(claim.anchor.doc_id)
+        if relative is None:
+            return error_response(
+                422, UNAVAILABLE_CELLS, "the source document is not part of this workspace run"
+            )
+        if not relative.lower().endswith(".xlsx"):
+            return error_response(422, UNAVAILABLE_CELLS, "the source document is not a workbook")
+        try:
+            cells = neighbourhood(
+                repo.workspace_dir(owner) / PACKAGE_DIR / relative, location.sheet, location.cell
+            )
+        except WorkspaceError as exc:
+            return error_response(422, exc.code, exc.message)
         return json_response(
             EvidenceCellsResponse(mode=mode, anchor=claim.anchor, cells=cells), mode
         )

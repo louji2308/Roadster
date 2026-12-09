@@ -26,6 +26,7 @@ RULE_IDS = (
     "INTERVAL-GAP",
     "KMZ-SPACING",
     "DERIVATION",
+    "PREC-AMBIGUOUS",
 )
 
 
@@ -66,6 +67,18 @@ def test_provenance_c_is_advisory_only() -> None:
 
 def test_no_provenance_never_exceeds_major() -> None:
     assert _severity(None) is not Severity.CRITICAL
+
+
+def test_precedence_ambiguity_is_minor_not_major_without_provenance() -> None:
+    severity = assign_severity(
+        candidate("c1", "c2", family="PREC-AMBIGUOUS", rule="PREC-AMBIGUOUS"),
+        Verdict.CONFLICT,
+        [],
+        None,
+        2,
+        load_policy(),
+    )
+    assert severity is Severity.MINOR
 
 
 def test_provenance_a_may_reach_major() -> None:

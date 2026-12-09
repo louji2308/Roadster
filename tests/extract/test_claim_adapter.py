@@ -5,6 +5,7 @@ from contracts.models import DocType, Document, PdfLocation
 from contracts.protocols import DocumentInput
 from reportlab.pdfgen import canvas
 from roadster.extract.claim_adapter import PdfClaimExtractor
+from roadster.ledger.confidence import EXACT_TEXT
 
 
 def test_pdf_extractor_emits_anchored_contract_claims(tmp_path):
@@ -34,6 +35,8 @@ def test_pdf_extractor_emits_anchored_contract_claims(tmp_path):
     assert claims[0].anchor.doc_id == doc.id
     assert isinstance(claims[0].anchor.location, PdfLocation)
     assert claims[0].anchor.location.page == 1
+    assert all(claim.anchor.confidence == EXACT_TEXT for claim in claims)
+    assert all(claim.anchor.extractor == "pdfplumber" for claim in claims)
     assert extractor.coverage()[0].checked == 1
     assert [claim.id for claim in claims] == [
         claim.id for claim in extractor.extract(cast(DocumentInput, doc))
