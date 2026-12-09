@@ -270,3 +270,35 @@
 .rb-evidence__figure { margin: 0; display: grid; gap: 6px; }
 .rb-evidence__image { max-width: 100%; border: 1px solid #000; border-radius: 20px; background: #ffffff; }
 .rb-evidence__note { margin: 0; }
+.rb-evidence__figure figcaption { display: grid; gap: 2px; font-family: 'Hanken Grotesk', Arial, sans-serif; font-size: 15px; }
+
+.rb-row__cell {
+  position: absolute;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  pointer-events: none;
+  font-size: 16px;
+}
+
+.rb-row__id,
+.rb-row__severity,
+.rb-row__state {
+  font-family: 'IBM Plex Mono', monospace;
+  font-weight: 500;
+}
+
+.rb-row__id { left: 17px; top: 12px; width: 150px; }
+.rb-row__text { left: 191px; top: 12px; width: 490px; }
+.rb-row__meta { left: 191px; top: 31px; width: 490px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #50605a; }
+.rb-row__chainage { left: 710px; top: 12px; width: 150px; }
+.rb-row__severity { left: 886px; top: 12px; width: 150px; }
+.rb-row__state { left: 1046px; top: 12px; width: 110px; }
+
+.rb-facts { width: 1312px; margin: 0 auto 24px; font-family: 'Hanken Grotesk', Arial, sans-serif; font-size: 15px; }
+.rb-facts h2 { font-size: 20px; margin: 0 0 12px; }
+.rb-facts h3 { font-size: 16px; margin: 16px 0 8px; }
+.rb-facts dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 24px; margin: 0; }
+.rb-facts dl > div { display: grid; gap: 2px; }
+.rb-facts dt { font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #50605a; }
+.rb-facts dd { margin: 0; }

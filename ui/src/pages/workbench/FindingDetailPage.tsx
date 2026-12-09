@@ -7,10 +7,11 @@ import { StatePanel, Watermark } from '../../components/kit';
 import { EvidenceCrop } from '../../components/evidence/EvidenceCrop';
 import { loadFindingScreen, saveReview } from './findingData';
 import type { FindingScreenData } from './findingData';
+import { FindingFacts } from './FindingFacts';
 import { TemplateSheet } from './route-b/TemplateSheet';
 import type { HotspotAction } from './route-b/TemplateSheet';
 import { findingSheetFor } from './route-b/findingSheets';
-import { MACHINE_GENERATED_BAND, REASON_OPTIONS, reviewLabel, shortId } from './route-b/format';
+import { MACHINE_GENERATED_BAND, NOT_REPORTED, REASON_OPTIONS, reviewLabel, shortId } from './route-b/format';
 import type { ReasonCode } from './route-b/format';
 import { errorMessage, useLoad } from './route-b/useLoad';
 
@@ -55,6 +56,30 @@ function sheetFor(screen: FindingScreenData): number {
   }
 }
 
+function EvidenceFigures({ finding, screen }: { finding: Finding; screen: FindingScreenData }) {
+  if (finding.values.length === 0) {
+    return <p className="rb-evidence__note">Extracted values: {NOT_REPORTED}.</p>;
+  }
+  return (
+    <>
+      {finding.values.map((value, index) => {
+        const anchor = screen.claimsById.get(value.claim_id)?.anchor ?? finding.evidence_pair[index];
+        const unit = value.unit ? ` ${value.unit}` : '';
+        return (
+          <figure key={`${value.claim_id}-${index}`} className="rb-evidence__figure">
+            <figcaption>
+              <strong>{index === 0 ? 'Source A' : 'Source B'}</strong>
+              <span>Extracted: {value.literal || NOT_REPORTED}{unit}</span>
+              <span>Normalised: {value.normalized_decimal ? `${value.normalized_decimal}${unit}` : NOT_REPORTED}</span>
+            </figcaption>
+            <EvidenceCrop claimId={value.claim_id} label={value.literal} anchor={anchor} />
+          </figure>
+        );
+      })}
+    </>
+  );
+}
+
 export function FindingDetailPage({ findingId }: FindingDetailPageProps) {
   const params = useParams<{ id: string }>();
   const [search] = useSearchParams();
@@ -63,7 +88,8 @@ export function FindingDetailPage({ findingId }: FindingDetailPageProps) {
   const state = useLoad(() => loadFindingScreen(id), id);
   const [officer, setOfficer] = useState('');
   const [reason, setReason] = useState<ReasonCode | ''>('');
-  const [savedReason, setSavedReason] = useState<ReasonCode | null>(null);
+  const [remarks, setRemarks] = useState('');
+  const [saved, setSaved] = useState<{ findingId: string; reason: ReasonCode | null } | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ kind: 'status' | 'alert'; text: string } | null>(null);
 
@@ -101,7 +127,8 @@ export function FindingDetailPage({ findingId }: FindingDetailPageProps) {
 
   const finding: Finding = screen.finding;
   const sheet = view === 'evidence' ? 13 : view === 'refutation' ? 30 : sheetFor(screen);
-  const reasonLabel = savedReason ? REASON_OPTIONS.find((option) => option.code === savedReason)?.label ?? null : null;
+  const reasonOfSaved = saved?.findingId === finding.id ? saved.reason : null;
+  const reasonLabel = reasonOfSaved ? REASON_OPTIONS.find((option) => option.code === reasonOfSaved)?.label ?? null : null;
   const result = findingSheetFor(sheet, screen, {
     exportHref: exportUrl(screen.project.id, 'letter'),
     reasonLabel,
@@ -122,8 +149,9 @@ export function FindingDetailPage({ findingId }: FindingDetailPageProps) {
     setMessage(null);
     try {
       const chosen = action === 'notUseful' && reason ? reason : undefined;
-      await saveReview(finding.id, officer.trim(), status, chosen);
-      setSavedReason(chosen ?? null);
+      await saveReview(finding.id, officer.trim(), status, chosen, remarks);
+      setSaved({ findingId: finding.id, reason: chosen ?? null });
+      setRemarks('');
       setMessage({ kind: 'status', text: `Saved: ${reviewLabel(status)}. The review is stored through the API.` });
       state.reload();
     } catch (caught) {
@@ -159,13 +187,10 @@ export function FindingDetailPage({ findingId }: FindingDetailPageProps) {
 
       <section className="rb-evidence" aria-label="Evidence pages">
         <h2>Evidence pages</h2>
-        {finding.values.map((value, index) => (
-          <figure key={`${value.claim_id}-${index}`} className="rb-evidence__figure">
-            <figcaption>{value.literal}</figcaption>
-            <EvidenceCrop claimId={value.claim_id} label={value.literal} />
-          </figure>
-        ))}
+        <EvidenceFigures finding={finding} screen={screen} />
       </section>
+
+      <FindingFacts finding={finding} status={screen.status} />
 
       <div className="rb-review" role="group" aria-label="Review controls">
         <label>
@@ -180,6 +205,10 @@ export function FindingDetailPage({ findingId }: FindingDetailPageProps) {
               <option key={option.code} value={option.code}>{option.label}</option>
             ))}
           </select>
+        </label>
+        <label>
+          Remarks
+          <textarea rows={2} value={remarks} onChange={(e) => setRemarks(e.target.value)} />
         </label>
         {showBarButtons &&
           ACTIONS.map((item) => (

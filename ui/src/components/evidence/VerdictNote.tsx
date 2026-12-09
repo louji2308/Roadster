@@ -9,7 +9,7 @@ export function VerdictNote({ finding }: { finding: Finding }) {
           The two readings above are each correct under a different edition or provision. The system does not pick
           a winner: the officer must confirm which authority governs this item.
         </p>
-        <p className="muted small">Governing source recorded: {finding.governing_source ?? 'none recorded'}</p>
+        <p className="muted small">Governing source: {finding.governing_source || 'not determined'}</p>
       </section>
     );
   }

@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { createProject, importProject, runProject, uploadPackage } from '../../api/client';
-import type { JobResponse, PackageManifest, Project } from '../../api/types';
-import { rememberWorkspace } from '../../api/workspace';
+import { createProject, runProject, uploadPackage } from '../../api/client';
+import type { JobResponse, PackageFile, PackageManifest, Project } from '../../api/types';
+import { rememberWorkspace, setPackageFileType } from '../../api/workspace';
 import { StatePanel } from '../../components/kit';
 import { TemplateDataContext, type TemplateData } from '../../design/templateData';
 import { modeLabel, watermarkMode } from '../landing/template/chrome';
@@ -12,10 +12,10 @@ import { ProcessingScreen, RunPausedScreen } from './IntakeRunScreens';
 import {
   EMPTY_DRAFT,
   buildProject,
-  importBody,
-  needsImport,
   parseChainage,
+  typeLabel,
   waitForJob,
+  type DocType,
   type IntakeDraft,
 } from './intakeModel';
 
@@ -38,6 +38,7 @@ export function IntakePage() {
   const [project, setProject] = useState<Project | null>(null);
   const [zipFile, setZipFile] = useState<File | null>(null);
   const [manifest, setManifest] = useState<PackageManifest | null>(null);
+  const [typeNotice, setTypeNotice] = useState<string | null>(null);
   const [uploadFraction, setUploadFraction] = useState<number | null>(null);
   const [job, setJob] = useState<JobResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -56,15 +57,16 @@ export function IntakePage() {
 
   const chainage = parseChainage(draft.chainage);
   const chainageError = draft.chainage.trim() !== '' && !chainage.ok
-    ? 'Chainage must read like 0+000 – 5+000.'
+    ? 'Chainage must read like 0+000 to 5+000.'
     : null;
 
-  // Template sample copy on these screens shows this workspace's code, or an em dash before one exists.
+  // The template's sample copy is replaced on every screen; the only live values are this workspace's code.
   const templateData: TemplateData = { projectCode: project?.code ?? null, firstFindingId: null };
 
   function chooseZip(file: File | null) {
     setZipFile(file);
     setManifest(null);
+    setTypeNotice(null);
     setError(null);
   }
 
@@ -85,13 +87,13 @@ export function IntakePage() {
     }
   }
 
-  /** A zip is uploaded now, so the server lists and checks it before the reading starts. */
+  /** The zip is uploaded now, so the server lists and checks it before the reading starts. */
   async function addPackage() {
     if (!project) {
       setError('Create the workspace before adding a package.');
       return;
     }
-    if (draft.source !== 'zip' || manifest !== null) {
+    if (manifest !== null) {
       goTo('review');
       return;
     }
@@ -119,6 +121,25 @@ export function IntakePage() {
     }
   }
 
+  async function setFileType(file: PackageFile, type: DocType) {
+    if (!project) return;
+    setBusy(true);
+    setError(null);
+    setTypeNotice(null);
+    try {
+      const updated = await setPackageFileType(project.id, file.path, type);
+      if (!alive.current) return;
+      setManifest((current) => current === null
+        ? current
+        : { ...current, files: current.files.map((item) => (item.path === updated.path ? updated : item)) });
+      setTypeNotice(`${updated.path} is now ${typeLabel(updated.document_type)}. Start the reading again so the run uses this type.`);
+    } catch (caught) {
+      if (alive.current) setError(messageOf(caught));
+    } finally {
+      if (alive.current) setBusy(false);
+    }
+  }
+
   async function startReading() {
     if (!project) {
       setError('Create the workspace before starting a reading.');
@@ -126,27 +147,18 @@ export function IntakePage() {
     }
     setBusy(true);
     setError(null);
+    setJob(null);
+    goTo('processing');
     try {
-      if (needsImport(draft)) {
-        const imported = await importProject(project.id, importBody(draft));
-        if (!alive.current) return;
-        setJob(null);
-        goTo('processing');
-        const importJob = await waitForJob(imported.job_id, setJob, () => alive.current);
-        if (!importJob || importJob.status === 'FAILED') {
-          if (importJob) goTo('paused');
-          return;
-        }
-      } else {
-        setJob(null);
-        goTo('processing');
-      }
       const run = await runProject(project.id);
       if (!alive.current) return;
-      const runJob = await waitForJob(run.job_id, setJob, () => alive.current);
-      if (runJob?.status === 'FAILED') goTo('paused');
+      const finished = await waitForJob(run.job_id, setJob, () => alive.current);
+      if (finished?.status === 'FAILED') goTo('paused');
     } catch (caught) {
-      if (alive.current) setError(messageOf(caught));
+      if (alive.current) {
+        setError(messageOf(caught));
+        goTo('review');
+      }
     } finally {
       if (alive.current) setBusy(false);
     }
@@ -190,7 +202,6 @@ export function IntakePage() {
             mode={mode}
             watermark={watermark}
             draft={draft}
-            onDraft={patch}
             busy={busy}
             error={error}
             zipName={zipName}
@@ -199,7 +210,6 @@ export function IntakePage() {
             onChooseZip={chooseZip}
             onContinue={addPackage}
             onBack={() => goTo('identify')}
-            onZipFile={setZipFile}
           />
         ) : step === 'review' ? (
           <ReviewScreen
@@ -211,6 +221,8 @@ export function IntakePage() {
             error={error}
             zipName={zipName}
             manifest={manifest}
+            typeNotice={typeNotice}
+            onSetType={setFileType}
             onStart={startReading}
             onBack={() => goTo('package')}
           />

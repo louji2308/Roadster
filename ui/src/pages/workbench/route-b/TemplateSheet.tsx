@@ -1,12 +1,29 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { bindSampleCopy, useTemplateData } from '../../../design/templateData';
 import { TEMPLATE_SHEETS } from './templateSheets';
 import type { TemplateSpan } from './templateSheets';
+import { NOT_REPORTED } from './format';
+import { isStructuralLabel, labelKey } from './templateLabels';
 import './route-b.css';
 
 /** The template's 95px header band is replaced by the application shell header. */
 export const APP_HEADER_CUT = 95;
+
+/** Spans above this y are the template's header and navigation, which the application shell replaces. */
+const CHROME_BELOW_Y = 150;
+
+/** Sample-only copy in the template's headers and footers. Never shown. */
+const SAMPLE_ONLY = /Prototype built|Drawn by Roadster|DEMO-A|SHEET \d|SYNTHETIC|Synthetic|Presenter/;
+
+/**
+ * Text for a span the sheet does not bind: its structural label, or "not reported" for any other
+ * template copy. Null hides the span.
+ */
+export function unboundText(span: TemplateSpan): string | null {
+  const [, y, , , , , , , text] = span;
+  if (y < CHROME_BELOW_Y || SAMPLE_ONLY.test(text)) return null;
+  return isStructuralLabel(text) ? labelKey(text) : NOT_REPORTED;
+}
 
 export type CopyValue =
   | string
@@ -89,10 +106,10 @@ export function TemplateSheet({ sheet, copy = {}, hotspots = [], onAction, child
 }
 
 function SheetText({ span, copy }: { span: TemplateSpan; copy: CopyValue | undefined }) {
-  const templateData = useTemplateData();
   if (copy === null) return null;
-  const [x, y, , h, family, size, weight, color, rawText] = span;
-  const text = bindSampleCopy(rawText, templateData);
+  const [x, y, , h, family, size, weight, color] = span;
+  const content = copy === undefined ? unboundText(span) : typeof copy === 'string' ? copy : copy.text;
+  if (content === null) return null;
   const style: CSSProperties = {
     left: x,
     top: y,
@@ -102,11 +119,7 @@ function SheetText({ span, copy }: { span: TemplateSpan; copy: CopyValue | undef
     fontWeight: weight,
     color,
   };
-  let content: string = text;
-  if (typeof copy === 'string') {
-    content = copy;
-  } else if (copy) {
-    content = copy.text;
+  if (copy && typeof copy !== 'string') {
     if (copy.family) style.fontFamily = FONT_STACK[copy.family] ?? copy.family;
     if (copy.weight) style.fontWeight = copy.weight;
     if (copy.width) {

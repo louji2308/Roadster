@@ -1,14 +1,22 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { FindingFilter } from '../../api/client';
+import type { Finding } from '../../api/types';
 import { isNotRunMessage, NOT_RUN_COPY } from '../../api/workspace';
 import { SEVERITIES, VERDICTS, VERDICT_LABEL } from '../../design/tokens';
+import type { ReviewStatus } from '../../design/tokens';
 import { StatePanel, Watermark } from '../../components/kit';
 import { loadWorkbench } from './findingData';
 import { TemplateSheet } from './route-b/TemplateSheet';
 import { documentSheet, overviewSheet, PAGE_SIZE, registerSheet, ROW_Y } from './route-b/registerCopy';
-import { MACHINE_GENERATED_BAND, shortId } from './route-b/format';
+import { findingChainage, MACHINE_GENERATED_BAND, reviewLabel, severityLabel, shortId } from './route-b/format';
 import { useLoad } from './route-b/useLoad';
+
+const REVIEW_FILTERS: ReviewStatus[] = ['OPEN', 'CONFIRMED', 'FOLLOW_UP', 'NOT_USEFUL', 'RESOLVED'];
+
+function rowMeta(finding: Finding): string {
+  return `${finding.rule_id}   ·   ${VERDICT_LABEL[finding.verdict]}   ·   confidence ${finding.confidence_level}`;
+}
 
 export function FindingsWorkbenchPage() {
   const [filter, setFilter] = useState<FindingFilter>({});
@@ -87,7 +95,7 @@ export function FindingsWorkbenchPage() {
           <select value={filter.severity ?? ''} onChange={(e) => changeFilter({ ...filter, severity: e.target.value || undefined })}>
             <option value="">All</option>
             {SEVERITIES.map((s) => (
-              <option key={s} value={s}>{s}</option>
+              <option key={s} value={s}>{severityLabel(s)}</option>
             ))}
           </select>
         </label>
@@ -110,6 +118,15 @@ export function FindingsWorkbenchPage() {
           </select>
         </label>
         <label>
+          Review status
+          <select value={filter.status ?? ''} onChange={(e) => changeFilter({ ...filter, status: e.target.value || undefined })}>
+            <option value="">All</option>
+            {REVIEW_FILTERS.map((s) => (
+              <option key={s} value={s}>{reviewLabel(s)}</option>
+            ))}
+          </select>
+        </label>
+        <label>
           Search
           <input
             type="search"
@@ -125,12 +142,12 @@ export function FindingsWorkbenchPage() {
       </form>
 
       {data.all.length === 0 ? (
-        <StatePanel kind="empty" title="No findings yet" text="Run the check from Intake to produce findings." />
+        <StatePanel kind="empty" title="No findings for this run" text="The latest run raised no observations." />
       ) : data.items.length === 0 ? (
         <StatePanel
           kind="empty"
           title="No findings match"
-          text="Clear the filters, or run a check from Intake to produce findings."
+          text="Clear the filters to see every observation in the run."
           actionLabel="Clear filters"
           onAction={() => changeFilter({})}
         />
@@ -138,11 +155,7 @@ export function FindingsWorkbenchPage() {
 
       <TemplateSheet sheet={8} copy={overview.copy} hotspots={overview.hotspots} overlay={overview.overlay} />
       <TemplateSheet sheet={9} copy={documents.copy} hotspots={documents.hotspots} overlay={documents.overlay} />
-      <TemplateSheet
-        sheet={10}
-        copy={register.copy}
-        hotspots={register.hotspots}
-      >
+      <TemplateSheet sheet={10} copy={register.copy} hotspots={register.hotspots}>
         <ol className="rb-rows" aria-label="Findings">
           {shown.map((finding, index) => (
             <li key={finding.id} style={{ top: ROW_Y[index] - 12 }}>
@@ -150,6 +163,12 @@ export function FindingsWorkbenchPage() {
                 to={`/findings/${encodeURIComponent(finding.id)}`}
                 aria-label={`Open finding ${shortId(finding.id)} ${finding.rule_id}`}
               />
+              <span className="rb-row__cell rb-row__id">{shortId(finding.id)}</span>
+              <span className="rb-row__cell rb-row__text">{finding.observation_text}</span>
+              <span className="rb-row__cell rb-row__meta">{rowMeta(finding)}</span>
+              <span className="rb-row__cell rb-row__chainage">{findingChainage(finding, data.claimsById)}</span>
+              <span className="rb-row__cell rb-row__severity">{severityLabel(finding.severity)}</span>
+              <span className="rb-row__cell rb-row__state">{reviewLabel(data.statusById.get(finding.id))}</span>
             </li>
           ))}
         </ol>

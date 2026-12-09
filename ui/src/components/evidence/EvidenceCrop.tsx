@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { fetchEvidenceCrop } from '../../api/client';
+import type { Anchor } from '../../api/types';
 
 type CropState =
   | { status: 'loading' }
@@ -10,11 +11,17 @@ function reasonOf(error: unknown): string {
   return error instanceof Error ? error.message : 'the evidence page could not be read';
 }
 
-/** The cited page region for one value. A refusal is shown with the API's reason, never blank. */
-export function EvidenceCrop({ claimId, label }: { claimId: string; label: string }) {
+/**
+ * The cited page region for one value. A refusal is shown with the API's reason, never blank.
+ * A workbook cell has no page image, so it is stated as such and no crop is requested.
+ */
+export function EvidenceCrop({ claimId, label, anchor }: { claimId: string; label: string; anchor?: Anchor }) {
+  const sheetCell = anchor && 'sheet' in anchor.location ? anchor.location : null;
+  const isWorkbookCell = sheetCell !== null;
   const [state, setState] = useState<CropState>({ status: 'loading' });
 
   useEffect(() => {
+    if (isWorkbookCell) return;
     let active = true;
     let url: string | null = null;
     setState({ status: 'loading' });
@@ -31,8 +38,15 @@ export function EvidenceCrop({ claimId, label }: { claimId: string; label: strin
       active = false;
       if (url) URL.revokeObjectURL(url);
     };
-  }, [claimId]);
+  }, [claimId, isWorkbookCell]);
 
+  if (sheetCell) {
+    return (
+      <p className="rb-evidence__note" role="status">
+        No page image: this value is a workbook cell (sheet {sheetCell.sheet}, cell {sheetCell.cell}).
+      </p>
+    );
+  }
   if (state.status === 'loading') {
     return <p className="rb-evidence__note">Loading the evidence page.</p>;
   }

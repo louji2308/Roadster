@@ -5,6 +5,9 @@ export type ReasonCode = NonNullable<Review['reason_code']>;
 
 export const MACHINE_GENERATED_BAND = 'MACHINE-GENERATED \u2014 FOR OFFICER REVIEW';
 
+/** Shown for any field the API does not supply. Never template copy. */
+export const NOT_REPORTED = 'not reported';
+
 /** Distinct unreadable page numbers across all coverage records, ascending. Same source as Coverage. */
 export function unreadPagesOf(records: CoverageRecord[]): number[] {
   return [...new Set(records.flatMap((record) => record.unreadable_pages ?? []))].sort((a, b) => a - b);
@@ -45,11 +48,11 @@ export function shortId(id: string): string {
   return id.slice(0, 10);
 }
 
-/** Formats a chainage in metres as km+metres, for example 2400 becomes 2+400. */
+/** Formats a chainage in metres as km+metres, for example 1234 becomes 1+234. */
 export function formatChainage(metres: string | number | null | undefined): string {
-  if (metres === null || metres === undefined || metres === '') return '—';
+  if (metres === null || metres === undefined || metres === '') return NOT_REPORTED;
   const value = typeof metres === 'number' ? metres : Number(metres);
-  if (!Number.isFinite(value)) return '—';
+  if (!Number.isFinite(value)) return NOT_REPORTED;
   const whole = Math.round(Math.abs(value));
   const km = Math.floor(whole / 1000);
   const rest = String(whole % 1000).padStart(3, '0');
@@ -63,21 +66,21 @@ export function findingChainage(finding: Finding, claims: Map<string, Claim>): s
       return formatChainage(claim.chainage_m);
     }
   }
-  return '—';
+  return NOT_REPORTED;
 }
 
 export function valueText(literal: string | undefined, unit: string | null | undefined): string {
-  if (!literal) return '—';
+  if (!literal) return NOT_REPORTED;
   return unit ? `${literal} ${unit}` : literal;
 }
 
 export function anchorText(anchor: Finding['evidence_pair'][number] | undefined): string {
-  if (!anchor) return '—';
+  if (!anchor) return NOT_REPORTED;
   const loc = anchor.location;
   if ('page' in loc) return `p. ${loc.page}`;
   return `${loc.sheet} · ${loc.cell}`;
 }
 
 export function anchorDocument(anchor: Finding['evidence_pair'][number] | undefined): string {
-  return anchor ? `${anchor.doc_id} · ${anchor.revision}` : '—';
+  return anchor ? `${anchor.doc_id} · ${anchor.revision}` : NOT_REPORTED;
 }

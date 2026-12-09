@@ -5,11 +5,23 @@ import { chromeOverrides, type ModeLabel } from '../landing/template/chrome';
 import type { TextOverrides } from '../landing/template/types';
 import { processing } from '../landing/template/screens/processing-dpr';
 import { runPaused } from '../landing/template/screens/run-paused';
-import { STAGES, formatChainage, stageProgress, type IntakeDraft } from './intakeModel';
+import {
+  NOT_REPORTED,
+  STAGES,
+  formatChainage,
+  stageLabel,
+  stageProgress,
+  type IntakeDraft,
+} from './intakeModel';
 
 const STAGE_IDS = ['t21', 't23', 't24', 't25', 't26', 't27', 't28'] as const;
-const ROW_STATE_IDS = ['t37', 't38', 't39'] as const;
-const ROW_OUTPUT_IDS = ['t42', 't43', 't44'] as const;
+
+/** The three stage rows of the sheet: label, state and output span ids. */
+const ROWS = [
+  { label: 't32', state: 't37', output: 't42' },
+  { label: 't33', state: 't38', output: 't43' },
+  { label: 't34', state: 't39', output: 't44' },
+] as const;
 
 interface RunProps {
   mode: ModeLabel;
@@ -21,7 +33,7 @@ interface RunProps {
 }
 
 function labelOf(project: Project | null, draft: IntakeDraft): string {
-  return project?.code ?? (draft.code.trim() || 'No project yet');
+  return project?.code ?? (draft.code.trim() || NOT_REPORTED);
 }
 
 function chainageEnds(project: Project | null): [string, string] | null {
@@ -35,8 +47,10 @@ function pad(value: number): string {
   return value.toString().padStart(2, '0');
 }
 
-function Tab({ to, children }: { to: string; children: string }) {
-  return <Link to={to}>{children}</Link>;
+function stateOf(index: number, done: number, running: boolean): string {
+  if (index < done) return 'Complete';
+  if (running && index === done) return 'Reading';
+  return 'Queued';
 }
 
 function AlertLine({ error, top }: { error: string | null; top: number }) {
@@ -53,19 +67,23 @@ export function ProcessingScreen({ mode, watermark, draft, project, job, error }
   const label = labelOf(project, draft);
   const running = job !== null && !progress.finished;
   const ends = chainageEnds(project);
+  const rowStart = Math.min(Math.max(progress.done - 1, 0), STAGES.length - ROWS.length);
   const text: TextOverrides = {
     ...chromeOverrides(processing, mode, label),
-    t7: <Tab to="/workbench">Observations</Tab>,
-    t8: <Tab to="/spine">Chainage</Tab>,
+    t5: null,
+    t6: <Link to="/intake?step=review">Package</Link>,
+    t7: <Link to="/workbench">Observations</Link>,
+    t8: <Link to="/spine">Chainage</Link>,
     t9: `${label}   /   LOCAL RUN`,
     t11: job === null
       ? 'No run has started yet. Start a reading from the review step.'
       : progress.finished
-        ? 'Extraction is complete. Findings are ready for officer review.'
-        : undefined,
-    t13: <Tab to="/accuracy">Assurance</Tab>,
-    t18: <Tab to="/coverage">Coverage</Tab>,
-    t19: <Tab to="/rules">Rules</Tab>,
+        ? 'The run is complete. Findings are ready for officer review.'
+        : 'The run reads the package in stages. Progress is reported by the job.',
+    t13: <Link to="/accuracy">Assurance</Link>,
+    t14: <Link to="/exports">Reports</Link>,
+    t18: <Link to="/coverage">Coverage</Link>,
+    t19: <Link to="/rules">Rules</Link>,
     t20: job === null
       ? 'PROCESS LINE    /    NOT STARTED'
       : progress.finished
@@ -74,30 +92,25 @@ export function ProcessingScreen({ mode, watermark, draft, project, job, error }
     t22: ends ? ends[0] : null,
     t29: ends ? ends[1] : null,
     t35: progress.finished
-      ? <Link to="/workbench">View completed run   →</Link>
-      : <span aria-disabled="true">View completed run   →</span>,
-    t40: progress.finished
-      ? <Link to="/workbench">Inspect package</Link>
-      : <span aria-disabled="true">Inspect package</span>,
-    t45: <span aria-disabled="true" title="Pausing is not part of the API contract">Pause reading</span>,
-    t47: job === null ? '—' : `${progress.percent}%`,
-    t48: 'Progress reported by the run job.',
-    t49: `${label}    /    SHEET 07`,
+      ? <Link to="/workbench">View completed run →</Link>
+      : <span aria-disabled="true">View completed run →</span>,
+    t40: <Link to="/intake?step=review">Inspect package</Link>,
+    t45: null,
+    t46: 'PROGRESS',
+    t47: job === null ? NOT_REPORTED : `${progress.percent}%`,
+    t48: job === null ? NOT_REPORTED : `Stage reported by the run: ${stageLabel(job.progress.stage)}`,
+    t49: null,
   };
   STAGE_IDS.forEach((id, index) => {
     text[id] = running && index === progress.done
       ? <span className="tpl-active">{STAGES[index]}</span>
       : STAGES[index];
   });
-  ROW_STATE_IDS.forEach((id, index) => {
-    text[id] = progress.finished || index < progress.done
-      ? 'Complete'
-      : running && index === progress.done
-        ? 'Reading'
-        : 'Queued';
-  });
-  ROW_OUTPUT_IDS.forEach((id, index) => {
-    text[id] = running && index === progress.done ? job?.progress.stage ?? '—' : '—';
+  ROWS.forEach((row, offset) => {
+    const index = rowStart + offset;
+    text[row.label] = STAGES[index];
+    text[row.state] = stateOf(index, progress.done, running);
+    text[row.output] = NOT_REPORTED;
   });
   return (
     <TemplateScreen id="intake-processing" label="Processing DPR" spec={processing} text={text} mode={watermark}>
@@ -117,30 +130,38 @@ interface PausedProps extends RunProps {
 }
 
 export function RunPausedScreen({ mode, watermark, draft, project, job, error, busy, onResume }: PausedProps) {
-  const progress = stageProgress(job);
   const label = labelOf(project, draft);
+  const failed = job?.status === 'FAILED';
+  const failure = job?.error ?? null;
   const text: TextOverrides = {
     ...chromeOverrides(runPaused, mode, label),
-    t7: <Tab to="/workbench">Observations</Tab>,
-    t8: <Tab to="/spine">Chainage</Tab>,
-    t9: `${label}   /   PROCESSING PAUSED`,
-    t11: 'The last reported stage is shown below.',
-    t13: <Tab to="/accuracy">Assurance</Tab>,
-    t18: <Tab to="/coverage">Coverage</Tab>,
-    t19: <Tab to="/rules">Rules</Tab>,
-    t21: job === null ? 'No checkpoint reported' : `${job.progress.stage} · ${progress.percent}%`,
-    t22: job?.error?.message ?? (job === null ? 'No paused run.' : 'The run stopped without a message.'),
+    t5: null,
+    t6: <Link to="/intake?step=review">Package</Link>,
+    t7: <Link to="/workbench">Observations</Link>,
+    t8: <Link to="/spine">Chainage</Link>,
+    t9: `${label}   /   ${failed ? 'RUN FAILED' : 'NO FAILED RUN'}`,
+    t10: failed ? 'Reading stopped' : 'Nothing to show',
+    t11: failed
+      ? 'The run stopped at the stage shown below.'
+      : 'No run has failed for this workspace.',
+    t13: <Link to="/accuracy">Assurance</Link>,
+    t14: <Link to="/exports">Reports</Link>,
+    t18: <Link to="/coverage">Coverage</Link>,
+    t19: <Link to="/rules">Rules</Link>,
+    t20: 'FAILED STAGE',
+    t21: job && failed ? `${stageLabel(job.progress.stage)}   /   ${Math.round(job.progress.percent)}%` : NOT_REPORTED,
+    t22: failure ? `${failure.code}: ${failure.message}` : NOT_REPORTED,
     t23: (
       <button type="button" onClick={onResume} disabled={busy}>
-        Resume reading   →
+        Start again →
       </button>
     ),
-    t24: `${label}    /    SHEET 32`,
+    t24: null,
   };
   return (
-    <TemplateScreen id="intake-paused" label="Run paused" spec={runPaused} text={text} mode={watermark}>
+    <TemplateScreen id="intake-paused" label="Run failed" spec={runPaused} text={text} mode={watermark}>
       <p className="tpl-alert" style={{ left: 107, top: 580, color: '#50605a' }}>
-        Resuming starts the local job again from the beginning.
+        Starting again runs the whole package from the beginning.
       </p>
       <AlertLine error={error} top={640} />
     </TemplateScreen>

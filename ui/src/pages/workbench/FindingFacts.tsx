@@ -1,0 +1,61 @@
+import type { Finding } from '../../api/types';
+import { SkepticChips } from '../../components/kit';
+import { VERDICT_LABEL } from '../../design/tokens';
+import type { ReviewStatus } from '../../design/tokens';
+import { NOT_REPORTED, reviewLabel } from './route-b/format';
+
+export function FindingFacts({ finding, status }: { finding: Finding; status: ReviewStatus }) {
+  const stamp = finding.model_stamp;
+  return (
+    <section className="rb-facts" aria-labelledby="finding-facts-title">
+      <h2 id="finding-facts-title">Finding facts</h2>
+      <dl>
+        <div>
+          <dt>Rule</dt>
+          <dd>{finding.rule_id || NOT_REPORTED}</dd>
+        </div>
+        <div>
+          <dt>Family</dt>
+          <dd>{finding.family || NOT_REPORTED}</dd>
+        </div>
+        <div>
+          <dt>Verdict</dt>
+          <dd>{VERDICT_LABEL[finding.verdict] ?? finding.verdict}</dd>
+        </div>
+        <div>
+          <dt>Severity</dt>
+          <dd>{finding.severity}</dd>
+        </div>
+        <div>
+          <dt>Confidence</dt>
+          <dd>{finding.confidence_level} · categorical level, not a probability</dd>
+        </div>
+        <div>
+          <dt>Governing source</dt>
+          <dd>{finding.governing_source || 'not determined'}</dd>
+        </div>
+        <div>
+          <dt>Provision</dt>
+          <dd>{finding.provision_ref || NOT_REPORTED}</dd>
+        </div>
+        <div>
+          <dt>Suggested action</dt>
+          <dd>{finding.suggested_action || NOT_REPORTED}</dd>
+        </div>
+        <div>
+          <dt>Review status</dt>
+          <dd>{reviewLabel(status)}</dd>
+        </div>
+        <div>
+          <dt>Model stamp</dt>
+          <dd>
+            rule {stamp.rule_version || NOT_REPORTED} · engine {stamp.engine_version || NOT_REPORTED} · model{' '}
+            {stamp.model_version || NOT_REPORTED}
+          </dd>
+        </div>
+      </dl>
+      <h3>Skeptic refutation results</h3>
+      {finding.refutations.length > 0 ? <SkepticChips refutations={finding.refutations} /> : <p>{NOT_REPORTED}</p>}
+    </section>
+  );
+}

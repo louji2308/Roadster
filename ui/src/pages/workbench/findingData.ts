@@ -121,13 +121,14 @@ export async function saveReview(
   officer: string,
   status: Exclude<ReviewStatus, 'OPEN'>,
   reason?: ReasonCode,
+  remarks?: string,
 ): Promise<ReviewResponse> {
   return reviewFinding({
     finding_id: findingId,
     officer,
     status,
     reason_code: reason ?? null,
-    remarks: null,
+    remarks: remarks?.trim() || null,
     ts: new Date().toISOString(),
   });
 }

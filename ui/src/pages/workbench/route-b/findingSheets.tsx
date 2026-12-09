@@ -4,7 +4,16 @@ import type { Claim } from '../../../api/types';
 import { VERDICT_LABEL } from '../../../design/tokens';
 import type { FindingScreenData } from '../findingData';
 import type { CopyMap, Hotspot, HotspotAction } from './TemplateSheet';
-import { anchorText, findingChainage, formatChainage, reviewLabel, severityLabel, shortId, valueText } from './format';
+import {
+  anchorText,
+  findingChainage,
+  formatChainage,
+  NOT_REPORTED,
+  reviewLabel,
+  severityLabel,
+  shortId,
+  valueText,
+} from './format';
 
 export interface FindingSheetResult {
   copy: CopyMap;
@@ -24,8 +33,14 @@ const ACTION_BUTTONS: { action: HotspotAction; label: string; x: number; w: numb
   { action: 'resolved', label: 'Resolved', x: 778, w: 130 },
 ];
 
+const HISTORY_TITLE: Record<number, string> = {
+  24: 'Follow-up recorded',
+  25: 'Recorded as not useful',
+  26: 'Observation resolved',
+};
+
 function claimText(claim: Claim | undefined, literal: string | undefined, unit: string | null | undefined) {
-  return claim ? `${claim.attribute}   ${valueText(literal ?? claim.literal, unit ?? claim.unit)}` : '—';
+  return claim ? `${claim.attribute}   ${valueText(literal ?? claim.literal, unit ?? claim.unit)}` : NOT_REPORTED;
 }
 
 function commonParts(d: FindingScreenData) {
@@ -40,7 +55,7 @@ function commonParts(d: FindingScreenData) {
     a0: finding.evidence_pair[0],
     a1: finding.evidence_pair[1],
     verdict: VERDICT_LABEL[finding.verdict] ?? finding.verdict,
-    rev: finding.evidence_pair[0]?.revision ?? '—',
+    rev: finding.evidence_pair[0]?.revision ?? NOT_REPORTED,
   };
 }
 
@@ -57,29 +72,28 @@ export function reviewSpanSheet(sheet: 11 | 12, d: FindingScreenData, ctx: Conte
   copy['81,472'] = { text: f.rule_id, width: 230, family: 'IBM Plex Mono', weight: 500 };
   copy['97,522.5'] = sheet === 12 ? reviewLabel(d.status) : severityLabel(f.severity);
 
-  copy['350,364'] = p.a0?.doc_id ?? '—';
-  copy['350,406'] = p.a0 ? anchorText(p.a0) : '—';
-  copy['351,452'] = `Asset       ${p.claimA?.entity_key ?? '—'}`;
+  copy['350,364'] = p.a0?.doc_id ?? NOT_REPORTED;
+  copy['350,406'] = p.a0 ? anchorText(p.a0) : NOT_REPORTED;
+  copy['351,452'] = `Asset       ${p.claimA?.entity_key ?? NOT_REPORTED}`;
   copy['351,481'] = claimText(p.claimA, f.values[0]?.literal, f.values[0]?.unit);
   for (const x of [383, 450, 517]) copy[`${x},521`] = null;
 
-  copy['724,364'] = p.a1?.doc_id ?? '—';
-  copy['724,406'] = p.a1 ? anchorText(p.a1) : '—';
-  copy['725,452'] = `Asset       ${p.claimB?.entity_key ?? '—'}`;
+  copy['724,364'] = p.a1?.doc_id ?? NOT_REPORTED;
+  copy['724,406'] = p.a1 ? anchorText(p.a1) : NOT_REPORTED;
+  copy['725,452'] = `Asset       ${p.claimB?.entity_key ?? NOT_REPORTED}`;
   copy['725,481'] = claimText(p.claimB, f.values[1]?.literal, f.values[1]?.unit);
   for (const x of [757, 824, 891, 958]) copy[`${x},521`] = null;
 
-  copy['1101,433'] = { text: `Governing source   ${f.governing_source ?? 'none recorded'}`, width: 300 };
-  copy['1101,456'] = { text: `Provision   ${f.provision_ref ?? 'none recorded'}`, width: 300 };
+  copy['1101,433'] = { text: `Governing source   ${f.governing_source ?? 'not determined'}`, width: 300 };
+  copy['1101,456'] = { text: `Provision   ${f.provision_ref ?? NOT_REPORTED}`, width: 300 };
   copy['1101,479'] = null;
   copy['1101,502'] = null;
   if (sheet === 12) {
     copy['1101,661'] = `Review state   ${reviewLabel(d.status)}`;
-    copy['1101,683'] = null;
   } else {
     copy['1101,661'] = `Compared at revision ${p.rev}.`;
-    copy['1101,683'] = null;
   }
+  copy['1101,683'] = null;
   copy['1101,705'] = null;
 
   const queueSlots: [string, string, number][] = [
@@ -129,6 +143,7 @@ export function reviewSpanSheet(sheet: 11 | 12, d: FindingScreenData, ctx: Conte
   };
   copy['1117,798.5'] = reviewLabel(d.status);
   copy['1118,869.5'] = 'Open evidence';
+  if (sheet === 12) copy['368,970.5'] = 'Confirmed ✓';
 
   hotspots.push({ key: 'open-evidence', x: 1110, y: 860, w: 120, h: 36, label: 'Open evidence', to: `${p.base}?view=evidence` });
   for (const button of ACTION_BUTTONS) {
@@ -162,12 +177,13 @@ export function differenceSheet(d: FindingScreenData): FindingSheetResult {
     '64,156': `${p.sid}   /   BASIS CHECK`,
     '62,181': { text: f.observation_text, width: 1150 },
     '65,257': { text: f.suggested_action, width: 1150 },
-    '89,385': p.a0?.doc_id ?? '—',
-    '88,452': `${formatChainage(p.claimA?.chainage_m)} m    /    ${p.claimA?.basis ?? '—'}`,
-    '89,508': p.a0 ? `${p.a0.doc_id}   ·   ${anchorText(p.a0)}` : '—',
-    '757,385': p.a1?.doc_id ?? '—',
-    '756,452': `${formatChainage(p.claimB?.chainage_m)} m    /    ${p.claimB?.basis ?? '—'}`,
-    '757,508': p.a1 ? `${p.a1.doc_id}   ·   ${anchorText(p.a1)}` : '—',
+    '89,385': p.a0?.doc_id ?? NOT_REPORTED,
+    '88,452': `${formatChainage(p.claimA?.chainage_m)} m    /    ${p.claimA?.basis ?? NOT_REPORTED}`,
+    '89,508': p.a0 ? `${p.a0.doc_id}   ·   ${anchorText(p.a0)}` : NOT_REPORTED,
+    '757,385': p.a1?.doc_id ?? NOT_REPORTED,
+    '756,452': `${formatChainage(p.claimB?.chainage_m)} m    /    ${p.claimB?.basis ?? NOT_REPORTED}`,
+    '757,508': p.a1 ? `${p.a1.doc_id}   ·   ${anchorText(p.a1)}` : NOT_REPORTED,
+    '89,644': null,
     '89,691': { text: `Verdict ${p.verdict}. Both values stay on the record with their basis.`, width: 1150 },
     '89,717': null,
   };
@@ -185,13 +201,15 @@ export function authoritySheet(d: FindingScreenData): FindingSheetResult {
   const f = p.finding;
   const copy: CopyMap = {
     '64,156': `${p.sid}   /   APPLICABILITY REVIEW`,
+    '62,181': 'Two authorities disagree',
     '65,257': { text: f.observation_text, width: 1150 },
-    '89,385': p.a0 ? `${p.a0.doc_id}   ·   ${p.a0.revision}` : '—',
-    '88,452': '—',
-    '89,508': f.provision_ref ?? 'No provision recorded',
-    '757,385': p.a1 ? `${p.a1.doc_id}   ·   ${p.a1.revision}` : '—',
-    '756,452': '—',
-    '757,508': p.a1 ? anchorText(p.a1) : '—',
+    '89,385': p.a0 ? `${p.a0.doc_id}   ·   ${p.a0.revision}` : NOT_REPORTED,
+    '88,452': p.a0 ? anchorText(p.a0) : NOT_REPORTED,
+    '89,508': f.provision_ref ?? NOT_REPORTED,
+    '757,385': p.a1 ? `${p.a1.doc_id}   ·   ${p.a1.revision}` : NOT_REPORTED,
+    '756,452': p.a1 ? anchorText(p.a1) : NOT_REPORTED,
+    '757,508': p.a1 ? anchorText(p.a1) : NOT_REPORTED,
+    '89,644': null,
     '89,691': { text: f.suggested_action, width: 1150 },
     '89,717': null,
   };
@@ -209,17 +227,19 @@ export function reviewHistorySheet(sheet: 24 | 25 | 26, d: FindingScreenData, ct
   const f = p.finding;
   const copy: CopyMap = {
     '64,156': `${p.sid}   /   REVIEW HISTORY`,
+    '62,181': HISTORY_TITLE[sheet],
     '65,257': {
       text: `${p.claimA?.entity_key ?? f.rule_id}   ·   Design chainage ${p.ch}   ·   Revision ${p.rev}`,
       width: 1150,
     },
-    '925,474': p.a0?.doc_id ?? '—',
-    '925,539': p.a1?.doc_id ?? '—',
-    '1125,474': p.a0 ? anchorText(p.a0) : '—',
-    '1125,539': p.a1 ? anchorText(p.a1) : '—',
-    '90,462': sheet === 25 && ctx.reasonLabel ? `Selected reason: ${ctx.reasonLabel}.` : null,
+    '925,474': p.a0?.doc_id ?? NOT_REPORTED,
+    '925,539': p.a1?.doc_id ?? NOT_REPORTED,
+    '1125,474': p.a0 ? anchorText(p.a0) : NOT_REPORTED,
+    '1125,539': p.a1 ? anchorText(p.a1) : NOT_REPORTED,
+    '90,396': reviewLabel(d.status),
+    '90,462': sheet === 25 ? `Selected reason: ${ctx.reasonLabel ?? NOT_REPORTED}.` : null,
     '90,491': null,
-    '90,634': null,
+    '90,634': NOT_REPORTED,
   };
   return {
     copy,
@@ -238,27 +258,33 @@ export function evidenceSheet(d: FindingScreenData): FindingSheetResult {
     '129,706', '196,706', '263,706', '473,512', '613,512', '473,553', '613,553', '473,599',
     '613,599', '473,645', '613,645', '458,708', '459,755', '96,459', '96,834',
   ];
+  const cropId = f.values[0]?.claim_id;
+  const cropAnchor = (cropId ? d.claimsById.get(cropId)?.anchor : undefined) ?? p.a0;
+  const kicker = cropAnchor === undefined
+    ? 'SOURCE EXCERPT'
+    : 'page' in cropAnchor.location
+      ? 'SOURCE EXCERPT   /   PAGE CROP FROM THE PIPELINE'
+      : 'SOURCE EXCERPT   /   WORKBOOK CELL';
   const copy: CopyMap = {
     '64,156': `EVIDENCE   /   ${p.sid}   /   CLAIM A`,
-    '62,181': { text: `${p.a0?.doc_id ?? '—'}   ·   ${p.a0 ? anchorText(p.a0) : '—'}`, width: 1150 },
+    '62,181': { text: `${p.a0?.doc_id ?? NOT_REPORTED}   ·   ${p.a0 ? anchorText(p.a0) : NOT_REPORTED}`, width: 1150 },
     '65,257': {
       text: `The highlighted region is the source of the value ${valueText(f.values[0]?.literal, f.values[0]?.unit)}.`,
       width: 1150,
     },
-    '95,346': 'SOURCE EXCERPT   /   PAGE CROP FROM THE PIPELINE',
-    '95,389': p.a0?.doc_id ?? '—',
+    '95,346': kicker,
+    '95,389': p.a0?.doc_id ?? NOT_REPORTED,
     '962,435': valueText(f.values[0]?.literal, f.values[0]?.unit),
-    '1113,564': p.a0?.doc_id ?? '—',
-    '1113,610': p.a0?.revision ?? '—',
-    '1113,656': p.a0 ? anchorText(p.a0) : '—',
-    '1113,702': p.claimA?.entity_key ?? '—',
-    '1113,748': p.claimA?.basis ?? '—',
+    '1113,564': p.a0?.doc_id ?? NOT_REPORTED,
+    '1113,610': p.a0?.revision ?? NOT_REPORTED,
+    '1113,656': p.a0 ? anchorText(p.a0) : NOT_REPORTED,
+    '1113,702': p.claimA?.entity_key ?? NOT_REPORTED,
+    '1113,748': p.claimA?.basis ?? NOT_REPORTED,
   };
   for (const key of hidden) copy[key] = null;
-  const cropId = f.values[0]?.claim_id;
   const overlay = cropId ? (
     <div style={{ position: 'absolute', left: 96, top: 380, width: 540, height: 430 }}>
-      <EvidenceCrop claimId={cropId} label={f.values[0]?.literal ?? 'the value'} />
+      <EvidenceCrop claimId={cropId} label={f.values[0]?.literal ?? 'the value'} anchor={cropAnchor} />
     </div>
   ) : null;
   return {
@@ -285,12 +311,14 @@ export function refutationSheet(d: FindingScreenData): FindingSheetResult {
     '64,156': `${p.sid}   /   WHY IT WAS RAISED`,
     '62,181': `${f.refutations.length} checks behind the observation`,
     '65,257': { text: `Checks applied by rule ${f.rule_id} before the observation was raised.`, width: 1150 },
+    '314,355': null,
   };
   for (const row of REFUTATION_ROWS) {
     const refutation = f.refutations.find((item) => item.test === row.test);
+    copy[`314,${row.y}`] = null;
     copy[`859,${row.y}`] = refutation
       ? { text: `${refutation.outcome.replace('_', ' ')}   ·   ${refutation.note}`, width: 720 }
-      : '—';
+      : NOT_REPORTED;
   }
   return {
     copy,
