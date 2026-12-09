@@ -8,7 +8,16 @@ import type { ReviewStatus } from '../../design/tokens';
 import { StatePanel, Watermark } from '../../components/kit';
 import { loadWorkbench } from './findingData';
 import { TemplateSheet } from './route-b/TemplateSheet';
-import { documentSheet, overviewSheet, PAGE_SIZE, registerSheet, ROW_Y } from './route-b/registerCopy';
+import {
+  DOCUMENT_CUTS,
+  documentSheet,
+  OVERVIEW_CUTS,
+  overviewSheet,
+  PAGE_SIZE,
+  REGISTER_CUTS,
+  registerSheet,
+  ROW_Y,
+} from './route-b/registerCopy';
 import { findingChainage, MACHINE_GENERATED_BAND, reviewLabel, severityLabel, shortId } from './route-b/format';
 import { useLoad } from './route-b/useLoad';
 
@@ -153,9 +162,9 @@ export function FindingsWorkbenchPage() {
         />
       ) : null}
 
-      <TemplateSheet sheet={8} copy={overview.copy} hotspots={overview.hotspots} overlay={overview.overlay} />
-      <TemplateSheet sheet={9} copy={documents.copy} hotspots={documents.hotspots} overlay={documents.overlay} />
-      <TemplateSheet sheet={10} copy={register.copy} hotspots={register.hotspots}>
+      <TemplateSheet sheet={8} copy={overview.copy} hotspots={overview.hotspots} overlay={overview.overlay} cuts={OVERVIEW_CUTS} />
+      <TemplateSheet sheet={9} copy={documents.copy} hotspots={documents.hotspots} overlay={documents.overlay} cuts={DOCUMENT_CUTS} />
+      <TemplateSheet sheet={10} copy={register.copy} hotspots={register.hotspots} cuts={REGISTER_CUTS}>
         <ol className="rb-rows" aria-label="Findings">
           {shown.map((finding, index) => (
             <li key={finding.id} style={{ top: ROW_Y[index] - 12 }}>

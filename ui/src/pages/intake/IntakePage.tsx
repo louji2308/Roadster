@@ -133,9 +133,10 @@ export function IntakePage() {
     setError(null);
     setUploadFraction(0);
     try {
-      const stored = await uploadPackage(project.id, zipFile, (fraction) => {
+      const uploaded = await uploadPackage(project.id, zipFile, (fraction) => {
         if (alive.current) setUploadFraction(fraction);
       });
+      const stored = await getPackage(project.id).catch(() => uploaded);
       if (!alive.current) return;
       setManifest(stored);
       goTo('review');
@@ -159,8 +160,13 @@ export function IntakePage() {
       if (!alive.current) return;
       setManifest((current) => current === null
         ? current
-        : { ...current, files: current.files.map((item) => (item.path === updated.path ? updated : item)) });
-      setTypeNotice(`${updated.path} is now ${typeLabel(updated.document_type)}. Start the reading again so the run uses this type.`);
+        : {
+          ...current,
+          files: current.files.map((item) => (item.path === updated.path
+            ? { ...updated, page_count: updated.page_count ?? item.page_count }
+            : item)),
+        });
+      setTypeNotice(`${updated.path} is now ${typeLabel(updated.document_type)}. Run again to apply this type.`);
     } catch (caught) {
       if (alive.current) setError(messageOf(caught));
     } finally {

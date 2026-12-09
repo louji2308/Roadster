@@ -35,6 +35,7 @@ export interface Finding {
     unit?: string | null;
   })[];
   governing_source?: string | null;
+  prediction_at_dpr_stage?: boolean;
   provision_ref?: string | null;
   suggested_action: string;
   refutations: Refutation[];
@@ -129,7 +130,7 @@ export interface CoverageUnit {
 }
 
 export interface DocumentTypeRequest {
-  type: "REPORT" | "SCHEDULE_A" | "SCHEDULE_B" | "SCHEDULE_C" | "SCHEDULE_D" | "TCS_SCHEDULE" | "DRAWING" | "CURVE_WORKBOOK" | "COST_WORKBOOK" | "KMZ" | "SLIDES" | "OTHER";
+  type: "REPORT" | "SCHEDULE_A" | "SCHEDULE_B" | "SCHEDULE_C" | "SCHEDULE_D" | "SCHEDULE_SET" | "TCS_SCHEDULE" | "DRAWING" | "CURVE_WORKBOOK" | "COST_WORKBOOK" | "KMZ" | "SLIDES" | "OTHER";
 }
 
 export interface PackageManifest {
@@ -246,6 +247,7 @@ export interface CoverageRecord {
   documents?: string[];
   blocked_findings?: number;
   type_unconfirmed?: boolean;
+  abstained?: string[];
 }
 
 export interface DocumentCoverageRecord {
@@ -279,6 +281,7 @@ export interface Claim {
   anchor: Anchor;
   derived_from?: string[];
   empty_state?: "NIL" | "MISSING" | "UNREADABLE" | "NOT_SUPPLIED" | null;
+  reason?: string | null;
 }
 
 export interface RuleCard {
@@ -290,6 +293,9 @@ export interface RuleCard {
   status: "ACTIVE" | "ADVISORY_ONLY" | "DISABLED";
   owner?: string | null;
   demotion_reason?: string | null;
+  source_url?: string | null;
+  citation?: string | null;
+  retrieved_on?: string | null;
 }
 
 export type Verdict = "CONFLICT" | "NON_COMPLIANT" | "LEGITIMATE_DIFFERENCE" | "INCONCLUSIVE" | "AUTHORITY_CONFLICT" | "VERIFIED";

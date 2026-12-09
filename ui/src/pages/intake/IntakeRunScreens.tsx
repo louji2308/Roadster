@@ -77,7 +77,6 @@ export function ProcessingScreen({ watermark, draft, project, job, error }: RunP
       <nav className="intake-nav" aria-label="Run">
         <Link to="/intake?step=review">Package</Link>
         <Link to="/workbench">Observations</Link>
-        <Link to="/spine">Chainage</Link>
         <Link to="/accuracy">Assurance</Link>
         <Link to="/exports">Reports</Link>
         <Link to="/coverage">Coverage</Link>

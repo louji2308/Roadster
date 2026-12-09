@@ -44,8 +44,7 @@ ui/scripts/           screenshot.mjs (playwright-core + local Chrome)
   Electric Blue as a CTA/link colour, Mint as a success/state colour (checkmark sticker only),
   unitless line-height above 0.85, page max-width below 1280px, remote fonts/assets.
 - Pills use `1600px`; cards use 20-40px; every element has a 1px ink outline; fills are flat.
-- Fonts are bundled locally through `@fontsource/antonio` (display) and
-  `@fontsource/inter` (body); no CDN fonts or assets.
+- Fonts are bundled locally and listed in `ui/src/design/fonts.ts`; no CDN fonts or assets.
 - Motion is limited to the marquee and button hover, and both respect
   `prefers-reduced-motion`.
 - Every finding/export surface must render `StampBand`; synthetic mode must render

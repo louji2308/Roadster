@@ -58,6 +58,19 @@ export function spanKey(span: TemplateSpan): string {
   return `${span[0]},${span[1]}`;
 }
 
+/** A template-space rectangle that is removed from the sheet: its artwork is covered and its text is not drawn. */
+export interface CutRect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+function inCut(span: TemplateSpan, cuts: CutRect[]): boolean {
+  const [x, y] = span;
+  return cuts.some((cut) => x >= cut.x && x < cut.x + cut.w && y >= cut.y && y < cut.y + cut.h);
+}
+
 interface SheetProps {
   sheet: number;
   copy?: CopyMap;
@@ -67,9 +80,11 @@ interface SheetProps {
   children?: ReactNode;
   /** Template-space y ranges to hide (for example, sample-only artwork regions). */
   overlay?: ReactNode;
+  /** Template-only artwork and text removed from the sheet (for example, decorative placeholders). */
+  cuts?: CutRect[];
 }
 
-export function TemplateSheet({ sheet, copy = {}, hotspots = [], onAction, children, overlay }: SheetProps) {
+export function TemplateSheet({ sheet, copy = {}, hotspots = [], onAction, children, overlay, cuts = [] }: SheetProps) {
   const data = TEMPLATE_SHEETS[sheet];
   return (
     <div
@@ -90,7 +105,14 @@ export function TemplateSheet({ sheet, copy = {}, hotspots = [], onAction, child
           dangerouslySetInnerHTML={{ __html: data.art }}
         />
         {data.spans.map((span, index) => (
-          <SheetText key={index} span={span} copy={copy[spanKey(span)]} />
+          inCut(span, cuts) ? null : <SheetText key={index} span={span} copy={copy[spanKey(span)]} />
+        ))}
+        {cuts.map((cut) => (
+          <div
+            key={`${cut.x},${cut.y}`}
+            aria-hidden="true"
+            style={{ position: 'absolute', left: cut.x, top: cut.y, width: cut.w, height: cut.h, background: 'var(--paper)' }}
+          />
         ))}
         {overlay}
         {children}

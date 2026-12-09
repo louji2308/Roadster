@@ -8,9 +8,6 @@ importers:
 
   .:
     dependencies:
-      '@fontsource/antonio':
-        specifier: ^5.3.0
-        version: 5.3.0
       '@fontsource/bowlby-one':
         specifier: ^5.3.0
         version: 5.3.0
@@ -304,9 +301,6 @@ packages:
     engines: {node: '>=18'}
     cpu: [x64]
     os: [win32]
-
-  '@fontsource/antonio@5.3.0':
-    resolution: {integrity: sha512-LB0XN3BDXKLWsHaR9qouHKGs6PT7NhVmIOPv+a3Kv8UpZSZs67lLH7vX99pOXE0v0rh9bToJQWqvO6X0fiVKxA==}
 
   '@fontsource/bowlby-one@5.3.0':
     resolution: {integrity: sha512-mjHkM64RbN4I2xFpk+6sQt+aF/k46IHEWP6ul4/RwAYJF5ETDjUmDp1zgU2Tj/w2yYIjMGVyGVifCNNR5ZbyZQ==}
@@ -1130,8 +1124,6 @@ snapshots:
 
   '@esbuild/win32-x64@0.28.2':
     optional: true
-
-  '@fontsource/antonio@5.3.0': {}
 
   '@fontsource/bowlby-one@5.3.0': {}
 

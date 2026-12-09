@@ -2,6 +2,7 @@ import {
   getChainageSpine,
   getCoverage,
   getFinding,
+  getPackage,
   getUnmappedHeaders,
   listFindings,
   listProjects,
@@ -9,9 +10,18 @@ import {
 } from '../../api/client';
 import type { FindingFilter } from '../../api/client';
 import { pickWorkspace } from '../../api/workspace';
-import type { Claim, CoverageRecord, Finding, Project, ReviewResponse, UnmappedHeader } from '../../api/types';
+import type {
+  Claim,
+  CoverageRecord,
+  DocumentCoverageRecord,
+  Finding,
+  PackageFile,
+  Project,
+  ReviewResponse,
+  UnmappedHeader,
+} from '../../api/types';
 import type { DataMode, ReviewStatus } from '../../design/tokens';
-import type { ReasonCode } from './route-b/format';
+import { chainageLimitsText, type ReasonCode } from './route-b/format';
 
 export const REVIEW_STATUSES: Exclude<ReviewStatus, 'OPEN'>[] = [
   'CONFIRMED',
@@ -32,8 +42,13 @@ export interface WorkbenchData {
   statusById: Map<string, ReviewStatus>;
   claimsById: Map<string, Claim>;
   coverage: CoverageRecord[];
+  /** Per-document coverage of the run; empty when the run reports none. */
+  documents: DocumentCoverageRecord[];
+  /** Files of the stored package, with page counts when the API reports them. */
+  files: PackageFile[];
+  /** The project's design chainage as "0+000 to 5+000", or null when the project has no limits. */
+  chainage: string | null;
   headers: UnmappedHeader[];
-  chainageRange: { min: number; max: number } | null;
 }
 
 export interface FindingScreenData {
@@ -60,24 +75,26 @@ async function loadStatuses(projectId: string): Promise<Map<string, ReviewStatus
   return map;
 }
 
-function chainageRangeOf(claims: Claim[]): { min: number; max: number } | null {
-  const values = claims
-    .map((claim) => (claim.chainage_m === null || claim.chainage_m === undefined ? NaN : Number(claim.chainage_m)))
-    .filter((value) => Number.isFinite(value));
-  if (values.length === 0) return null;
-  return { min: Math.min(...values), max: Math.max(...values) };
+async function loadPackageFiles(projectId: string): Promise<PackageFile[]> {
+  try {
+    return (await getPackage(projectId)).files;
+  } catch (caught) {
+    if (caught instanceof Error && caught.message.startsWith('NO_PACKAGE:')) return [];
+    throw caught;
+  }
 }
 
 export async function loadWorkbench(filter: FindingFilter): Promise<WorkbenchData | null> {
   const project = await loadProject();
   if (!project) return null;
-  const [all, items, statusById, coverage, spine, headers] = await Promise.all([
+  const [all, items, statusById, coverage, spine, headers, files] = await Promise.all([
     listFindings(project.id),
     listFindings(project.id, filter),
     loadStatuses(project.id),
     getCoverage(project.id),
     getChainageSpine(project.id),
     getUnmappedHeaders(project.id),
+    loadPackageFiles(project.id),
   ]);
   return {
     project,
@@ -88,8 +105,10 @@ export async function loadWorkbench(filter: FindingFilter): Promise<WorkbenchDat
     statusById,
     claimsById: new Map(spine.claims.map((claim) => [claim.id, claim])),
     coverage: coverage.records,
+    documents: coverage.documents ?? [],
+    files,
+    chainage: chainageLimitsText(project.chainage_limits_m),
     headers: headers.items,
-    chainageRange: chainageRangeOf(spine.claims),
   };
 }
 

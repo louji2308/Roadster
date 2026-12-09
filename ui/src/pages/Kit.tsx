@@ -201,7 +201,7 @@ export function Kit() {
           </div>
           <div className="kit-row">
             <Card size="sm">
-              <span className="eyebrow">Display / Antonio 200</span>
+              <span className="eyebrow">Display / Bowlby One 200</span>
               <p className="display">Aa</p>
             </Card>
             <Card size="sm">

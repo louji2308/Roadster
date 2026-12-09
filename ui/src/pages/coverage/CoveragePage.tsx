@@ -37,15 +37,22 @@ export function CoveragePage() {
 function CoverageRecordView({ data }: { data: CoverageResponse }) {
   const records = data.records;
   const documents = data.documents ?? [];
-  const anyUnreadable =
-    records.some((record) => unreadablePages(record).length > 0) ||
-    documents.some((document) => unreadablePages(document).length > 0);
-  const anyUnassessed = records.some((record) => record.unassessed > 0);
+  const unreadCount = documents.length > 0
+    ? documents.reduce((sum, document) => sum + unreadablePages(document).length, 0)
+    : new Set(records.flatMap((record) => unreadablePages(record))).size;
+  const unassessedCount = records.reduce((sum, record) => sum + record.unassessed, 0)
+    || documents.reduce((sum, document) => sum + document.unassessed, 0);
 
-  const title = anyUnreadable ? 'Some pages could not be read' : 'Every page was read';
-  const lede = anyUnassessed
-    ? 'Some eligible items could not be assessed and stay unassessed in this review.'
-    : 'No eligible item was left unassessed.';
+  const title = unreadCount > 0
+    ? `${unreadCount} ${plural(unreadCount, 'page was', 'pages were')} not read`
+    : unassessedCount > 0
+      ? `${unassessedCount} eligible ${plural(unassessedCount, 'item was', 'items were')} not checked`
+      : 'Every eligible item was checked';
+  const lede = unreadCount > 0
+    ? 'Unreadable pages are listed by rule and by document below.'
+    : unassessedCount > 0
+      ? 'Unassessed items stay open in this review and are listed below.'
+      : 'No eligible item was left unassessed.';
 
   return (
     <>

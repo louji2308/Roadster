@@ -1,4 +1,4 @@
-import type { Claim, CoverageRecord, Finding, Review } from '../../../api/types';
+import type { Claim, CoverageRecord, Finding, PackageFile, Review } from '../../../api/types';
 import type { ReviewStatus } from '../../../design/tokens';
 
 export type ReasonCode = NonNullable<Review['reason_code']>;
@@ -57,6 +57,24 @@ export function formatChainage(metres: string | number | null | undefined): stri
   const km = Math.floor(whole / 1000);
   const rest = String(whole % 1000).padStart(3, '0');
   return `${value < 0 ? '-' : ''}${km}+${rest}`;
+}
+
+/** "0+000 to 5+000" from the project's stored chainage limits, or null when they are not two metre values. */
+export function chainageLimitsText(limits: unknown): string | null {
+  if (!Array.isArray(limits) || limits.length !== 2) return null;
+  const isMetres = (value: unknown): value is string | number => typeof value === 'number'
+    ? Number.isFinite(value)
+    : typeof value === 'string' && /^\d+(\.\d+)?$/.test(value);
+  const [start, end] = limits;
+  if (!isMetres(start) || !isMetres(end)) return null;
+  return `${formatChainage(start)} to ${formatChainage(end)}`;
+}
+
+/** The document id the run gives a package file: its slugged stem and the first six hex digits of its SHA-256. */
+export function docIdOf(file: PackageFile): string {
+  const name = file.path.split('/').pop() ?? file.path;
+  const stem = name.replace(/\.[^.]*$/, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  return `${stem.slice(0, 32) || 'doc'}-${file.sha256.slice(0, 6)}`;
 }
 
 export function findingChainage(finding: Finding, claims: Map<string, Claim>): string {
