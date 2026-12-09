@@ -21,6 +21,7 @@ from contracts.models import Basis, Candidate, Claim, Mode
 from contracts.protocols import RunContext, register_engine
 
 RULE_AMBIGUOUS = "PREC-AMBIGUOUS"
+NO_SINGLE_SOURCE = "PRECEDENCE AMBIGUOUS: NO SINGLE GOVERNING SOURCE"
 DEFAULT_PATH = Path(__file__).resolve().parents[3] / "registry" / "precedence.yaml"
 
 # Attributes compared across entity keys (a count or a citation has no per-structure key).
@@ -65,6 +66,31 @@ def issue_of(claim: Claim) -> str | None:
     return _ISSUE_BY_ENTITY.get(claim.entity_type)
 
 
+def _resolve(
+    left: Claim,
+    right: Claim,
+    document_types: dict[str, str],
+    registry: PrecedenceRegistry,
+) -> tuple[str | None, str | None]:
+    """(governing schedule, None) when one schedule governs the pair, else (None, reason)."""
+
+    issue_left, issue_right = issue_of(left), issue_of(right)
+    issue = issue_left or issue_right
+    if issue is None or (issue_left and issue_right and issue_left != issue_right):
+        return None, NO_SINGLE_SOURCE
+    governors = registry.issue_schedule_map.get(issue, ())
+    held = [document_types.get(claim.anchor.doc_id) for claim in (left, right)]
+    present = [kind for kind in held if kind in governors]
+    if len(present) == 1:
+        return present[0], None
+    if len(present) == 2 and present[0] == present[1]:
+        return None, f"PRECEDENCE AMBIGUOUS: two documents of type {present[0]}"
+    if not present and governors:
+        missing = "/".join(governors)
+        return None, f"PRECEDENCE AMBIGUOUS: governing source missing, no document of type {missing}"
+    return None, NO_SINGLE_SOURCE
+
+
 def governing_schedule(
     left: Claim,
     right: Claim,
@@ -73,15 +99,7 @@ def governing_schedule(
 ) -> str | None:
     """The one schedule type that governs this pair, or None when precedence is ambiguous."""
 
-    issue_left, issue_right = issue_of(left), issue_of(right)
-    issue = issue_left or issue_right
-    if issue is None or (issue_left and issue_right and issue_left != issue_right):
-        return None
-    governors = registry.issue_schedule_map.get(issue, ())
-    hits = {document_types.get(claim.anchor.doc_id) for claim in (left, right)} & set(governors)
-    if len(hits) != 1:
-        return None
-    return next(iter(hits))
+    return _resolve(left, right, document_types, registry)[0]
 
 
 def _value(claim: Claim) -> Decimal | str | None:
@@ -130,13 +148,14 @@ class PrecedenceEngine:
         mode = _mode(ctx)
         out: list[Candidate] = []
         for left, right in _conflicts(tuple(ctx.claims)):
-            if governing_schedule(left, right, document_types, registry) is None:
+            _, reason = _resolve(left, right, document_types, registry)
+            if reason is not None:
                 out.append(
                     Candidate(
                         rule_id=RULE_AMBIGUOUS,
                         family=RULE_AMBIGUOUS,
                         claim_ids=[left.id, right.id],
-                        reason_code="PRECEDENCE AMBIGUOUS: NO SINGLE GOVERNING SOURCE",
+                        reason_code=reason,
                         mode=mode,
                     )
                 )

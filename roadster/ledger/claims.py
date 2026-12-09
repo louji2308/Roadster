@@ -28,7 +28,7 @@ from contracts.models import (
     UnmappedHeader,
 )
 
-from roadster.ledger.chainage import ParseProblem, read_chainage, read_span
+from roadster.ledger.chainage import ParseProblem, read_chainage_in_context, read_span
 from roadster.ledger.empty import classify_empty, is_blank
 from roadster.ledger.numbers import read_decimal
 from roadster.match.canonical import CanonicalVocabulary, HeaderMatch, load_vocabulary
@@ -179,7 +179,7 @@ def _value_for(
             return None, None, None, EmptyState.UNREADABLE
         return read, None, None, None
     if kind in CHAINAGE_KINDS:
-        chainage = read_chainage(raw)
+        chainage = read_chainage_in_context(raw, header_is_chainage=True)
         if isinstance(chainage, ParseProblem):
             return None, None, None, EmptyState.UNREADABLE
         return None, str(chainage), chainage.metres, None

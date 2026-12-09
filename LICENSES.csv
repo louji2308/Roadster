@@ -10,16 +10,9 @@ httpx,>=0.27,BSD-3-Clause,https://pypi.org/project/httpx/,dev
 ruff,>=0.7,MIT,https://pypi.org/project/ruff/,dev
 mypy,>=1.13,MIT,https://pypi.org/project/mypy/,dev
 python,>=3.12,PSF-2.0,https://www.python.org/,runtime
-reportlab,>=4.2,BSD-3-Clause,https://pypi.org/project/reportlab/,runtime (L1C PDF renderer)
-openpyxl,>=3.1,MIT,https://pypi.org/project/openpyxl/,runtime (L1C XLSX renderer)
-python-pptx,>=1.0,MIT,https://pypi.org/project/python-pptx/,runtime (L1C PPTX renderer)
-pdfplumber,>=0.11,MIT,https://pypi.org/project/pdfplumber/,runtime (L1C anchor read-back, L1A extractors)
-pdfminer-six,>=2025,MIT,https://pypi.org/project/pdfminer.six/,runtime (pdfplumber dependency)
 pillow,>=11,MIT-CMU,https://pypi.org/project/pillow/,runtime (openpyxl/pdfplumber dependency)
 lxml,>=5,BSD-3-Clause,https://pypi.org/project/lxml/,runtime (python-pptx dependency)
-xlsxwriter,>=3.2,BSD-2-Clause,https://pypi.org/project/XlsxWriter/,runtime (python-pptx dependency)
 et-xmlfile,>=2,MIT,https://pypi.org/project/et-xmlfile/,runtime (openpyxl dependency)
-pypdfium2,>=4,Apache-2.0,https://pypi.org/project/pypdfium2/,dev (pdfplumber rendering; not shipped)
 @fontsource/antonio,^5.3.0,OFL-1.1,https://www.npmjs.com/package/@fontsource/antonio,runtime (bundled font)
 @fontsource/inter,^5.3.0,OFL-1.1,https://www.npmjs.com/package/@fontsource/inter,runtime (bundled font)
 @fontsource/hanken-grotesk,^5.3.0,OFL-1.1,https://www.npmjs.com/package/@fontsource/hanken-grotesk,runtime (bundled font)
@@ -50,6 +43,7 @@ xlsxwriter,3.3.5,BSD-2-Clause,https://pypi.org/project/XlsxWriter/,runtime (tran
 pdfminer.six,20251230,MIT,https://pypi.org/project/pdfminer.six/,runtime (transitive of pdfplumber)
 sqlalchemy,2.1.10,MIT,https://pypi.org/project/SQLAlchemy/,runtime (ledger persistence)
 hypothesis,6.170.29,MPL-2.0,https://pypi.org/project/hypothesis/,dev (property tests; MPL-2.0 reviewed, test-only)
+types-PyYAML,6.0.12.20261122,Apache-2.0,https://pypi.org/project/types-PyYAML/,dev (mypy stubs for PyYAML)
 sortedcontainers,2.4.0,Apache-2.0,https://pypi.org/project/sortedcontainers/,dev (transitive of hypothesis)
 Lilita One (local TTF from Google Fonts download),regular,OFL-1.1,https://fonts.google.com/specimen/Lilita+One,runtime (landing hero font; file ui/src/design/fonts/LilitaOne-Regular.ttf)
 python-multipart,>=0.0.20,Apache-2.0,https://pypi.org/project/python-multipart/,runtime (multipart upload of workspace zip packages)

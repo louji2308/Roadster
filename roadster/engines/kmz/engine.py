@@ -4,8 +4,8 @@ Marker spacing is measured on the sphere-free local plane (equirectangular metre
 unknown scale between map distance and chainage is calibrated from the data as the median
 ratio over consecutive pairs, so the engine never assumes a projection. Each marker's
 residual is measured against the median offset. Residuals above 10 m are Advisory-class
-candidates. Geometry and the residual comparison use float internally, and no output
-carries a float: candidates reference claim IDs only.
+candidates. Chainage, lengths, ratios and offsets are Decimal throughout; only the geometric
+helper works outside Decimal, and candidates reference claim IDs only.
 """
 
 from __future__ import annotations
@@ -13,6 +13,7 @@ from __future__ import annotations
 import itertools
 import math
 from dataclasses import dataclass
+from decimal import ROUND_HALF_UP, Context, Decimal, InvalidOperation
 from statistics import median
 
 from contracts.models import Candidate, Claim, Mode
@@ -20,34 +21,48 @@ from contracts.protocols import RunContext, register_engine
 
 PLACEMARK = "kmz_placemark"
 STRUCTURE = "structure_chainage"
-TOLERANCE_M = 10.0
+TOLERANCE_M = Decimal("10")
 MIN_MARKERS = 3
 EARTH_RADIUS_M = 6371000.0
+MILLIMETRE = Decimal("0.001")
+ARITHMETIC = Context(prec=28, rounding=ROUND_HALF_UP)
 
 
 @dataclass(frozen=True)
 class _Marker:
     claim_id: str
-    chainage: float
-    lon: float
-    lat: float
+    chainage: Decimal
+    lon: Decimal
+    lat: Decimal
 
 
-def _lon_lat(text: str) -> tuple[float, float] | None:
+def _lon_lat(text: str) -> tuple[Decimal, Decimal] | None:
     parts = text.split(",")
     if len(parts) < 2:
         return None
     try:
-        return float(parts[0]), float(parts[1])
-    except ValueError:
+        lon, lat = Decimal(parts[0]), Decimal(parts[1])
+    except InvalidOperation:
         return None
+    if not (lon.is_finite() and lat.is_finite()):
+        return None
+    return lon, lat
 
 
-def _distance(a: _Marker, b: _Marker) -> float:
-    lat = math.radians((a.lat + b.lat) / 2)
-    dx = math.radians(b.lon - a.lon) * math.cos(lat) * EARTH_RADIUS_M
-    dy = math.radians(b.lat - a.lat) * EARTH_RADIUS_M
+def _geodesic_metres(lat1: Decimal, lon1: Decimal, lat2: Decimal, lon2: Decimal) -> float:
+    """Geometric distance only, never a quantity or chainage.
+
+    Equirectangular approximation on a sphere of EARTH_RADIUS_M. Inputs are decimal degrees.
+    """
+    lat = math.radians(float((lat1 + lat2) / 2))
+    dx = math.radians(float(lon2 - lon1)) * math.cos(lat) * EARTH_RADIUS_M
+    dy = math.radians(float(lat2 - lat1)) * EARTH_RADIUS_M
     return math.hypot(dx, dy)
+
+
+def _distance(a: _Marker, b: _Marker) -> Decimal:
+    metres = _geodesic_metres(a.lat, a.lon, b.lat, b.lon)
+    return Decimal(str(round(metres, 3)))
 
 
 def _markers(claims: list[Claim]) -> list[_Marker]:
@@ -66,12 +81,34 @@ def _markers(claims: list[Claim]) -> list[_Marker]:
         out.append(
             _Marker(
                 claim_id=claim.id,
-                chainage=float(reference.value_decimal),
+                chainage=reference.value_decimal,
                 lon=coordinates[0],
                 lat=coordinates[1],
             )
         )
     return sorted(out, key=lambda marker: marker.chainage)
+
+
+def _residuals(markers: list[_Marker]) -> list[Decimal] | None:
+    pairs = list(itertools.pairwise(markers))
+    steps = [_distance(a, b) for a, b in pairs]
+    ratios = [
+        ARITHMETIC.divide(step, b.chainage - a.chainage)
+        for step, (a, b) in zip(steps, pairs, strict=True)
+        if b.chainage > a.chainage and step > 0
+    ]
+    if not ratios:
+        return None
+    scale = median(ratios)
+    offsets = []
+    travelled = Decimal(0)
+    for index, marker in enumerate(markers):
+        if index:
+            travelled += steps[index - 1]
+        offset = ARITHMETIC.divide(travelled, scale) - marker.chainage
+        offsets.append(offset.quantize(MILLIMETRE, rounding=ROUND_HALF_UP))
+    base = median(offsets)
+    return [offset - base for offset in offsets]
 
 
 @register_engine("sample_aware.kmz", ("KMZ-SPACING",))
@@ -83,26 +120,12 @@ class KmzSpacingEngine:
         markers = _markers(list(ctx.claims))
         if len(markers) < MIN_MARKERS:
             return []
-        pairs = list(itertools.pairwise(markers))
-        steps = [_distance(a, b) for a, b in pairs]
-        ratios = [
-            step / (b.chainage - a.chainage)
-            for step, (a, b) in zip(steps, pairs, strict=True)
-            if b.chainage > a.chainage and step > 0
-        ]
-        if not ratios:
+        residuals = _residuals(markers)
+        if residuals is None:
             return []
-        scale = median(ratios)
-        offsets = []
-        travelled = 0.0
-        for index, marker in enumerate(markers):
-            if index:
-                travelled += steps[index - 1]
-            offsets.append(travelled / scale - marker.chainage)
-        base = median(offsets)
         out: list[Candidate] = []
-        for marker, offset in zip(markers, offsets, strict=True):
-            if abs(offset - base) > TOLERANCE_M:
+        for marker, residual in zip(markers, residuals, strict=True):
+            if abs(residual) > TOLERANCE_M:
                 out.append(
                     Candidate(
                         rule_id="KMZ-SPACING",

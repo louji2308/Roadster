@@ -15,6 +15,7 @@ from roadster.ledger.chainage import (
     parse_chainage,
     parse_span,
     read_chainage,
+    read_chainage_in_context,
     read_span,
     within_tolerance,
 )
@@ -32,6 +33,7 @@ __all__ = [
     "parse_chainage",
     "parse_span",
     "read_chainage",
+    "read_chainage_in_context",
     "read_span",
     "within_tolerance",
 ]
