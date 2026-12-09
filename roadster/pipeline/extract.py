@@ -30,6 +30,7 @@ from roadster.engines.interval.claims import claims_from_table as interval_claim
 from roadster.engines.kmz.claims import claims_from_placemarks, claims_from_structure_table
 from roadster.extract.isolation import extract_pdf_isolated
 from roadster.extract.kmz import extract_placemarks
+from roadster.extract.prose import claims_from_prose
 from roadster.extract.slides import extract_slide_text
 from roadster.extract.workbook import WorkbookCell, extract_workbook
 from roadster.ingest.inventory import SUPPORTED_FORMATS, inspect_document
@@ -43,7 +44,7 @@ from roadster.match.patterns import pattern
 from roadster.pipeline.cache import read_json
 
 INGEST_VERSION = "1"
-EXTRACT_VERSION = "8"
+EXTRACT_VERSION = "9"
 LEDGER_VERSION = "1"
 TABULAR_FORMATS = frozenset({"pdf", "xlsx"})
 STRUCTURED_FORMATS = frozenset({"kmz", "pptx"})
@@ -396,6 +397,7 @@ def _pdf_engine_claims(document: PackageDocument) -> tuple[list[Claim], set[int]
         for c in derived
         if c.entity_type == "stated_length"
     )
+    claims.extend(claims_from_prose(document.id, document.revision, result.pages))
     for page in result.pages:
         for table_index, table in enumerate(page.tables):
             claims.extend(_cost_claims(document, page.number, table_index, table.cells))

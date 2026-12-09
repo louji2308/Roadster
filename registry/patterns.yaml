@@ -63,3 +63,30 @@ patterns:
     pattern: '\b(?:no|nos|number|count|total|structures?)\b'
     mode: search
     ignore_case: true
+  # Prose values (P3-24). Each pattern has one group, 'value', holding the text after the label.
+  # The value is read by roadster/extract/prose.py; text that does not parse is UNREADABLE.
+  - id: project_length_prose
+    purpose: Stated project length in running text, as in 'Project length 12.5 km'. The '(km)' form is left to the derivation engine.
+    pattern: 'project length\b(?!\s*\(km\))\s*[:=]?\s*(?:(?:is|of|as|being|was|at)\s+)?(?P<value>.{0,40}?)(?=\s*(?:[,;]|\.(?:\s|$)|$))'
+    mode: search
+    ignore_case: true
+  - id: design_speed_prose
+    purpose: Stated design speed in running text, as in 'Design speed 100 kmph' or 'Design speed (kmph) 100'.
+    pattern: 'design speed\b(?:\s*\(kmph\))?\s*[:=]?\s*(?:(?:is|of|as|being|was|at)\s+)?(?P<value>.{0,40}?)(?=\s*(?:[,;]|\.(?:\s|$)|$))'
+    mode: search
+    ignore_case: true
+  - id: chainage_limits_prose
+    purpose: Stated chainage limits in running text, as in 'Chainage limits 0+000 to 12+500' or 'from chainage 0+000 to 12+500'. The value is read as a span.
+    pattern: '(?:chainage limits?\b\s*[:=]?\s*(?:(?:is|of|as|being|was|at)\s+)?(?:from\s+)?|from\s+chainage\s+)(?P<value>.{0,60}?)(?=\s*(?:[,;]|\.(?:\s|$)|$))'
+    mode: search
+    ignore_case: true
+  - id: structure_count_prose
+    purpose: Stated number of structures in running text, as in 'Total structures 4'.
+    pattern: '(?:total structures|structures proposed)\b\s*[:=]?\s*(?:(?:is|of|as|being|was|at)\s+)?(?P<value>.{0,40}?)(?=\s*(?:[,;]|\.(?:\s|$)|$))'
+    mode: search
+    ignore_case: true
+  - id: lanes_prose
+    purpose: Stated number of lanes in running text, as in 'Lanes 4'.
+    pattern: 'lanes\b\s*[:=]?\s*(?:(?:is|of|as|being|was|at)\s+)?(?P<value>.{0,40}?)(?=\s*(?:[,;]|\.(?:\s|$)|$))'
+    mode: search
+    ignore_case: true
