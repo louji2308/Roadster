@@ -209,7 +209,7 @@ class Finding(ContractModel):
     family: str
     verdict: Verdict
     severity: Severity
-    confidence: float = Field(ge=0, le=1)
+    confidence_level: Literal["HIGH", "MEDIUM", "LOW"]
     evidence_pair: tuple[Anchor, Anchor]
     values: list[FindingValue] = Field(min_length=2)
     governing_source: str | None = None

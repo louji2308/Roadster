@@ -80,7 +80,7 @@ def finding() -> Finding:
         family="THICKNESS_VS_DESIGN",
         verdict=Verdict.CONFLICT,
         severity=Severity.CRITICAL,
-        confidence=0.86,
+        confidence_level="MEDIUM",
         evidence_pair=(anchor(14), anchor(22)),
         values=[
             FindingValue(

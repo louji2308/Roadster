@@ -78,7 +78,10 @@ def build_letter_pdf(context: ExportContext) -> bytes:
                 [_para("Evidence B", styles["label"]), _para(row.evidence_b, cell)],
                 [_para("Governing source", styles["label"]), _para(row.governing_source, cell)],
                 [_para("Suggested action", styles["label"]), _para(row.suggested_action, cell)],
-                [_para("Confidence", styles["label"]), _para(row.confidence, cell)],
+                [
+                    _para("Confidence (categorical level, not a probability)", styles["label"]),
+                    _para(row.confidence_level, cell),
+                ],
                 [_para("Review status", styles["label"]), _para(row.review_status, cell)],
             ],
             colWidths=[34 * mm, 136 * mm],

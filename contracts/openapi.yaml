@@ -342,8 +342,8 @@ paths:
       operationId: exportProject
       description: >-
         Builds an officer export from this workspace's findings only: every finding with its
-        observation, values, both evidence references, governing source, suggested action, confidence
-        and the review status the officer recorded, plus the run's coverage. kind=letter returns a PDF
+        observation, values, both evidence references, governing source, suggested action, categorical
+        confidence level (HIGH, MEDIUM or LOW; not a probability) and the review status the officer recorded, plus the run's coverage. kind=letter returns a PDF
         (application/pdf); kind=workbook returns an XLSX (openpyxl) with a Findings sheet and a Coverage
         sheet. Both carry the line "MACHINE-GENERATED — FOR OFFICER REVIEW". A run that raised nothing
         exports an empty list and says so. Synthetic exports are marked SYNTHETIC.

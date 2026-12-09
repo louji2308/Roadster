@@ -10,12 +10,12 @@ from roadster.engines.arithmetic import q2, words_to_amount
 
 def _candidate(rule: str, claims: list[Claim], mode: Mode) -> Candidate:
     return Candidate(
-        rule_id=rule, family="extra_b", claim_ids=[c.id for c in claims],
+        rule_id=rule, family=rule, claim_ids=[c.id for c in claims],
         reason_code=rule, mode=mode,
     )
 
 
-@register_engine("extra_b", ("extra_b",))
+@register_engine("extra_b", ("NUM-WORDS", "BASIS-MIX", "COUNT-MISMATCH"))
 class ExtraB:
     def run(self, ctx: RunContext) -> list[Candidate]:
         mode = ctx.mode
@@ -30,7 +30,7 @@ class ExtraB:
             if words and figures and words.value_text and figures.value_decimal is not None:
                 amount = words_to_amount(words.value_text)
                 if amount is not None and q2(amount) != q2(figures.value_decimal):
-                    out.append(_candidate("PREC-NUMERAL-WORDS", [words, figures], mode))
+                    out.append(_candidate("NUM-WORDS", [words, figures], mode))
 
         existing: dict[str, list[Claim]] = defaultdict(list)
         report: dict[str, list[Claim]] = defaultdict(list)
@@ -54,9 +54,9 @@ class ExtraB:
                         out.append(_candidate("BASIS-MIX", [left, right], mode))
         if schedule and report:
             for key in sorted(schedule.keys() - report.keys()):
-                out.append(_candidate("STRUCTURE-MISSING", [schedule[key][0]], mode))
+                out.append(_candidate("COUNT-MISMATCH", [schedule[key][0]], mode))
             for key in sorted(report.keys() - schedule.keys()):
-                out.append(_candidate("STRUCTURE-EXTRA", [report[key][0]], mode))
+                out.append(_candidate("COUNT-MISMATCH", [report[key][0]], mode))
         return out
 
 

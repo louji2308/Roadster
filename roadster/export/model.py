@@ -25,7 +25,7 @@ class ExportRow:
     family: str
     severity: str
     verdict: str
-    confidence: str
+    confidence_level: str
     values: str
     observation: str
     governing_source: str
@@ -70,7 +70,7 @@ def _row(finding: Finding, review_status: str) -> ExportRow:
         family=finding.family,
         severity=finding.severity.value,
         verdict=finding.verdict.value,
-        confidence=f"{finding.confidence:.2f}",
+        confidence_level=finding.confidence_level,
         values=" / ".join(value.literal for value in finding.values),
         observation=finding.observation_text,
         governing_source=finding.governing_source or "not stated",

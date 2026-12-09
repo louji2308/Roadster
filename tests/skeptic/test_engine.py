@@ -5,14 +5,18 @@ from datetime import date
 from decimal import Decimal
 
 from contracts.models import Candidate, Claim, Finding, Provenance, Severity, Verdict
-from roadster.ml.calibrate import Calibrator
 from roadster.skeptic import SeverityPolicy, SkepticContext, finding_id, load_policy, run
+from roadster.skeptic.policy import RulePolicy
 
 from tests.skeptic.factories import candidate, claim, provision
 
 
-def _policy(families: dict[str, Severity] | None = None) -> SeverityPolicy:
-    return replace(load_policy(), families=families or {})
+def _policy(bases: dict[str, Severity] | None = None) -> SeverityPolicy:
+    rules = {
+        rule_id: RulePolicy(base_severity=base, max_without_provenance=Severity.MINOR)
+        for rule_id, base in (bases or {}).items()
+    }
+    return replace(load_policy(), rules=rules)
 
 
 def _run(
@@ -22,13 +26,7 @@ def _run(
     ctx: SkepticContext | None = None,
     policy: SeverityPolicy | None = None,
 ) -> list[Finding]:
-    return run(
-        candidates,
-        claims,
-        ctx=ctx,
-        policy=policy or _policy(),
-        calibrator=Calibrator(),
-    )
+    return run(candidates, claims, ctx=ctx, policy=policy or _policy())
 
 
 def _two_claims() -> list[Claim]:
@@ -39,6 +37,13 @@ def test_plain_conflict_is_major_without_provenance() -> None:
     [finding] = _run([candidate("a", "b")], _two_claims())
     assert finding.verdict is Verdict.CONFLICT
     assert finding.severity is Severity.MAJOR
+
+
+def test_listed_rule_without_provenance_is_capped_at_its_maximum() -> None:
+    policy = _policy({"SYN-FAMILY-W": Severity.MAJOR})
+    [finding] = _run([candidate("a", "b")], _two_claims(), policy=policy)
+    assert finding.verdict is Verdict.CONFLICT
+    assert finding.severity is Severity.MINOR
 
 
 def test_critical_requires_provenance_reads_and_clean_refutations() -> None:

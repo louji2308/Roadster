@@ -1,4 +1,4 @@
-﻿"""Workspace packages: zip safety, no-run and failed-run answers, and deployed-mode refusals.
+"""Workspace packages: zip safety, no-run and failed-run answers, and deployed-mode refusals.
 
 Only synthetic packages are built here. No pipeline run is started, so these tests stay fast.
 """
@@ -168,7 +168,7 @@ def test_run_with_only_unreadable_files_fails_with_a_reason(client: TestClient) 
 
 def test_deployed_mode_refuses_upload_and_run(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     monkeypatch.setenv("ROADSTER_DEPLOY", "1")
-    monkeypatch.setenv("ROADSTER_MODE", "SYNTHETIC")
+    monkeypatch.setenv("ROADSTER_MODE", "REAL")
     monkeypatch.delenv("ROADSTER_PRIVATE", raising=False)
     monkeypatch.setenv("ROADSTER_DATA_DIR", str(tmp_path / "state"))
     client = TestClient(create_app(store=Store(data_dir=tmp_path / "state"), limits=LIMITS))

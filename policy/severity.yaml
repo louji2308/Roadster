@@ -1,11 +1,10 @@
-version: 1
+version: 2
 severity_order: [CRITICAL, MAJOR, MINOR, ADVISORY]
 default_max_without_provenance: MAJOR
 critical_requires:
   provenance: [A, B]
   independent_agreeing_reads: 2
   all_applicable_refutations_cleared: true
-calibrator_may_change: confidence_only
 not_useful_budgets:
   CRITICAL: 0.05
   MAJOR: 0.10
@@ -13,33 +12,32 @@ not_useful_budgets:
   ADVISORY: null
 minimum_reviews_before_demotion: 5
 notes:
-  - Thresholds are initial inference defaults from IMPLEMENTATION_PLAN.md §6.
+  - Thresholds are initial inference defaults from IMPLEMENTATION_PLAN.md A6.
   - Only primary-sourced rules may raise CRITICAL or MAJOR.
   - Provenance C is ADVISORY only.
   - No measured accuracy is implied by this policy.
+  - A rule ID without an entry under rules uses default_max_without_provenance as its base and cap.
 
-# Per-family severity (O, hackathon demo). Severity only from this file; engines never set it.
-families:
-  D01: CRITICAL   # arithmetic / total error
-  D02: MINOR      # numerals vs words
-  D03: MAJOR      # chainage transposition
-  D04: MAJOR      # chainage outside project limits
-  D05: MAJOR      # basis mixing
-  D06: MAJOR      # attribute drift
-  D07: MAJOR      # count mismatch
-  D08: MAJOR      # missing structure
-  D09: MAJOR      # extra structure
-  D10: MINOR      # inconsistent edition citation
-  D11: MAJOR      # code-limit violation (rule cards; provenance C is ADVISORY at runtime)
-  D12: MAJOR      # BOQ duplicate
-  D13: MINOR      # BOQ unit error
-  D14: MAJOR      # BOQ quantity vs length
-  D15: MAJOR      # project identity mismatch
-  D16: MINOR      # sheet gap / empty slide
-  D17: MAJOR      # workbook error cell / hard-coded override
-  D18: MAJOR      # TCS interval gap / overlap
-  D19: ADVISORY   # KMZ marker spacing vs chainage
-  D20: MINOR      # derivation-chain mismatch
+# Per rule ID (the Candidate family): base severity, and the most severe level a finding may
+# reach without provenance A or B. Severity comes only from this file; engines never set it.
+rules:
+  ARITH-TOTAL: {base_severity: CRITICAL, max_without_provenance: MINOR}
+  NUM-WORDS: {base_severity: MINOR, max_without_provenance: MINOR}
+  CHAIN-ORDER: {base_severity: MAJOR, max_without_provenance: MINOR}
+  CHAIN-LIMIT: {base_severity: MAJOR, max_without_provenance: MINOR}
+  COUNT-MISMATCH: {base_severity: MAJOR, max_without_provenance: MINOR}
+  ATTR-DRIFT: {base_severity: MAJOR, max_without_provenance: MINOR}
+  BASIS-MIX: {base_severity: MAJOR, max_without_provenance: MINOR}
+  EDITION-CITE: {base_severity: MINOR, max_without_provenance: MINOR}
+  CODE-LIMIT: {base_severity: MAJOR, max_without_provenance: MINOR}
+  BOQ-DUP: {base_severity: MAJOR, max_without_provenance: MINOR}
+  BOQ-UNIT: {base_severity: MINOR, max_without_provenance: MINOR}
+  BOQ-QTY-LENGTH: {base_severity: MAJOR, max_without_provenance: MINOR}
+  IDENTITY: {base_severity: MAJOR, max_without_provenance: MINOR}
+  WORKBOOK-ERROR: {base_severity: MAJOR, max_without_provenance: MINOR}
+  INTERVAL-GAP: {base_severity: MAJOR, max_without_provenance: MINOR}
+  KMZ-SPACING: {base_severity: ADVISORY, max_without_provenance: MINOR}
+  DERIVATION: {base_severity: MINOR, max_without_provenance: MINOR}
 
 # Reason codes used by the skeptic (mapped to the same scale).
 reason_codes:

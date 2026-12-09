@@ -41,10 +41,15 @@ def test_deployed_config_refuses_repository_state_dir() -> None:
         check_deployed_config(env)
 
 
-@pytest.mark.parametrize("mode", ["REAL", "real"])
-def test_deployed_config_requires_synthetic_mode(mode: str) -> None:
-    with pytest.raises(DeployConfigError, match="SYNTHETIC"):
+@pytest.mark.parametrize("mode", ["SYNTHETIC", "DEMO", "live"])
+def test_deployed_config_refuses_non_real_mode(mode: str) -> None:
+    with pytest.raises(DeployConfigError, match="REAL"):
         check_deployed_config({"ROADSTER_DEPLOY": "1", "ROADSTER_MODE": mode})
+
+
+@pytest.mark.parametrize("mode", ["REAL", "real", ""])
+def test_deployed_config_accepts_real_or_unset_mode(mode: str) -> None:
+    check_deployed_config({"ROADSTER_DEPLOY": "1", "ROADSTER_MODE": mode})
 
 
 def test_deployed_config_refuses_private_root() -> None:
@@ -53,7 +58,8 @@ def test_deployed_config_refuses_private_root() -> None:
 
 
 def test_deployed_config_accepts_default_state() -> None:
-    check_deployed_config({"ROADSTER_DEPLOY": "1", "ROADSTER_MODE": "SYNTHETIC"})
+    check_deployed_config({"ROADSTER_DEPLOY": "1", "ROADSTER_MODE": "REAL"})
+    check_deployed_config({"ROADSTER_DEPLOY": "1"})
     assert deployed_data_dir({"ROADSTER_DEPLOY": "1"}) == DEPLOY_DATA_DIR
     assert DEPLOY_DATA_DIR.parent == Path(tempfile.gettempdir())
 
@@ -151,7 +157,6 @@ def test_deployed_guard_refuses_private_assurance_paths(monkeypatch) -> None:
         guard_path(REPO_ROOT / ".private" / "sample-run" / "findings.json")
     with pytest.raises(ForbiddenPathError):
         guard_path(REPO_ROOT / "data" / "public" / "x.json")
-    assert guard_path(REPO_ROOT / "fixtures" / "synthetic" / "seed-0" / "manifest.json")
 
 
 def test_deployed_data_dir_respects_env_override(tmp_path) -> None:

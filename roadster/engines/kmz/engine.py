@@ -1,4 +1,4 @@
-"""KMZ chainage spacing (D19): marker positions against scheduled chainages.
+"""KMZ chainage spacing: marker positions against scheduled chainages.
 
 Marker spacing is measured on the sphere-free local plane (equirectangular metres). The
 unknown scale between map distance and chainage is calibrated from the data as the median
@@ -74,7 +74,7 @@ def _markers(claims: list[Claim]) -> list[_Marker]:
     return sorted(out, key=lambda marker: marker.chainage)
 
 
-@register_engine("sample_aware.kmz", ("D19",))
+@register_engine("sample_aware.kmz", ("KMZ-SPACING",))
 class KmzSpacingEngine:
     def __init__(self, mode: Mode = Mode.REAL) -> None:
         self.mode = mode
@@ -105,8 +105,8 @@ class KmzSpacingEngine:
             if abs(offset - base) > TOLERANCE_M:
                 out.append(
                     Candidate(
-                        rule_id="D19-SPACING",
-                        family="D19",
+                        rule_id="KMZ-SPACING",
+                        family="KMZ-SPACING",
                         claim_ids=[marker.claim_id],
                         reason_code="KMZ_SPACING_OFFSET",
                         mode=self.mode,

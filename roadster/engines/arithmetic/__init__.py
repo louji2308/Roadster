@@ -15,12 +15,11 @@ from contracts.protocols import RunContext, register_engine
 
 from roadster.engines.chainage_checks import project_limits
 
-FAMILY = "arithmetic"
-RULE_LINE = "ARITH-LINE-AMOUNT"
-RULE_SUBTOTAL = "ARITH-SUBTOTAL"
-RULE_WORDS = "ARITH-WORDS-FIGURES"
-RULE_DERIVED = "ARITH-DERIVED-LENGTH"
-RULE_EQUAL_2DP = "ARITH-EQUAL-2DP"
+RULE_LINE = "ARITH-TOTAL"
+RULE_SUBTOTAL = "ARITH-TOTAL"
+RULE_WORDS = "NUM-WORDS"
+RULE_DERIVED = "DERIVATION"
+RULE_EQUAL_2DP = "ARITH-TOTAL"
 
 _TWO_DP = Decimal("0.01")
 _TOTAL_CODES = frozenset({"SUB-TOTAL", "CARRIED-FWD"})
@@ -74,7 +73,7 @@ def words_to_amount(text: str) -> Decimal | None:
 def _candidate(rule_id: str, claims: list[Claim], reason: str, mode: Mode) -> Candidate:
     return Candidate(
         rule_id=rule_id,
-        family=FAMILY,
+        family=rule_id,
         claim_ids=[claim.id for claim in claims],
         reason_code=reason,
         mode=mode,
@@ -198,7 +197,7 @@ def _mode(ctx: RunContext) -> Mode:
     return ctx.mode
 
 
-@register_engine("arithmetic", (FAMILY,))
+@register_engine("arithmetic", (RULE_LINE, RULE_WORDS, RULE_DERIVED))
 class Arithmetic:
     def run(self, ctx: RunContext) -> list[Candidate]:
         mode = _mode(ctx)

@@ -59,14 +59,14 @@ def test_definition_not_applicable_to_boq_area_relation() -> None:
         claim("l", "1250.00", attribute="boq_length"),
         claim("w", "7.50", attribute="boq_width"),
     ]
-    cand = candidate("q", "l", "w", family="boq", rule="BOQ-QTY-AREA")
+    cand = candidate("q", "l", "w", family="BOQ-QTY-LENGTH", rule="BOQ-QTY-LENGTH")
     check = check_definition(cand, claims, SkepticContext())
     assert check.outcome is RefutationOutcome.NOT_APPLICABLE
 
 
 def test_definition_not_applicable_to_arithmetic_relation() -> None:
     claims = [claim("a", "10.00", attribute="quantity"), claim("b", "12.00", attribute="rate")]
-    cand = candidate("a", "b", family="arithmetic", rule="ARITH-LINE-AMOUNT")
+    cand = candidate("a", "b", family="ARITH-TOTAL", rule="ARITH-TOTAL")
     check = check_definition(cand, claims, SkepticContext())
     assert check.outcome is RefutationOutcome.NOT_APPLICABLE
 
@@ -76,7 +76,7 @@ def test_definition_still_refutes_deck_and_carriageway_width() -> None:
         claim("c", "7.50", attribute="carriageway_width"),
         claim("d", "8.50", attribute="deck_width"),
     ]
-    cand = candidate("c", "d", family="consistency", rule="CONS-ATTRIBUTE-DRIFT")
+    cand = candidate("c", "d", family="ATTR-DRIFT", rule="ATTR-DRIFT")
     check = check_definition(cand, claims, SkepticContext())
     assert check.outcome is RefutationOutcome.RECLASSIFIED
 

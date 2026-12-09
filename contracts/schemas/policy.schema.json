@@ -3,7 +3,7 @@
   "$id": "https://roadster.local/contracts/v1/policy.schema.json",
   "title": "Roadster severity and guard policy",
   "type": "object", "additionalProperties": false,
-  "required": ["version", "severity_order", "default_max_without_provenance", "critical_requires", "calibrator_may_change", "not_useful_budgets", "minimum_reviews_before_demotion"],
+  "required": ["version", "severity_order", "default_max_without_provenance", "critical_requires", "not_useful_budgets", "minimum_reviews_before_demotion"],
   "properties": {
     "version": { "type": "integer", "minimum": 1 },
     "severity_order": { "type": "array", "minItems": 4, "maxItems": 4, "items": { "enum": ["CRITICAL", "MAJOR", "MINOR", "ADVISORY"] } },
@@ -17,7 +17,6 @@
         "all_applicable_refutations_cleared": { "const": true }
       }
     },
-    "calibrator_may_change": { "const": "confidence_only" },
     "not_useful_budgets": {
       "type": "object", "additionalProperties": false,
       "required": ["CRITICAL", "MAJOR", "MINOR", "ADVISORY"],
@@ -29,6 +28,18 @@
       }
     },
     "minimum_reviews_before_demotion": { "type": "integer", "minimum": 1 },
+    "rules": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object", "additionalProperties": false,
+        "required": ["base_severity", "max_without_provenance"],
+        "properties": {
+          "base_severity": { "enum": ["CRITICAL", "MAJOR", "MINOR", "ADVISORY"] },
+          "max_without_provenance": { "enum": ["CRITICAL", "MAJOR", "MINOR", "ADVISORY"] }
+        }
+      }
+    },
+    "reason_codes": { "type": "object", "additionalProperties": { "enum": ["CRITICAL", "MAJOR", "MINOR", "ADVISORY"] } },
     "notes": { "type": "array", "items": { "type": "string" } }
   }
 }

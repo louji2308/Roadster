@@ -1,11 +1,11 @@
-"""Vercel entrypoint for the synthetic Roadster API. See docs/submission/deploy.md."""
+"""Vercel entrypoint for the read-only Roadster API. See docs/submission/deploy.md."""
 
 import os
 import sys
 from pathlib import Path
 
 os.environ["ROADSTER_DEPLOY"] = "1"
-os.environ.setdefault("ROADSTER_MODE", "SYNTHETIC")
+os.environ.setdefault("ROADSTER_MODE", "REAL")
 
 _ROOT = Path(__file__).resolve().parent.parent
 if str(_ROOT) not in sys.path:

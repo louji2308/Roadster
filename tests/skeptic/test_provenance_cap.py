@@ -5,7 +5,28 @@ from __future__ import annotations
 from contracts.models import Provenance, Severity, Verdict
 from roadster.skeptic.policy import load_policy
 from roadster.skeptic.verdict import assign_severity
+
 from tests.skeptic.factories import candidate
+
+RULE_IDS = (
+    "ARITH-TOTAL",
+    "NUM-WORDS",
+    "CHAIN-ORDER",
+    "CHAIN-LIMIT",
+    "COUNT-MISMATCH",
+    "ATTR-DRIFT",
+    "BASIS-MIX",
+    "EDITION-CITE",
+    "CODE-LIMIT",
+    "BOQ-DUP",
+    "BOQ-UNIT",
+    "BOQ-QTY-LENGTH",
+    "IDENTITY",
+    "WORKBOOK-ERROR",
+    "INTERVAL-GAP",
+    "KMZ-SPACING",
+    "DERIVATION",
+)
 
 
 def _severity(provenance: Provenance | None) -> Severity:
@@ -17,6 +38,26 @@ def _severity(provenance: Provenance | None) -> Severity:
         2,
         load_policy(),
     )
+
+
+def test_policy_has_one_entry_per_rule_id_capped_at_minor_without_provenance() -> None:
+    rules = load_policy().rules
+    assert set(rules) == set(RULE_IDS)
+    assert all(rule.max_without_provenance is Severity.MINOR for rule in rules.values())
+
+
+def test_provenance_c_never_reaches_major_or_critical_for_any_rule() -> None:
+    policy = load_policy()
+    for rule_id in RULE_IDS:
+        severity = assign_severity(
+            candidate("c1", "c2", family=rule_id, rule=rule_id),
+            Verdict.CONFLICT,
+            [],
+            Provenance.C,
+            2,
+            policy,
+        )
+        assert severity not in {Severity.MAJOR, Severity.CRITICAL}, rule_id
 
 
 def test_provenance_c_is_advisory_only() -> None:

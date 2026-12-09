@@ -1,4 +1,4 @@
-"""Workbook integrity (D17): error cells, sub-total recomputation, hard-coded overrides.
+"""Workbook integrity: error cells, sub-total recomputation, hard-coded overrides.
 
 Reads ``workbook_cell`` claims, emits ``Candidate``s only. Formulas are never evaluated;
 sub-totals are recomputed from the component ``Amount`` cells in ``Decimal``.
@@ -44,7 +44,7 @@ def _numeric(claim: Claim | None) -> Decimal | None:
     return claim.value_decimal
 
 
-@register_engine("sample_aware.workbook", ("D17",))
+@register_engine("sample_aware.workbook", ("WORKBOOK-ERROR",))
 class WorkbookIntegrityEngine:
     def __init__(self, mode: Mode = Mode.REAL) -> None:
         self.mode = mode
@@ -52,7 +52,7 @@ class WorkbookIntegrityEngine:
     def run(self, ctx: RunContext) -> list[Candidate]:
         cells = [c for c in ctx.claims if c.entity_type == "workbook_cell"]
         candidates = [
-            self._candidate("D17-ERRCELL", "ERROR_CELL", [c.id])
+            self._candidate("WORKBOOK-ERROR", "ERROR_CELL", [c.id])
             for c in cells
             if c.attribute == "error" or c.value_text in ERROR_VALUES
         ]
@@ -106,7 +106,7 @@ class WorkbookIntegrityEngine:
                     and recomputable
                     and abs(total - running) > TOLERANCE
                 ):
-                    out.append(self._candidate("D17-SUBTOTAL", "SUBTOTAL_MISMATCH", [amount.id]))
+                    out.append(self._candidate("WORKBOOK-ERROR", "SUBTOTAL_MISMATCH", [amount.id]))
                 running = Decimal(0)
                 recomputable = True
                 continue
@@ -134,7 +134,7 @@ class WorkbookIntegrityEngine:
             ]
             if len(formulas) >= MIN_FORMULAS_FOR_COLUMN:
                 out.extend(
-                    self._candidate("D17-OVERRIDE", "HARDCODED_IN_FORMULA_COLUMN", [c.id])
+                    self._candidate("WORKBOOK-ERROR", "HARDCODED_IN_FORMULA_COLUMN", [c.id])
                     for c in constants
                 )
         return out
@@ -142,7 +142,7 @@ class WorkbookIntegrityEngine:
     def _candidate(self, rule_id: str, reason: str, claim_ids: list[str]) -> Candidate:
         return Candidate(
             rule_id=rule_id,
-            family="D17",
+            family=rule_id,
             claim_ids=claim_ids,
             reason_code=reason,
             mode=self.mode,

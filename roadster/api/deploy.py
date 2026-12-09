@@ -1,9 +1,10 @@
-"""Deployed-mode guard for the public synthetic demo.
+"""Deployed-mode guard for the public read-only deployment.
 
-With ``ROADSTER_DEPLOY=1`` the API serves only the synthetic package. Startup is refused when
-the configuration could reach private or sample material, and every write goes to a temporary
-directory, because the deployed bundle is read-only. All checks are path-only: nothing under a
-refused directory is opened.
+With ``ROADSTER_DEPLOY=1`` the API serves REAL data read-only: uploads, imports and runs are
+refused with ``DEPLOY_READ_ONLY``, and state lives in a temporary directory because the deployed
+bundle is read-only. No synthetic data is served. Startup is refused when the configuration could
+reach private or sample material. All checks are path-only: nothing under a refused directory is
+opened.
 """
 
 from __future__ import annotations
@@ -53,9 +54,9 @@ def check_deployed_config(env: Mapping[str, str] | None = None) -> None:
     source = os.environ if env is None else env
     if not is_deployed(source):
         return
-    mode = source.get(MODE_ENV, "SYNTHETIC").strip().upper()
-    if mode != "SYNTHETIC":
-        raise DeployConfigError(f"{DEPLOY_ENV}=1 requires {MODE_ENV}=SYNTHETIC")
+    mode = source.get(MODE_ENV, "").strip().upper()
+    if mode not in ("", "REAL"):
+        raise DeployConfigError(f"{DEPLOY_ENV}=1 allows {MODE_ENV}=REAL only")
     if source.get(PRIVATE_ENV):
         raise DeployConfigError(f"{PRIVATE_ENV} must not be set when {DEPLOY_ENV}=1")
     configured = source.get(DATA_DIR_ENV)

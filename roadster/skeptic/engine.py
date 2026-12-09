@@ -1,4 +1,4 @@
-"""Turn engine candidates into Findings: refute, assign verdict and severity, calibrate, narrate."""
+"""Turn engine candidates into Findings: refute, assign verdict, severity and confidence level, narrate."""
 
 from __future__ import annotations
 
@@ -17,11 +17,15 @@ from contracts.models import (
     Verdict,
 )
 
-from roadster.ml.calibrate import Calibrator
 from roadster.scribe import render
 from roadster.skeptic.policy import SeverityPolicy, load_policy
 from roadster.skeptic.refutations import SkepticContext, run_checks
-from roadster.skeptic.verdict import agreeing_reads, assign_severity, assign_verdict
+from roadster.skeptic.verdict import (
+    agreeing_reads,
+    assign_severity,
+    assign_verdict,
+    confidence_level,
+)
 
 ENGINE_VERSION = "skeptic-1"
 SUGGESTED_ACTION: dict[Verdict, str] = {
@@ -77,7 +81,6 @@ def challenge(
     index: Mapping[str, Claim],
     ctx: SkepticContext,
     policy: SeverityPolicy,
-    calibrator: Calibrator,
 ) -> Finding | None:
     missing = [cid for cid in candidate.claim_ids if cid not in index]
     resolved: dict[str, Claim] = {cid: index[cid] for cid in candidate.claim_ids if cid in index}
@@ -104,6 +107,7 @@ def challenge(
     raw = min(c.anchor.confidence for c in pair)
     if verdict is Verdict.INCONCLUSIVE:
         raw *= 0.5
+    level = confidence_level(raw, reads, checks)
     payload = {
         "subject": f"{pair[0].entity_key} {pair[0].attribute}",
         "doc_a": pair[0].anchor.doc_id,
@@ -119,7 +123,7 @@ def challenge(
         family=candidate.family,
         verdict=verdict,
         severity=severity,
-        confidence=calibrator.predict(raw),
+        confidence_level=level,
         evidence_pair=(pair[0].anchor, pair[1].anchor),
         values=[
             FindingValue(
@@ -134,7 +138,6 @@ def challenge(
         model_stamp=ModelStamp(
             rule_version=f"policy-v{policy.version}",
             engine_version=ENGINE_VERSION,
-            model_version=calibrator.version,
         ),
         observation_text=render(verdict, payload),
         mode=candidate.mode,
@@ -147,16 +150,14 @@ def run(
     *,
     ctx: SkepticContext | None = None,
     policy: SeverityPolicy | None = None,
-    calibrator: Calibrator | None = None,
 ) -> list[Finding]:
     """Challenge each candidate; drop duplicates by stable id; never raise on a bad candidate."""
     ctx = SkepticContext() if ctx is None else ctx
     policy = load_policy() if policy is None else policy
-    calibrator = Calibrator.load() if calibrator is None else calibrator
     index = {claim.id: claim for claim in claims}
     findings: dict[str, Finding] = {}
     for candidate in candidates:
-        finding = challenge(candidate, index, ctx, policy, calibrator)
+        finding = challenge(candidate, index, ctx, policy)
         if finding is not None:
             findings.setdefault(finding.id, finding)
     return list(findings.values())

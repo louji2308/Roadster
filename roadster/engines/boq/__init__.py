@@ -13,10 +13,9 @@ from decimal import ROUND_HALF_UP, Decimal
 from contracts.models import Candidate, Claim, Mode
 from contracts.protocols import RunContext, register_engine
 
-FAMILY = "boq"
-RULE_DUPLICATE = "BOQ-DUPLICATE"
+RULE_DUPLICATE = "BOQ-DUP"
 RULE_UNIT = "BOQ-UNIT"
-RULE_AREA = "BOQ-QTY-AREA"
+RULE_AREA = "BOQ-QTY-LENGTH"
 
 _TWO_DP = Decimal("0.01")
 _TOTAL_CODES = frozenset({"SUB-TOTAL", "CARRIED-FWD"})
@@ -25,7 +24,7 @@ _TOTAL_CODES = frozenset({"SUB-TOTAL", "CARRIED-FWD"})
 def _candidate(rule_id: str, claims: list[Claim], reason: str, mode: Mode) -> Candidate:
     return Candidate(
         rule_id=rule_id,
-        family=FAMILY,
+        family=rule_id,
         claim_ids=[claim.id for claim in claims],
         reason_code=reason,
         mode=mode,
@@ -145,7 +144,7 @@ def _mode(ctx: RunContext) -> Mode:
     return ctx.mode
 
 
-@register_engine("boq", (FAMILY,))
+@register_engine("boq", (RULE_DUPLICATE, RULE_UNIT, RULE_AREA))
 class Boq:
     def run(self, ctx: RunContext) -> list[Candidate]:
         mode = _mode(ctx)

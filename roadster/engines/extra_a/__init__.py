@@ -14,14 +14,14 @@ _EDITION = re.compile(r"^\s*(.*?)\s*[-\u2013]\s*(\d{4})\s*$")
 def _candidate(rule: str, left: Claim, right: Claim, mode: Mode) -> Candidate:
     return Candidate(
         rule_id=rule,
-        family="chainage_checks" if rule == "CHAINAGE-LIMITS" else "extra_a",
+        family=rule,
         claim_ids=[left.id, right.id],
         reason_code=rule,
         mode=mode,
     )
 
 
-@register_engine("extra_a", ("extra_a",))
+@register_engine("extra_a", ("CHAIN-LIMIT", "COUNT-MISMATCH", "EDITION-CITE"))
 class ExtraA:
     def run(self, ctx: RunContext) -> list[Candidate]:
         claims = tuple(ctx.claims)
@@ -37,7 +37,7 @@ class ExtraA:
                     and claim.chainage_m is not None
                     and not span.start_m <= claim.chainage_m <= span.end_m
                 ):
-                    result.append(_candidate("CHAINAGE-LIMITS", claim, source, mode))
+                    result.append(_candidate("CHAIN-LIMIT", claim, source, mode))
 
         counts = [
             c for c in claims if c.attribute == "structure_count" and c.value_decimal is not None
@@ -60,7 +60,7 @@ class ExtraA:
                 and re.sub(r"\s+", "", a[1]).casefold() == re.sub(r"\s+", "", b[1]).casefold()
                 and a[2] != b[2]
             ):
-                result.append(_candidate("EDITION-CITATION", left, right, mode))
+                result.append(_candidate("EDITION-CITE", left, right, mode))
         return result
 
 

@@ -19,7 +19,7 @@ FINDING_HEADERS = (
     "Family",
     "Severity",
     "Verdict",
-    "Confidence",
+    "Confidence (categorical level, not a probability)",
     "Values",
     "Observation",
     "Governing source",
@@ -28,7 +28,7 @@ FINDING_HEADERS = (
     "Evidence B",
     "Review status",
 )
-FINDING_WIDTHS = (16, 12, 22, 11, 16, 11, 26, 60, 28, 50, 42, 42, 14)
+FINDING_WIDTHS = (16, 12, 22, 11, 16, 16, 26, 60, 28, 50, 42, 42, 14)
 COVERAGE_HEADERS = ("Rule", "Eligible", "Checked", "Unassessed", "Reviewed")
 
 
@@ -65,7 +65,7 @@ def build_workbook_xlsx(context: ExportContext) -> bytes:
                 row.family,
                 row.severity,
                 row.verdict,
-                row.confidence,
+                row.confidence_level,
                 row.values,
                 row.observation,
                 row.governing_source,

@@ -17,6 +17,7 @@ from contracts.models import (
     Claim,
     DocType,
     Document,
+    EmptyState,
     Mode,
     PdfLocation,
     Project,
@@ -37,18 +38,24 @@ from roadster.ledger.claims import TableCell, TableContext, table_to_claims
 from roadster.ledger.confidence import EXACT_TEXT, table_confidence
 from roadster.ledger.numbers import read_decimal
 from roadster.ledger.repository import Repository
+from roadster.match.patterns import pattern
 from roadster.pipeline.cache import read_json
 
 INGEST_VERSION = "1"
-EXTRACT_VERSION = "7"
+EXTRACT_VERSION = "8"
 LEDGER_VERSION = "1"
 TABULAR_FORMATS = frozenset({"pdf", "xlsx"})
 STRUCTURED_FORMATS = frozenset({"kmz", "pptx"})
 _CELL = re.compile(r"^([A-Z]+)([0-9]+)$")
 CHECKED_PAGE_KIND = "text"
-_COST_LABELS = {
-    "estimated cost (rs.)": "cost_in_figures",
-    "estimated cost in words": "cost_in_words",
+INCONCLUSIVE_REASON = "INCONCLUSIVE: schedule-like table matched no structure pattern"
+_COST_LABEL_ATTRIBUTES = {
+    "cost_in_figures_label": "cost_in_figures",
+    "cost_in_words_label": "cost_in_words",
+}
+_EXTRA_LABEL_ATTRIBUTES = {
+    "chainage_limits_label": "chainage_limits",
+    "structure_count_label": "structure_count",
 }
 
 
@@ -280,12 +287,14 @@ def extract_document(
         claims.extend(batch.claims)
         if unmapped is not None:
             unmapped.extend(batch.unmapped)
+    inconclusive: set[int] = set()
     if document.format == "pdf":
         try:
-            claims.extend(_pdf_engine_claims(document))
+            engine_claims, inconclusive = _pdf_engine_claims(document)
         except Exception:
             return claims, "UNREADABLE", [_document_record(document, "UNREADABLE", len(claims))]
-    return claims, "OK", _unit_records(document, units, claims)
+        claims.extend(engine_claims)
+    return claims, "OK", _unit_records(document, _mark_inconclusive(units, inconclusive), claims)
 
 
 def _document_record(document: PackageDocument, reason: str, count: int) -> dict[str, Any]:
@@ -321,21 +330,59 @@ def _unit_records(
     ]
 
 
+def _mark_inconclusive(units: list[ReadUnit], pages: set[int]) -> list[ReadUnit]:
+    """A read page holding a schedule-like table that matched no pattern is reported as INCONCLUSIVE."""
+
+    return [
+        ReadUnit(kind=unit.kind, ref=unit.ref, read=False, reason=INCONCLUSIVE_REASON)
+        if unit.kind == "page" and unit.read and unit.ref in pages
+        else unit
+        for unit in units
+    ]
+
+
+def _label_attribute(text: str, attributes: dict[str, str]) -> str | None:
+    for pattern_id, attribute in attributes.items():
+        if pattern(pattern_id).test(text) is not None:
+            return attribute
+    return None
+
+
+def _is_schedule_like(cells: Iterable[Any]) -> bool:
+    """True when the header row names a chainage or a count, so the table claims to be a schedule."""
+
+    cells = list(cells)
+    if not cells:
+        return False
+    header_row = min(cell.row for cell in cells)
+    return any(
+        pattern("schedule_chainage_header").test(cell.text.strip()) is not None
+        or pattern("schedule_count_header").test(cell.text.strip()) is not None
+        for cell in cells
+        if cell.row == header_row
+    )
+
+
 def _alias(claim: Claim, attribute: str, **changes: Any) -> Claim:
     """Create a distinct engine vocabulary view of an extracted source token."""
     identifier = sha256(f"{claim.id}\0{attribute}".encode()).hexdigest()
     return claim.model_copy(update={"id": identifier, "attribute": attribute, **changes})
 
 
-def _pdf_engine_claims(document: PackageDocument) -> list[Claim]:
+def _pdf_engine_claims(document: PackageDocument) -> tuple[list[Claim], set[int]]:
+    """Engine claims for one PDF, and the pages holding an unmatched schedule-like table."""
+
     result = extract_pdf_isolated(document.path)
     if result.error is not None:
         raise ValueError(result.error)
     design_chainages = any(
-        "all chainages in this schedule are design chainages" in
-        " ".join(word.text for word in page.words).casefold()
+        pattern("design_chainage_phrase").test(
+            " ".join(word.text for word in page.words).casefold()
+        )
+        is not None
         for page in result.pages
     )
+    inconclusive: set[int] = set()
     claims = claims_from_pdf_pages(
         document.id, document.revision, document.type.value, result.pages
     )
@@ -374,10 +421,9 @@ def _pdf_engine_claims(document: PackageDocument) -> list[Claim]:
                 rows_for_extra.setdefault(cell.row, {})[cell.column] = cell
             for row in rows_for_extra.values():
                 for column, cell in row.items():
-                    label = cell.text.strip().casefold()
+                    attribute = _label_attribute(cell.text.strip(), _EXTRA_LABEL_ATTRIBUTES)
                     value = row.get(column + 1)
-                    if value and label in {"chainage limits", "structures proposed", "total structures"}:
-                        attribute = "chainage_limits" if label == "chainage limits" else "structure_count"
+                    if value and attribute is not None:
                         number = read_decimal(value.text) if attribute == "structure_count" else None
                         if attribute == "chainage_limits" or isinstance(number, Decimal):
                             claims.append(
@@ -389,7 +435,18 @@ def _pdf_engine_claims(document: PackageDocument) -> list[Claim]:
                                     number if isinstance(number, Decimal) else None,
                                 )
                             )
-                    if re.fullmatch(r"IRC\s*:[\w:]+-\d{4}", cell.text.strip(), re.I):
+                        elif value.text.strip():
+                            claims.append(
+                                _extra_cell_claim(
+                                    document,
+                                    page.number,
+                                    value,
+                                    attribute,
+                                    None,
+                                    empty_state=EmptyState.UNREADABLE,
+                                )
+                            )
+                    if pattern("edition_citation_irc").test(cell.text.strip()) is not None:
                         claims.append(_extra_cell_claim(document, page.number, cell, "edition_citation", None))
             if document.type == DocType.TCS_SCHEDULE:
                 intervals = interval_claims(document.id, document.revision, page.number, table)
@@ -403,6 +460,8 @@ def _pdf_engine_claims(document: PackageDocument) -> list[Claim]:
                 structures = claims_from_structure_table(
                     document.id, document.revision, page.number, table
                 )
+                if not structures and _is_schedule_like(table.cells):
+                    inconclusive.add(page.number)
                 claims.extend(_alias(c, "chainage", entity_type="STRUCTURE") for c in structures)
                 rows: dict[int, dict[int, Any]] = {}
                 for cell in table.cells:
@@ -413,14 +472,14 @@ def _pdf_engine_claims(document: PackageDocument) -> list[Claim]:
                 columns: dict[int, str] = {}
                 for column, cell in headers.items():
                     label = cell.text.lower().strip()
-                    if label.startswith(("span arrange", "spans")):
+                    if pattern("span_arrangement_header").test(label) is not None:
                         columns[column] = "span_arrangement"
-                    elif label.startswith(("carriagewa", "cw (")):
+                    elif pattern("carriageway_width_header").test(label) is not None:
                         columns[column] = "carriageway_width"
                 by_code = {c.entity_key: c for c in structures}
                 for row in rows.values():
                     for cell in row.values():
-                        match = re.match(r"\s*([A-Z]{2}-\d{2})\b", cell.text)
+                        match = pattern("structure_code_prefix").test(cell.text)
                         if not match or match.group(1) not in by_code:
                             continue
                         source = by_code[match.group(1)]
@@ -450,7 +509,7 @@ def _pdf_engine_claims(document: PackageDocument) -> list[Claim]:
                                 )
                             )
                         break
-    return claims
+    return claims, inconclusive
 
 
 def _extra_cell_claim(
@@ -463,6 +522,7 @@ def _extra_cell_claim(
     entity_type: str = "document",
     entity_key: str | None = None,
     unit: str | None = None,
+    empty_state: EmptyState | None = None,
 ) -> Claim:
     identifier = sha256(
         f"{document.id}\0{document.revision}\0{page}\0{cell.bbox}\0{attribute}".encode()
@@ -484,6 +544,7 @@ def _extra_cell_claim(
             extractor="pdfplumber",
             confidence=EXACT_TEXT,
         ),
+        empty_state=empty_state,
     )
 
 
@@ -493,7 +554,8 @@ def _cost_claims(
     """Amount in figures and in words from label/value rows of one table.
 
     Both claims share the table's entity key so the numerals-versus-words rule can pair them.
-    Two amounts of the same kind in one table would make that pairing a guess, so none is read.
+    Two amounts of the same kind in one table would make that pairing a guess, so both are kept
+    as UNREADABLE claims with their literal text and no value, never paired and never dropped.
     """
 
     rows: dict[int, dict[int, Any]] = {}
@@ -502,7 +564,7 @@ def _cost_claims(
     claims: list[Claim] = []
     for row in rows.values():
         for column, cell in row.items():
-            attribute = _COST_LABELS.get(cell.text.strip().casefold())
+            attribute = _label_attribute(cell.text.strip(), _COST_LABEL_ATTRIBUTES)
             value = row.get(column + 1)
             if attribute is None or value is None or not value.text.strip():
                 continue
@@ -520,7 +582,17 @@ def _cost_claims(
                 )
             )
     if len({claim.attribute for claim in claims}) != len(claims):
-        return []
+        return [
+            claim.model_copy(
+                update={
+                    "value_decimal": None,
+                    "value_text": None,
+                    "unit": None,
+                    "empty_state": EmptyState.UNREADABLE,
+                }
+            )
+            for claim in claims
+        ]
     return claims
 
 

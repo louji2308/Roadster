@@ -91,7 +91,7 @@ function KitFindingCard({ state }: { state: Loadable<KitFinding> }) {
           <div className="kit-row">
             {finding ? <SeverityBadge severity={finding.severity} /> : <span className="muted">{pending}</span>}
             {finding && <VerdictBadge verdict={finding.verdict} />}
-            <span className="muted tnum">confidence {finding ? finding.confidence.toFixed(2) : pending}</span>
+            <span className="muted tnum">confidence {finding ? `${finding.confidence_level} (categorical level, not a probability)` : pending}</span>
           </div>
           <EvidencePair
             left={readingFor(left, finding?.values[0]?.literal, finding?.values[0]?.normalized_decimal ?? undefined)}

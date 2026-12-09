@@ -1,4 +1,4 @@
-"""Derivation chain (D20): stated project length against the chainage limits.
+"""Derivation chain: stated project length against the chainage limits.
 
 The length implied by the limits is ``(end - start) / 1000`` km in ``Decimal``. The stated
 value is compared at three decimal places, the precision the source states. Two different
@@ -27,7 +27,7 @@ def _limit_pairs(claims: list[Claim]) -> dict[str, dict[str, Claim]]:
     return {doc: pair for doc, pair in by_doc.items() if {"start_m", "end_m"} <= pair.keys()}
 
 
-@register_engine("sample_aware.derivation", ("D20",))
+@register_engine("sample_aware.derivation", ("DERIVATION",))
 class DerivationChainEngine:
     def __init__(self, mode: Mode = Mode.REAL) -> None:
         self.mode = mode
@@ -52,8 +52,8 @@ class DerivationChainEngine:
             if claim.value_decimal.quantize(KM_PLACES) != implied:
                 out.append(
                     Candidate(
-                        rule_id="D20-DERIVATION",
-                        family="D20",
+                        rule_id="DERIVATION",
+                        family="DERIVATION",
                         claim_ids=[claim.id, start_claim.id, end_claim.id],
                         reason_code="LENGTH_DERIVATION_MISMATCH",
                         mode=self.mode,

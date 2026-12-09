@@ -16,12 +16,11 @@ from contracts.protocols import RunContext, register_engine
 
 from roadster.ledger.chainage import Span, read_span
 
-FAMILY = "chainage_checks"
-RULE_LIMITS = "CHAIN-OUTSIDE-LIMITS"
-RULE_GAP = "CHAIN-SPAN-GAP"
-RULE_OVERLAP = "CHAIN-SPAN-OVERLAP"
-RULE_REVERSED = "CHAIN-SPAN-REVERSED"
-RULE_ORDER = "CHAIN-NON-MONOTONIC"
+RULE_LIMITS = "CHAIN-LIMIT"
+RULE_GAP = "INTERVAL-GAP"
+RULE_OVERLAP = "INTERVAL-GAP"
+RULE_REVERSED = "INTERVAL-GAP"
+RULE_ORDER = "CHAIN-ORDER"
 
 
 def project_limits(claims: tuple[Claim, ...]) -> tuple[Span, Claim] | None:
@@ -43,7 +42,7 @@ def project_limits(claims: tuple[Claim, ...]) -> tuple[Span, Claim] | None:
 def _candidate(rule_id: str, claim_ids: list[str], reason: str, mode: Mode) -> Candidate:
     return Candidate(
         rule_id=rule_id,
-        family=FAMILY,
+        family=rule_id,
         claim_ids=list(dict.fromkeys(claim_ids)),
         reason_code=reason,
         mode=mode,
@@ -131,7 +130,7 @@ def _mode(ctx: RunContext) -> Mode:
     return ctx.mode
 
 
-@register_engine("chainage_checks", (FAMILY,))
+@register_engine("chainage_checks", (RULE_LIMITS, RULE_GAP, RULE_ORDER))
 class ChainageChecks:
     def run(self, ctx: RunContext) -> list[Candidate]:
         mode = _mode(ctx)

@@ -3,7 +3,7 @@
 Implements the C3 surface in ``contracts/openapi.yaml``. The demo workspace answers from its
 recorded run; every other workspace answers from its own uploaded package and its own real
 pipeline run. Every response is serialised through the Pydantic contract models (decimals stay
-strings) and carries the data mode, so the UI can watermark synthetic results.
+strings) and carries the data mode (always REAL), so the UI can show it.
 """
 
 from __future__ import annotations

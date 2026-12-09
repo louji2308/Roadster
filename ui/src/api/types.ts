@@ -26,7 +26,7 @@ export interface Finding {
   family: string;
   verdict: Verdict;
   severity: Severity;
-  confidence: number;
+  confidence_level: "HIGH" | "MEDIUM" | "LOW";
   evidence_pair: Anchor[];
   values: ({
     claim_id: string;

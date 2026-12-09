@@ -16,14 +16,13 @@ from itertools import combinations
 from contracts.models import Basis, Candidate, Claim, Mode
 from contracts.protocols import RunContext, register_engine
 
-FAMILY = "consistency"
-RULE_BASIS = "CONS-BASIS-MIXING"
-RULE_TRANSPOSITION = "CONS-TRANSPOSITION"
-RULE_CHAINAGE = "CONS-CHAINAGE-MISMATCH"
-RULE_MISSING = "CONS-STRUCTURE-ABSENT"
-RULE_COUNT = "CONS-COUNT-MISMATCH"
-RULE_EDITION = "CONS-EDITION-MISMATCH"
-RULE_DRIFT = "CONS-ATTRIBUTE-DRIFT"
+RULE_BASIS = "BASIS-MIX"
+RULE_TRANSPOSITION = "ATTR-DRIFT"
+RULE_CHAINAGE = "ATTR-DRIFT"
+RULE_MISSING = "COUNT-MISMATCH"
+RULE_COUNT = "COUNT-MISMATCH"
+RULE_EDITION = "EDITION-CITE"
+RULE_DRIFT = "ATTR-DRIFT"
 
 CHAINAGE_ATTRS = frozenset({"chainage", "kmz_marker"})
 COUNT_ATTRS = frozenset({"structure_count"})
@@ -44,7 +43,7 @@ def _value(claim: Claim) -> Decimal | str | None:
 def _candidate(rule_id: str, claims: list[Claim], reason: str, mode: Mode) -> Candidate:
     return Candidate(
         rule_id=rule_id,
-        family=FAMILY,
+        family=rule_id,
         claim_ids=[claim.id for claim in claims],
         reason_code=reason,
         mode=mode,
@@ -203,7 +202,7 @@ def _mode(ctx: RunContext) -> Mode:
     return ctx.mode
 
 
-@register_engine("consistency", (FAMILY,))
+@register_engine("consistency", (RULE_BASIS, RULE_DRIFT, RULE_COUNT, RULE_EDITION))
 class Consistency:
     def run(self, ctx: RunContext) -> list[Candidate]:
         mode = _mode(ctx)

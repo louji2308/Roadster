@@ -1,4 +1,4 @@
-"""Sample-aware KMZ chainage spacing engine (D19). Emits candidates only."""
+"""Sample-aware KMZ chainage spacing engine. Emits candidates only."""
 
 from roadster.engines.kmz.engine import KmzSpacingEngine
 

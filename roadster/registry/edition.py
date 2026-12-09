@@ -1,4 +1,4 @@
-"""Edition-citation extraction and inconsistency (Idea §6.3 step 6, defect family D10)."""
+"""Edition-citation extraction and inconsistency (Idea §6.3 step 6)."""
 
 from __future__ import annotations
 

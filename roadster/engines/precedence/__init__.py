@@ -20,7 +20,6 @@ import yaml
 from contracts.models import Basis, Candidate, Claim, Mode
 from contracts.protocols import RunContext, register_engine
 
-FAMILY = "precedence"
 RULE_AMBIGUOUS = "PREC-AMBIGUOUS"
 DEFAULT_PATH = Path(__file__).resolve().parents[3] / "registry" / "precedence.yaml"
 
@@ -123,7 +122,7 @@ def _mode(ctx: RunContext) -> Mode:
     return ctx.mode
 
 
-@register_engine("precedence", (FAMILY,))
+@register_engine("precedence", (RULE_AMBIGUOUS,))
 class PrecedenceEngine:
     def run(self, ctx: RunContext) -> list[Candidate]:
         registry = load_precedence()
@@ -135,7 +134,7 @@ class PrecedenceEngine:
                 out.append(
                     Candidate(
                         rule_id=RULE_AMBIGUOUS,
-                        family=FAMILY,
+                        family=RULE_AMBIGUOUS,
                         claim_ids=[left.id, right.id],
                         reason_code="PRECEDENCE AMBIGUOUS: NO SINGLE GOVERNING SOURCE",
                         mode=mode,

@@ -88,11 +88,13 @@ def check_revision(candidate: Candidate, claims: Sequence[Claim], ctx: SkepticCo
 
 
 # Computed relations compare attributes by design (quantity vs rate, limits vs length), so a
-# difference of attribute names is not a difference of definition. BOQ-QTY-AREA checks one
+# difference of attribute names is not a difference of definition. BOQ-QTY-LENGTH checks one
 # quantity against its own declared length and width, so a width definition cannot explain it.
-# PREC-NUMERAL-WORDS compares a figure with its words spelling: one quantity written two ways.
-RELATION_FAMILIES = frozenset({"arithmetic", "chainage_checks", "D18", "D20"})
-RELATION_RULES = frozenset({"BOQ-QTY-AREA", "PREC-NUMERAL-WORDS"})
+# NUM-WORDS compares a figure with its words spelling: one quantity written two ways.
+RELATION_FAMILIES = frozenset(
+    {"ARITH-TOTAL", "CHAIN-LIMIT", "CHAIN-ORDER", "INTERVAL-GAP", "DERIVATION"}
+)
+RELATION_RULES = frozenset({"BOQ-QTY-LENGTH", "NUM-WORDS"})
 
 
 def check_definition(candidate: Candidate, claims: Sequence[Claim], ctx: SkepticContext) -> Check:

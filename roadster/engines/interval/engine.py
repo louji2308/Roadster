@@ -1,4 +1,4 @@
-"""Interval coverage (D18): gaps, overlaps, length mismatch and duplicate interval IDs.
+"""Interval coverage: gaps, overlaps, length mismatch and duplicate interval IDs.
 
 Works on ``tcs_interval`` claims grouped by row. Tolerance is 0.01 m (two decimal places,
 Clause 1.3). Rows without readable chainages are skipped and not treated as gaps.
@@ -57,7 +57,7 @@ def _intervals(claims: list[Claim]) -> list[_Interval]:
     return sorted(out, key=lambda item: (item.start_m, item.end_m))
 
 
-@register_engine("sample_aware.interval", ("D18",))
+@register_engine("sample_aware.interval", ("INTERVAL-GAP",))
 class IntervalCoverageEngine:
     def __init__(self, mode: Mode = Mode.REAL) -> None:
         self.mode = mode
@@ -71,12 +71,14 @@ class IntervalCoverageEngine:
             if reach is not None:
                 if current.start_m > reach.end_m + TOLERANCE_M:
                     out.append(
-                        self._candidate("D18-GAP", "INTERVAL_GAP", [reach.end.id, current.start.id])
+                        self._candidate(
+                            "INTERVAL-GAP", "INTERVAL_GAP", [reach.end.id, current.start.id]
+                        )
                     )
                 elif current.start_m < reach.end_m - TOLERANCE_M:
                     out.append(
                         self._candidate(
-                            "D18-OVERLAP", "INTERVAL_OVERLAP", [reach.end.id, current.start.id]
+                            "INTERVAL-GAP", "INTERVAL_OVERLAP", [reach.end.id, current.start.id]
                         )
                     )
             if reach is None or current.end_m > reach.end_m:
@@ -86,7 +88,7 @@ class IntervalCoverageEngine:
                 if abs(current.length.value_decimal - span) > TOLERANCE_M:
                     out.append(
                         self._candidate(
-                            "D18-LENGTH",
+                            "INTERVAL-GAP",
                             "INTERVAL_LENGTH_MISMATCH",
                             [current.length.id, current.start.id, current.end.id],
                         )
@@ -100,7 +102,7 @@ class IntervalCoverageEngine:
             if item.ident:
                 by_id[item.ident].append(item)
         return [
-            self._candidate("D18-ID", "INTERVAL_DUPLICATE_ID", [item.start.id])
+            self._candidate("INTERVAL-GAP", "INTERVAL_DUPLICATE_ID", [item.start.id])
             for group in by_id.values()
             if len(group) > 1
             for item in group[1:]
@@ -109,7 +111,7 @@ class IntervalCoverageEngine:
     def _candidate(self, rule_id: str, reason: str, claim_ids: list[str]) -> Candidate:
         return Candidate(
             rule_id=rule_id,
-            family="D18",
+            family=rule_id,
             claim_ids=claim_ids,
             reason_code=reason,
             mode=self.mode,

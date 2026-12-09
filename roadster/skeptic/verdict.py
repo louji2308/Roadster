@@ -7,7 +7,8 @@ from decimal import ROUND_HALF_UP, Decimal
 
 from contracts.models import Candidate, Claim, Provenance, Severity, Verdict
 
-from roadster.skeptic.policy import SeverityPolicy
+from roadster.ledger.confidence import EXACT_TEXT, TEXT_WITHOUT_POSITION
+from roadster.skeptic.policy import RulePolicy, SeverityPolicy
 from roadster.skeptic.refutations import NON_COMPLIANT_CODES, Check
 
 AUTHORITY_CODE = "AUTHORITY_CONFLICT"
@@ -28,6 +29,20 @@ def assign_verdict(candidate: Candidate, checks: Sequence[Check], *, complete: b
     return Verdict.CONFLICT
 
 
+def confidence_level(raw: float, reads: int, checks: Sequence[Check]) -> str:
+    """Categorical confidence of a Finding: HIGH, MEDIUM or LOW. It is a level, not a probability.
+
+    ``raw`` is the measured anchor score (EXACT_TEXT or TEXT_WITHOUT_POSITION), ``reads`` the
+    agreeing reads, and ``checks`` the refutation outcomes. No model is consulted.
+    """
+    refuted = any(c.refuted for c in checks)
+    if raw >= EXACT_TEXT and reads >= 2 and not refuted:
+        return "HIGH"
+    if raw >= TEXT_WITHOUT_POSITION and not refuted:
+        return "MEDIUM"
+    return "LOW"
+
+
 def agreeing_reads(claims: Sequence[Claim]) -> int:
     tally: dict[tuple[str, str, str], set[tuple[str, str]]] = {}
     for claim in claims:
@@ -39,9 +54,13 @@ def agreeing_reads(claims: Sequence[Claim]) -> int:
     return max((len(reads) for reads in tally.values()), default=0)
 
 
-def _provenance_cap(provenance: Provenance | None, policy: SeverityPolicy) -> Severity:
+def _provenance_cap(
+    provenance: Provenance | None, policy: SeverityPolicy, rule: RulePolicy | None
+) -> Severity:
     if provenance is None:
-        return policy.default_max_without_provenance
+        if rule is None:
+            return policy.default_max_without_provenance
+        return rule.max_without_provenance
     if provenance is Provenance.C:
         return Severity.ADVISORY
     return policy.order[0]
@@ -68,8 +87,10 @@ def assign_severity(
 ) -> Severity:
     if verdict in NON_DECIDING:
         return Severity.ADVISORY
-    base = policy.families.get(candidate.family, policy.default_max_without_provenance)
-    cap = _provenance_cap(provenance, policy)
+    # Keyed on the descriptive rule ID in family; rule_id may name a rule card instead.
+    rule = policy.rules.get(candidate.family)
+    base = rule.base_severity if rule is not None else policy.default_max_without_provenance
+    cap = _provenance_cap(provenance, policy, rule)
     severity = policy.order[max(policy.rank(base), policy.rank(cap))]
     if severity is Severity.CRITICAL and not critical_allowed(checks, provenance, reads, policy):
         severity = Severity.MAJOR

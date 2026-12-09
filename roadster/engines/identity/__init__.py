@@ -1,4 +1,4 @@
-"""Sample-aware project-identity engine (D15). Emits candidates only."""
+"""Sample-aware project-identity engine. Emits candidates only."""
 
 from roadster.engines.identity.engine import ProjectIdentityEngine
 

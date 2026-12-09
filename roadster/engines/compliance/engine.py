@@ -16,8 +16,8 @@ from roadster.registry.edition import edition_conflicts, find_citations
 from roadster.registry.loader import Binding, LoadedRegistry, load_registry
 from roadster.registry.resolver import Resolution, resolve
 
-CODE_LIMIT = "D11"
-EDITION_CITATION = "D10"
+CODE_LIMIT = "CODE-LIMIT"
+EDITION_CITATION = "EDITION-CITE"
 REASON_NON_COMPLIANT = "NON_COMPLIANT"
 REASON_CONFLICT = "AUTHORITY_CONFLICT"
 REASON_DATE_UNKNOWN = "DATE_UNKNOWN"

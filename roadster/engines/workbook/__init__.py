@@ -1,4 +1,4 @@
-"""Sample-aware workbook integrity engine (D17). Emits candidates only."""
+"""Sample-aware workbook integrity engine. Emits candidates only."""
 
 from roadster.engines.workbook.engine import WorkbookIntegrityEngine
 

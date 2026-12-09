@@ -84,7 +84,7 @@ def test_disabled_cards_are_not_evaluated() -> None:
     assert all(c.status != "DISABLED" for c in engine._cards)
 
 
-def test_edition_citation_mismatch_emits_d10_candidate() -> None:
+def test_edition_citation_mismatch_emits_edition_cite_candidate() -> None:
     registry_provisions = (
         provision(
             "PROV-SHOULDER-PAVED-OPEN-SP73-2018",
@@ -97,8 +97,8 @@ def test_edition_citation_mismatch_emits_d10_candidate() -> None:
     cited = claim("C2", "specification", None, text="as per IRC:SP:73-2015")
     ctx = Ctx(claims=(cited,), provisions=registry_provisions)
     out = _engine().run(ctx)
-    d10 = [c for c in out if c.family == "D10"]
-    assert len(d10) == 1 and d10[0].reason_code == "INCONSISTENT_EDITION"
+    edition = [c for c in out if c.family == "EDITION-CITE"]
+    assert len(edition) == 1 and edition[0].reason_code == "INCONSISTENT_EDITION"
 
 
 def test_run_with_trace_exposes_explanation_per_claim() -> None:

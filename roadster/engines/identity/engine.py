@@ -1,4 +1,4 @@
-"""Project identity (D15): project-code consensus across documents, outlier documents.
+"""Project identity: project-code consensus across documents, outlier documents.
 
 Reference code = strict majority among schedule documents that state a code; when no
 schedule states one, strict majority among all documents that state one. No strict
@@ -24,7 +24,7 @@ def _majority(claims: list[Claim], minimum: int) -> str | None:
     return code if votes * 2 > len(claims) else None
 
 
-@register_engine("sample_aware.identity", ("D15",))
+@register_engine("sample_aware.identity", ("IDENTITY",))
 class ProjectIdentityEngine:
     def __init__(self, mode: Mode = Mode.REAL) -> None:
         self.mode = mode
@@ -42,8 +42,8 @@ class ProjectIdentityEngine:
         anchor_claim = next(c for c in stated if c.value_text == reference)
         return [
             Candidate(
-                rule_id="D15-IDENTITY",
-                family="D15",
+                rule_id="IDENTITY",
+                family="IDENTITY",
                 claim_ids=[claim.id, anchor_claim.id],
                 reason_code="PROJECT_CODE_OUTLIER",
                 mode=self.mode,

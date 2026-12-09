@@ -8,7 +8,7 @@
                          "family":  "SYNTHETIC-FAMILY-01",
                          "verdict":  "CONFLICT",
                          "severity":  "CRITICAL",
-                         "confidence":  0.75,
+                         "confidence_level":  "MEDIUM",
                          "evidence_pair":  [
                                                {
                                                    "doc_id":  "SYN-DOC-A",
@@ -109,7 +109,7 @@
                          "family":  "SYNTHETIC-FAMILY-02",
                          "verdict":  "NON_COMPLIANT",
                          "severity":  "MAJOR",
-                         "confidence":  0.75,
+                         "confidence_level":  "MEDIUM",
                          "evidence_pair":  [
                                                {
                                                    "doc_id":  "SYN-DOC-A",
@@ -210,7 +210,7 @@
                          "family":  "SYNTHETIC-FAMILY-03",
                          "verdict":  "LEGITIMATE_DIFFERENCE",
                          "severity":  "MINOR",
-                         "confidence":  0.75,
+                         "confidence_level":  "MEDIUM",
                          "evidence_pair":  [
                                                {
                                                    "doc_id":  "SYN-DOC-A",
@@ -311,7 +311,7 @@
                          "family":  "SYNTHETIC-FAMILY-04",
                          "verdict":  "INCONCLUSIVE",
                          "severity":  "ADVISORY",
-                         "confidence":  0.75,
+                         "confidence_level":  "MEDIUM",
                          "evidence_pair":  [
                                                {
                                                    "doc_id":  "SYN-DOC-A",
@@ -412,7 +412,7 @@
                          "family":  "SYNTHETIC-FAMILY-05",
                          "verdict":  "AUTHORITY_CONFLICT",
                          "severity":  "CRITICAL",
-                         "confidence":  0.75,
+                         "confidence_level":  "MEDIUM",
                          "evidence_pair":  [
                                                {
                                                    "doc_id":  "SYN-DOC-A",
@@ -513,7 +513,7 @@
                          "family":  "SYNTHETIC-FAMILY-06",
                          "verdict":  "VERIFIED",
                          "severity":  "MAJOR",
-                         "confidence":  0.75,
+                         "confidence_level":  "MEDIUM",
                          "evidence_pair":  [
                                                {
                                                    "doc_id":  "SYN-DOC-A",
@@ -614,7 +614,7 @@
                          "family":  "SYNTHETIC-FAMILY-07",
                          "verdict":  "CONFLICT",
                          "severity":  "MINOR",
-                         "confidence":  0.75,
+                         "confidence_level":  "MEDIUM",
                          "evidence_pair":  [
                                                {
                                                    "doc_id":  "SYN-DOC-A",
@@ -715,7 +715,7 @@
                          "family":  "SYNTHETIC-FAMILY-08",
                          "verdict":  "NON_COMPLIANT",
                          "severity":  "ADVISORY",
-                         "confidence":  0.75,
+                         "confidence_level":  "MEDIUM",
                          "evidence_pair":  [
                                                {
                                                    "doc_id":  "SYN-DOC-A",
@@ -816,7 +816,7 @@
                          "family":  "SYNTHETIC-FAMILY-09",
                          "verdict":  "LEGITIMATE_DIFFERENCE",
                          "severity":  "CRITICAL",
-                         "confidence":  0.75,
+                         "confidence_level":  "MEDIUM",
                          "evidence_pair":  [
                                                {
                                                    "doc_id":  "SYN-DOC-A",
@@ -917,7 +917,7 @@
                          "family":  "SYNTHETIC-FAMILY-10",
                          "verdict":  "INCONCLUSIVE",
                          "severity":  "MAJOR",
-                         "confidence":  0.75,
+                         "confidence_level":  "MEDIUM",
                          "evidence_pair":  [
                                                {
                                                    "doc_id":  "SYN-DOC-A",
@@ -1018,7 +1018,7 @@
                          "family":  "SYNTHETIC-FAMILY-11",
                          "verdict":  "AUTHORITY_CONFLICT",
                          "severity":  "MINOR",
-                         "confidence":  0.75,
+                         "confidence_level":  "MEDIUM",
                          "evidence_pair":  [
                                                {
                                                    "doc_id":  "SYN-DOC-A",
@@ -1119,7 +1119,7 @@
                          "family":  "SYNTHETIC-FAMILY-12",
                          "verdict":  "VERIFIED",
                          "severity":  "ADVISORY",
-                         "confidence":  0.75,
+                         "confidence_level":  "MEDIUM",
                          "evidence_pair":  [
                                                {
                                                    "doc_id":  "SYN-DOC-A",
@@ -1220,7 +1220,7 @@
                          "family":  "SYNTHETIC-FAMILY-13",
                          "verdict":  "CONFLICT",
                          "severity":  "CRITICAL",
-                         "confidence":  0.75,
+                         "confidence_level":  "MEDIUM",
                          "evidence_pair":  [
                                                {
                                                    "doc_id":  "SYN-DOC-A",
@@ -1321,7 +1321,7 @@
                          "family":  "SYNTHETIC-FAMILY-14",
                          "verdict":  "NON_COMPLIANT",
                          "severity":  "MAJOR",
-                         "confidence":  0.75,
+                         "confidence_level":  "MEDIUM",
                          "evidence_pair":  [
                                                {
                                                    "doc_id":  "SYN-DOC-A",
@@ -1422,7 +1422,7 @@
                          "family":  "SYNTHETIC-FAMILY-15",
                          "verdict":  "LEGITIMATE_DIFFERENCE",
                          "severity":  "MINOR",
-                         "confidence":  0.75,
+                         "confidence_level":  "MEDIUM",
                          "evidence_pair":  [
                                                {
                                                    "doc_id":  "SYN-DOC-A",
@@ -1523,7 +1523,7 @@
                          "family":  "SYNTHETIC-FAMILY-16",
                          "verdict":  "INCONCLUSIVE",
                          "severity":  "ADVISORY",
-                         "confidence":  0.75,
+                         "confidence_level":  "MEDIUM",
                          "evidence_pair":  [
                                                {
                                                    "doc_id":  "SYN-DOC-A",
@@ -1624,7 +1624,7 @@
                          "family":  "SYNTHETIC-FAMILY-17",
                          "verdict":  "AUTHORITY_CONFLICT",
                          "severity":  "CRITICAL",
-                         "confidence":  0.75,
+                         "confidence_level":  "MEDIUM",
                          "evidence_pair":  [
                                                {
                                                    "doc_id":  "SYN-DOC-A",
@@ -1725,7 +1725,7 @@
                          "family":  "SYNTHETIC-FAMILY-18",
                          "verdict":  "VERIFIED",
                          "severity":  "MAJOR",
-                         "confidence":  0.75,
+                         "confidence_level":  "MEDIUM",
                          "evidence_pair":  [
                                                {
                                                    "doc_id":  "SYN-DOC-A",
@@ -1826,7 +1826,7 @@
                          "family":  "SYNTHETIC-FAMILY-19",
                          "verdict":  "CONFLICT",
                          "severity":  "MINOR",
-                         "confidence":  0.75,
+                         "confidence_level":  "MEDIUM",
                          "evidence_pair":  [
                                                {
                                                    "doc_id":  "SYN-DOC-A",
@@ -1927,7 +1927,7 @@
                          "family":  "SYNTHETIC-FAMILY-20",
                          "verdict":  "NON_COMPLIANT",
                          "severity":  "ADVISORY",
-                         "confidence":  0.75,
+                         "confidence_level":  "MEDIUM",
                          "evidence_pair":  [
                                                {
                                                    "doc_id":  "SYN-DOC-A",
@@ -2028,7 +2028,7 @@
                          "family":  "SYNTHETIC-FAMILY-01",
                          "verdict":  "LEGITIMATE_DIFFERENCE",
                          "severity":  "CRITICAL",
-                         "confidence":  0.75,
+                         "confidence_level":  "MEDIUM",
                          "evidence_pair":  [
                                                {
                                                    "doc_id":  "SYN-DOC-A",
@@ -2129,7 +2129,7 @@
                          "family":  "SYNTHETIC-FAMILY-02",
                          "verdict":  "INCONCLUSIVE",
                          "severity":  "MAJOR",
-                         "confidence":  0.75,
+                         "confidence_level":  "MEDIUM",
                          "evidence_pair":  [
                                                {
                                                    "doc_id":  "SYN-DOC-A",
@@ -2230,7 +2230,7 @@
                          "family":  "SYNTHETIC-FAMILY-03",
                          "verdict":  "AUTHORITY_CONFLICT",
                          "severity":  "MINOR",
-                         "confidence":  0.75,
+                         "confidence_level":  "MEDIUM",
                          "evidence_pair":  [
                                                {
                                                    "doc_id":  "SYN-DOC-A",
@@ -2331,7 +2331,7 @@
                          "family":  "SYNTHETIC-FAMILY-04",
                          "verdict":  "VERIFIED",
                          "severity":  "ADVISORY",
-                         "confidence":  0.75,
+                         "confidence_level":  "MEDIUM",
                          "evidence_pair":  [
                                                {
                                                    "doc_id":  "SYN-DOC-A",
@@ -2432,7 +2432,7 @@
                          "family":  "SYNTHETIC-FAMILY-05",
                          "verdict":  "CONFLICT",
                          "severity":  "CRITICAL",
-                         "confidence":  0.75,
+                         "confidence_level":  "MEDIUM",
                          "evidence_pair":  [
                                                {
                                                    "doc_id":  "SYN-DOC-A",

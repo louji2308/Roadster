@@ -1,0 +1,65 @@
+# Extraction label patterns (P2-09). Data, not code: roadster/match/patterns.py compiles them.
+#
+# mode: how the pattern is applied to the text the extractor passes in.
+#   fullmatch - the whole cell text (already stripped) must match
+#   match     - the text must start with a match
+#   search    - a match may appear anywhere in the text
+# ignore_case: compile with re.IGNORECASE.
+# Renaming an id is a behaviour change: extract.py looks patterns up by id and fails loudly on a miss.
+version: 1
+patterns:
+  - id: cost_in_figures_label
+    purpose: Row label for the estimated cost in figures; the cell to its right holds the amount.
+    pattern: 'estimated cost \(rs\.\)'
+    mode: fullmatch
+    ignore_case: true
+  - id: cost_in_words_label
+    purpose: Row label for the estimated cost in words; the cell to its right holds the wording.
+    pattern: 'estimated cost in words'
+    mode: fullmatch
+    ignore_case: true
+  - id: design_chainage_phrase
+    purpose: Sentence in a schedule stating that its chainages are design chainages (basis DESIGN).
+    pattern: 'all chainages in this schedule are design chainages'
+    mode: search
+    ignore_case: true
+  - id: chainage_limits_label
+    purpose: Row label for the chainage limits of the project; the cell to its right holds them.
+    pattern: 'chainage limits'
+    mode: fullmatch
+    ignore_case: true
+  - id: structure_count_label
+    purpose: Row label for the number of structures; the cell to its right holds the count.
+    pattern: 'structures proposed|total structures'
+    mode: fullmatch
+    ignore_case: true
+  - id: edition_citation_irc
+    purpose: An IRC code citation such as 'IRC:SP:13-2015' that names a standard edition.
+    pattern: 'IRC\s*:[\w:]+-\d{4}'
+    mode: fullmatch
+    ignore_case: true
+  - id: span_arrangement_header
+    purpose: Column header for the span arrangement of a structure.
+    pattern: 'span arrange|spans'
+    mode: match
+    ignore_case: true
+  - id: carriageway_width_header
+    purpose: Column header for the carriageway width of a structure.
+    pattern: 'carriagewa|cw \('
+    mode: match
+    ignore_case: true
+  - id: structure_code_prefix
+    purpose: Structure code that starts a schedule description, such as 'BR-02'; group 1 is the code.
+    pattern: '\s*([A-Z]{2}-\d{2})\b'
+    mode: match
+    ignore_case: false
+  - id: schedule_chainage_header
+    purpose: Header word that marks a table as a schedule with chainages (used only to flag unmatched tables).
+    pattern: 'chainage|\bch\b'
+    mode: search
+    ignore_case: true
+  - id: schedule_count_header
+    purpose: Header word that marks a table as a schedule with counts (used only to flag unmatched tables).
+    pattern: '\b(?:no|nos|number|count|total|structures?)\b'
+    mode: search
+    ignore_case: true
