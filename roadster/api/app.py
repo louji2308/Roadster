@@ -63,6 +63,7 @@ from roadster.workspace.packages import (
     clear_run,
     confirm_file_type,
     read_package_manifest,
+    read_package_state,
     store_folder,
     store_zip,
 )
@@ -244,6 +245,14 @@ def create_app(
         finally:
             incoming.unlink(missing_ok=True)
         return json_response(manifest, manifest.mode, status_code=201)
+
+    @app.get("/api/projects/{project_id}/package")
+    def get_package(project_id: str) -> JSONResponse:
+        require_project(project_id)
+        manifest = read_package_state(repo.workspace_dir(project_id))
+        if manifest is None:
+            return error_response(404, "NO_PACKAGE", "no package is stored for this workspace")
+        return json_response(manifest, manifest.mode)
 
     @app.put("/api/projects/{project_id}/package/files/{path:path}/type")
     def set_file_type(project_id: str, path: str, request: DocumentTypeRequest) -> JSONResponse:
@@ -523,6 +532,7 @@ def create_app(
                 "recall_statement": recall_statement(),
             },
             "coverage": [record.model_dump(mode="json") for record in view.coverage],
+            "runtime_seconds": view.runtime_seconds,
         }
         return json_response(ScoreboardResponse.model_validate(workspace_payload), view.mode)
 

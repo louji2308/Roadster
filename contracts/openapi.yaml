@@ -5,8 +5,9 @@ info:
   description: >-
     Local-only officer review API. All findings are machine-generated for officer review.
     Contract 1.1.0 adds the workspace package upload (POST /api/projects/{project_id}/package),
-    the optional project_id on the assurance endpoints, CoverageResponse.units, and documents
-    the error codes below. It also makes evidence crops real (GET /api/evidence/{claim_id}/crop
+    the stored package listing (GET on the same path, with PackageFile.type_confirmed), the
+    optional project_id on the assurance endpoints, CoverageResponse.units,
+    ScoreboardResponse.runtime_seconds, and documents the error codes below. It also makes evidence crops real (GET /api/evidence/{claim_id}/crop
     renders the cited PDF page at 150 dpi, or refuses with a reason), makes the officer exports
     real (GET /api/projects/{project_id}/export returns a PDF letter or an XLSX workbook built
     from the workspace's findings), and makes the demo's import and run answer FAILED with
@@ -71,7 +72,7 @@ paths:
           application/json:
             schema: { $ref: '#/components/schemas/ImportRequest' }
       description: >-
-        Workspaces copy a local folder (local mode only) or a synthetic seed into the workspace
+        Workspaces copy a local folder into the workspace
         package. The job reports COMPLETED or FAILED with an error code. Refused in deployed mode.
         The demo workspace is not imported: its job is FAILED with DEMO_IMPORT_NOT_BUILT.
       responses:
@@ -116,6 +117,22 @@ paths:
         '409': { $ref: '#/components/responses/Error' }
         '413': { $ref: '#/components/responses/Error' }
         '422': { $ref: '#/components/responses/Error' }
+    get:
+      operationId: getPackage
+      description: >-
+        The package stored for the workspace: every file with its effective document type (the type
+        the officer confirmed, else the type suggested by the file name), its sha256, size, and page
+        count when the package declares it. type_confirmed is true for a file whose type the officer
+        confirmed. Answers 404 NO_PACKAGE when no package is stored.
+      parameters:
+        - { name: project_id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: The stored package and its files
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PackageManifest' }
+        '404': { $ref: '#/components/responses/Error' }
   /api/projects/{project_id}/package/files/{path}/type:
     put:
       operationId: setPackageFileType
@@ -224,7 +241,7 @@ paths:
       description: >-
         Added for workspace packages in 1.1.0. The PDF page region cited by the claim is rendered at
         150 dpi from the document the run read, with the cited bounding box outlined in red, and cached
-        in the workspace run. The demo workspace renders the same way from its synthetic seed-0 package.
+        in the workspace run.
         A workbook cell has no page image, and a region that cannot be rendered is refused with
         422 EVIDENCE_PAGE_UNAVAILABLE and the reason, never replaced by a picture.
       parameters:
@@ -418,18 +435,9 @@ components:
     ImportRequest:
       type: object
       additionalProperties: false
-      oneOf:
-        - required: [local_path]
-          properties:
-            local_path: { type: string, minLength: 1 }
-          not: { required: [synthetic_seed] }
-        - required: [synthetic_seed]
-          properties:
-            synthetic_seed: { type: integer }
-          not: { required: [local_path] }
+      required: [local_path]
       properties:
         local_path: { type: string, minLength: 1 }
-        synthetic_seed: { type: integer }
     JobAccepted:
       type: object
       additionalProperties: false
@@ -527,7 +535,7 @@ components:
       properties:
         project_id: { type: string }
         mode: { enum: [REAL, SYNTHETIC] }
-        source: { enum: [ZIP, LOCAL_FOLDER, SYNTHETIC_SEED] }
+        source: { enum: [ZIP, LOCAL_FOLDER] }
         files:
           type: array
           items: { $ref: '#/components/schemas/PackageFile' }
@@ -548,6 +556,9 @@ components:
         status: { enum: [READABLE, UNSUPPORTED_FORMAT, NOT_A_DOCUMENT, PACKAGE_MANIFEST] }
         reason: { type: [string, 'null'] }
         page_count: { type: [integer, 'null'], minimum: 0 }
+        type_confirmed:
+          description: True when the officer confirmed the document type of this file (PUT .../type).
+          type: boolean
     ChainageSpineResponse:
       type: object
       additionalProperties: false
@@ -615,6 +626,10 @@ components:
         coverage:
           type: array
           items: { $ref: './schemas/core.schema.json#/$defs/CoverageRecord' }
+        runtime_seconds:
+          description: Wall-clock seconds the run took (null for a run recorded without a time, and for the demo).
+          type: [number, 'null']
+          minimum: 0
     AssuranceDetail:
       type: object
       description: The recorded assurance run plus accuracy_state. Extra run keys (overall, families, misses, hard_negatives, inputs) are part of the run file and are allowed.

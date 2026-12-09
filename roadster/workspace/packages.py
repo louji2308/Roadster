@@ -168,6 +168,26 @@ def read_package_manifest(workspace: Path) -> PackageManifest | None:
         return None
 
 
+def read_package_state(workspace: Path) -> PackageManifest | None:
+    """The stored package with the officer's confirmed types applied: the types the next run uses."""
+    manifest = read_package_manifest(workspace)
+    if manifest is None:
+        return None
+    confirmed = read_confirmed_types(workspace)
+    files = [
+        item.model_copy(
+            update={
+                "document_type": confirmed[item.path],
+                "type_confirmed": True,
+            }
+        )
+        if item.status == READABLE and item.path in confirmed
+        else item.model_copy(update={"type_confirmed": False})
+        for item in manifest.files
+    ]
+    return manifest.model_copy(update={"files": files})
+
+
 def read_confirmed_types(workspace: Path) -> dict[str, DocType]:
     """The document types the officer confirmed at intake, by package path."""
     path = workspace / PACKAGE_TYPES_FILE
@@ -206,7 +226,9 @@ def confirm_file_type(
     The stored run used the previous type, so it is cleared, as a package replacement clears it.
     """
     files = [
-        item.model_copy(update={"document_type": doc_type}) if item.path == relative else item
+        item.model_copy(update={"document_type": doc_type, "type_confirmed": True})
+        if item.path == relative
+        else item
         for item in manifest.files
     ]
     confirmed = read_confirmed_types(workspace)

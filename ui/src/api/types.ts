@@ -57,8 +57,7 @@ export interface Review {
 }
 
 export interface ImportRequest {
-  local_path?: string;
-  synthetic_seed?: number;
+  local_path: string;
 }
 
 export interface JobAccepted {
@@ -135,7 +134,7 @@ export interface DocumentTypeRequest {
 export interface PackageManifest {
   project_id: string;
   mode: "REAL" | "SYNTHETIC";
-  source: "ZIP" | "LOCAL_FOLDER" | "SYNTHETIC_SEED";
+  source: "ZIP" | "LOCAL_FOLDER";
   files: PackageFile[];
   readable: number;
   not_read: number;
@@ -150,6 +149,7 @@ export interface PackageFile {
   status: "READABLE" | "UNSUPPORTED_FORMAT" | "NOT_A_DOCUMENT" | "PACKAGE_MANIFEST";
   reason?: string | null;
   page_count?: number | null;
+  type_confirmed?: boolean;
 }
 
 export interface ChainageSpineResponse {
@@ -191,6 +191,7 @@ export interface ScoreboardResponse {
   run_id: string | null;
   accuracy: AccuracyMetrics | null;
   coverage: CoverageRecord[];
+  runtime_seconds?: number | null;
 }
 
 export interface AssuranceDetail {

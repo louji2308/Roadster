@@ -4,8 +4,9 @@ import { VerdictBadge } from '../components/kit/Badges';
 import { StampBand } from '../components/kit/StampBand';
 import { Watermark } from '../components/kit/Watermark';
 import type { DataMode } from '../design/tokens';
-import { getFinding, listFindings, reviewFinding } from '../api/client';
+import { getFinding, listFindings, listProjects, reviewFinding } from '../api/client';
 import type { Finding as ApiFinding } from '../api/types';
+import { pickWorkspace } from '../api/workspace';
 
 interface FindingDetailProps {
   mode: DataMode;
@@ -33,9 +34,12 @@ export function FindingDetail({ mode }: FindingDetailProps) {
       .then(setFinding)
       .catch((e) => setError(e.message))
       .finally(() => setLoading(false));
-    listFindings('SYN-PROJECT-01', { status: 'NOT_USEFUL' })
-      .then((response) => setNotUseful(response.items.some((item) => item.id === id)))
-      .catch((e) => setError(e.message));
+    (async () => {
+      const project = pickWorkspace((await listProjects()).items);
+      if (!project) return;
+      const response = await listFindings(project.id, { status: 'NOT_USEFUL' });
+      setNotUseful(response.items.some((item) => item.id === id));
+    })().catch((e) => setError(e.message));
   }, [id]);
 
   if (loading) {

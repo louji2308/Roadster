@@ -70,6 +70,7 @@ class WorkspaceView:
     assurance: dict[str, Any]
     documents: dict[str, str]
     run_record: dict[str, Any] = field(default_factory=dict)
+    runtime_seconds: float | None = None
 
 
 def _scope_token(project_id: str) -> str:
@@ -305,6 +306,7 @@ def load_view(run_dir: Path) -> WorkspaceView:
     if not isinstance(payload, dict) or payload.get("schema") != VIEW_SCHEMA:
         raise ValueError("workspace view has an unknown schema")
     coverage = payload["coverage"]
+    runtime = payload.get("runtime_seconds")
     return WorkspaceView(
         project_id=str(payload["project_id"]),
         mode=Mode(payload["mode"]),
@@ -321,4 +323,9 @@ def load_view(run_dir: Path) -> WorkspaceView:
         assurance=dict(payload["assurance"]),
         documents={str(key): str(value) for key, value in payload.get("documents", {}).items()},
         run_record=dict(payload.get("run_record") or {}),
+        runtime_seconds=(
+            float(runtime)
+            if isinstance(runtime, int | float) and not isinstance(runtime, bool)
+            else None
+        ),
     )

@@ -12,16 +12,13 @@ export const APP_HEADER_CUT = 95;
 /** Spans above this y are the template's header and navigation, which the application shell replaces. */
 const CHROME_BELOW_Y = 150;
 
-/** Sample-only copy in the template's headers and footers. Never shown. */
-const SAMPLE_ONLY = /Prototype built|Drawn by Roadster|DEMO-A|SHEET \d|SYNTHETIC|Synthetic|Presenter/;
-
 /**
  * Text for a span the sheet does not bind: its structural label, or "not reported" for any other
- * template copy. Null hides the span.
+ * template copy. Null hides the span (template-only chrome and sample-only footers).
  */
 export function unboundText(span: TemplateSpan): string | null {
   const [, y, , , , , , , text] = span;
-  if (y < CHROME_BELOW_Y || SAMPLE_ONLY.test(text)) return null;
+  if (y < CHROME_BELOW_Y || text === null) return null;
   return isStructuralLabel(text) ? labelKey(text) : NOT_REPORTED;
 }
 

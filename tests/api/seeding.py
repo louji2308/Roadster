@@ -84,12 +84,13 @@ def seed_run(
     claims: list[Claim] | tuple[Claim, ...] = (),
     findings: list[Finding] | tuple[Finding, ...] = (),
     documents: dict[str, str] | None = None,
+    runtime_seconds: float | None = None,
 ) -> Path:
     store.write_run_status(
         project_id,
         {"job_id": "SYN-JOB", "state": "COMPLETED", "stage": "store", "error": None},
     )
-    payload = {
+    payload: dict[str, object] = {
         "schema": VIEW_SCHEMA,
         "project_id": project_id,
         "mode": Mode.REAL.value,
@@ -104,6 +105,7 @@ def seed_run(
         "coverage": {"records": [], "units": []},
         "unmapped_headers": [],
         "assurance": {"mode": Mode.REAL.value, "status": "unscored"},
+        "runtime_seconds": runtime_seconds,
     }
     run = store.workspace_dir(project_id) / RUN_DIR
     write_view(run, payload)

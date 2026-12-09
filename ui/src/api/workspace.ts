@@ -1,7 +1,6 @@
 import type { ApiError, DocumentTypeRequest, PackageFile, Project } from './types';
 
 /** Id of the retired seeded demo workspace. The API no longer creates it; only the accuracy lookup still excludes it. */
-export const DEMO_PROJECT_ID = 'SYN-PROJECT-01';
 
 export const NOT_RUN_COPY = 'This workspace has no processed run yet, so nothing is shown for it.';
 

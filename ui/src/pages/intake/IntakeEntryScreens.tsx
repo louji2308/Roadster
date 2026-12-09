@@ -1,13 +1,8 @@
-import type { CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 import type { PackageFile, PackageManifest } from '../../api/types';
-import { TemplateScreen } from '../landing/template/TemplateScreen';
-import { chromeOverrides, MODE_SHORT, type ModeLabel } from '../landing/template/chrome';
-import type { TextOverrides } from '../landing/template/types';
-import { addPackage } from '../landing/template/screens/new-workspace-add-package';
-import { identify } from '../landing/template/screens/new-workspace-identify';
-import { review } from '../landing/template/screens/new-workspace-review';
+import { MODE_SHORT, type ModeLabel } from '../landing/template/chrome';
 import { NOT_REPORTED, manifestSummary, type DocType, type IntakeDraft } from './intakeModel';
+import { IntakeStep } from './IntakeStep';
 import { PackageList } from './PackageList';
 
 interface EntryProps {
@@ -18,27 +13,29 @@ interface EntryProps {
   error: string | null;
 }
 
-/** Covers template artwork boxes that have no field behind them. White matches the card they sit in. */
-const UNLABELLED_BOX: CSSProperties = { position: 'absolute', background: '#ffffff' };
-
 function codeText(draft: IntakeDraft): string {
   return draft.code.trim() || NOT_REPORTED;
 }
 
-function modeRow(mode: ModeLabel): string {
-  return `Mode         ${MODE_SHORT[mode]}`;
+function limitsText(draft: IntakeDraft): string {
+  return draft.chainage.trim() || NOT_REPORTED;
 }
 
-function limitsRow(draft: IntakeDraft): string {
-  return `Limits       ${draft.chainage.trim() || NOT_REPORTED}`;
-}
-
-function AlertLine({ error, top }: { error: string | null; top: number }) {
+function AlertLine({ error }: { error: string | null }) {
   if (!error) return null;
+  return <p role="alert" className="intake-alert">{error}</p>;
+}
+
+function Summary({ draft, mode }: { draft: IntakeDraft; mode: ModeLabel }) {
   return (
-    <p role="alert" className="tpl-alert" style={{ left: 90, top }}>
-      {error}
-    </p>
+    <dl className="intake-summary">
+      <dt>Project</dt>
+      <dd>{codeText(draft)}</dd>
+      <dt>Limits</dt>
+      <dd>{limitsText(draft)}</dd>
+      <dt>Mode</dt>
+      <dd>{MODE_SHORT[mode]}</dd>
+    </dl>
   );
 }
 
@@ -60,60 +57,47 @@ export function IdentifyScreen({
   chainageError,
   onContinue,
 }: IdentifyProps) {
-  const text: TextOverrides = {
-    ...chromeOverrides(identify, mode, codeText(draft)),
-    t14: null,
-    t15: null,
-    t16: null,
-    t19: null,
-    t20: null,
-    t23: codeText(draft),
-    t24: `Project      ${codeText(draft)}`,
-    t25: null,
-    t26: null,
-    t27: limitsRow(draft),
-    t28: modeRow(mode),
-    t30: null,
-    t31: null,
-    t32: (
-      <button type="button" onClick={onContinue} disabled={!canContinue || busy}>
-        Continue →
-      </button>
-    ),
-    t33: <Link to="/">Back</Link>,
-    t34: null,
-  };
   return (
-    <TemplateScreen id="intake-identify" label="New workspace — Identify" spec={identify} text={text} mode={watermark}>
-      <div aria-hidden="true" style={{ ...UNLABELLED_BOX, left: 362, top: 431, width: 236, height: 50 }} />
-      <div aria-hidden="true" style={{ ...UNLABELLED_BOX, left: 89, top: 533, width: 509, height: 50 }} />
-      <input
-        className="tpl-field"
-        aria-label="Project code"
-        placeholder="Enter a code"
-        value={draft.code}
-        onChange={(event) => onDraft({ code: event.target.value })}
-        style={{ left: 103, top: 440, width: 260, height: 30 }}
-      />
-      <input
-        className="tpl-field"
-        type="date"
-        aria-label="Bid date"
-        value={draft.bidDate}
-        onChange={(event) => onDraft({ bidDate: event.target.value })}
-        style={{ left: 103, top: 638, width: 200, height: 30 }}
-      />
-      <input
-        className="tpl-field"
-        aria-label="Design chainage"
-        aria-invalid={chainageError ? true : undefined}
-        placeholder="0+000 to 5+000"
-        value={draft.chainage}
-        onChange={(event) => onDraft({ chainage: event.target.value })}
-        style={{ left: 376, top: 638, width: 260, height: 30 }}
-      />
-      <AlertLine error={error ?? chainageError} top={760} />
-    </TemplateScreen>
+    <IntakeStep label="New workspace — Identify" watermark={watermark}>
+      <Summary draft={draft} mode={mode} />
+      <div className="intake-field">
+        <label htmlFor="intake-code">Project code</label>
+        <input
+          id="intake-code"
+          type="text"
+          placeholder="Enter a code"
+          value={draft.code}
+          onChange={(event) => onDraft({ code: event.target.value })}
+        />
+      </div>
+      <div className="intake-field">
+        <label htmlFor="intake-bid-date">Bid date</label>
+        <input
+          id="intake-bid-date"
+          type="date"
+          value={draft.bidDate}
+          onChange={(event) => onDraft({ bidDate: event.target.value })}
+        />
+      </div>
+      <div className="intake-field">
+        <label htmlFor="intake-chainage">Design chainage</label>
+        <input
+          id="intake-chainage"
+          type="text"
+          aria-invalid={chainageError ? true : undefined}
+          placeholder="0+000 to 5+000"
+          value={draft.chainage}
+          onChange={(event) => onDraft({ chainage: event.target.value })}
+        />
+      </div>
+      <AlertLine error={error ?? chainageError} />
+      <div className="intake-actions">
+        <button type="button" className="btn btn--filled" onClick={onContinue} disabled={!canContinue || busy}>
+          Continue
+        </button>
+        <Link className="btn btn--ghost" to="/">Back</Link>
+      </div>
+    </IntakeStep>
   );
 }
 
@@ -139,56 +123,42 @@ export function AddPackageScreen({
   onContinue,
   onBack,
 }: AddPackageProps) {
-  const text: TextOverrides = {
-    ...chromeOverrides(addPackage, mode, codeText(draft)),
-    t13: 'Choose the DPR package',
-    t14: 'Choose a zip of the DPR package. It is uploaded to this workspace.',
-    t16: codeText(draft),
-    t17: `Project      ${codeText(draft)}`,
-    t18: null,
-    t19: null,
-    t20: limitsRow(draft),
-    t21: modeRow(mode),
-    t23: null,
-    t26: zipName ?? NOT_REPORTED,
-    t27: manifest ? manifestSummary(manifest) : NOT_REPORTED,
-    t29: (
-      <button type="button" onClick={onContinue} disabled={busy || zipName === null}>
-        {busy ? 'Uploading…' : 'Continue →'}
-      </button>
-    ),
-    t30: (
-      <button type="button" onClick={onBack} disabled={busy}>
-        Back
-      </button>
-    ),
-    t31: null,
-  };
+  const uploadPercent = uploadFraction === null ? 0 : Math.round(uploadFraction * 100);
   return (
-    <TemplateScreen id="intake-package" label="New workspace — Add package" spec={addPackage} text={text} mode={watermark}>
-      <input
-        className="tpl-field"
-        type="file"
-        accept=".zip,application/zip"
-        aria-label="Zip package"
-        disabled={busy}
-        onChange={(event) => onChooseZip(event.target.files?.[0] ?? null)}
-        style={{ left: 113, top: 500, width: 392, height: 30, fontWeight: 400 }}
-      />
+    <IntakeStep label="New workspace — Add package" watermark={watermark}>
+      <Summary draft={draft} mode={mode} />
+      <div className="intake-field">
+        <label htmlFor="intake-zip">Choose the DPR package</label>
+        <p className="muted">Choose a zip of the DPR package. It is uploaded to this workspace.</p>
+        <input
+          id="intake-zip"
+          type="file"
+          accept=".zip,application/zip"
+          disabled={busy}
+          onChange={(event) => onChooseZip(event.target.files?.[0] ?? null)}
+        />
+      </div>
+      <dl className="intake-summary">
+        <dt>Zip</dt>
+        <dd>{zipName ?? NOT_REPORTED}</dd>
+        <dt>Package</dt>
+        <dd>{manifest ? manifestSummary(manifest) : NOT_REPORTED}</dd>
+      </dl>
       {uploadFraction !== null && (
-        <div
-          role="progressbar"
-          aria-label="Upload progress"
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={Math.round(uploadFraction * 100)}
-          style={{ position: 'absolute', left: 113, top: 566, width: 392, height: 10, border: '1px solid #202722', background: '#ffffff', boxSizing: 'border-box' }}
-        >
-          <div style={{ width: `${Math.round(uploadFraction * 100)}%`, height: '100%', background: '#ffe078' }} />
+        <div role="progressbar" aria-label="Upload progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={uploadPercent} className="intake-progress">
+          <div style={{ width: `${uploadPercent}%` }} />
         </div>
       )}
-      <AlertLine error={error} top={760} />
-    </TemplateScreen>
+      <AlertLine error={error} />
+      <div className="intake-actions">
+        <button type="button" className="btn btn--filled" onClick={onContinue} disabled={busy || zipName === null}>
+          {busy ? 'Uploading…' : 'Continue'}
+        </button>
+        <button type="button" className="btn btn--ghost" onClick={onBack} disabled={busy}>
+          Back
+        </button>
+      </div>
+    </IntakeStep>
   );
 }
 
@@ -216,49 +186,40 @@ export function ReviewScreen({
   onStart,
   onBack,
 }: ReviewProps) {
-  const text: TextOverrides = {
-    ...chromeOverrides(review, mode, codeText(draft)),
-    t18: manifest ? 'PACKAGE LISTED' : NOT_REPORTED,
-    t19: codeText(draft),
-    t20: zipName ?? NOT_REPORTED,
-    t21: draft.chainage.trim() ? `Design ${draft.chainage.trim()}` : NOT_REPORTED,
-    t22: 'Local processing on this computer',
-    t24: codeText(draft),
-    t25: `Project      ${codeText(draft)}`,
-    t26: null,
-    t27: null,
-    t28: limitsRow(draft),
-    t29: modeRow(mode),
-    t31: null,
-    t32: (
-      <button type="button" onClick={onStart} disabled={busy || !draft.confirmed || manifest === null}>
-        Start reading →
-      </button>
-    ),
-    t33: (
-      <button type="button" onClick={onBack} disabled={busy}>
-        Back
-      </button>
-    ),
-    t34: null,
-  };
   return (
-    <>
-      <TemplateScreen id="intake-review" label="New workspace — Review" spec={review} text={text} mode={watermark}>
-        <label className="tpl-overlay" style={{ left: 90, top: 684 }}>
-          <input
-            type="checkbox"
-            className="tpl-check"
-            checked={draft.confirmed}
-            onChange={(event) => onDraft({ confirmed: event.target.checked })}
-          />{' '}
-          <span>I understand observations are for officer review.</span>
-        </label>
-        <AlertLine error={error} top={760} />
-      </TemplateScreen>
-      <div className="page band--white">
-        <PackageList manifest={manifest} busy={busy} notice={typeNotice} onSetType={onSetType} />
+    <IntakeStep label="New workspace — Review" watermark={watermark}>
+      <dl className="intake-summary">
+        <dt>Project</dt>
+        <dd>{codeText(draft)}</dd>
+        <dt>Zip</dt>
+        <dd>{zipName ?? NOT_REPORTED}</dd>
+        <dt>Package</dt>
+        <dd>{manifest ? manifestSummary(manifest) : NOT_REPORTED}</dd>
+        <dt>Design chainage</dt>
+        <dd>{limitsText(draft)}</dd>
+        <dt>Processing</dt>
+        <dd>Local processing on this computer</dd>
+        <dt>Mode</dt>
+        <dd>{MODE_SHORT[mode]}</dd>
+      </dl>
+      <label className="intake-check">
+        <input
+          type="checkbox"
+          checked={draft.confirmed}
+          onChange={(event) => onDraft({ confirmed: event.target.checked })}
+        />
+        <span>I understand observations are for officer review.</span>
+      </label>
+      <AlertLine error={error} />
+      <div className="intake-actions">
+        <button type="button" className="btn btn--filled" onClick={onStart} disabled={busy || !draft.confirmed || manifest === null}>
+          Start reading
+        </button>
+        <button type="button" className="btn btn--ghost" onClick={onBack} disabled={busy}>
+          Back
+        </button>
       </div>
-    </>
+      <PackageList manifest={manifest} busy={busy} notice={typeNotice} onSetType={onSetType} />
+    </IntakeStep>
   );
 }

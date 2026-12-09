@@ -1,9 +1,5 @@
 import { Navigate, Route, Routes, useParams } from 'react-router-dom';
 import { useEffect, useState } from 'react';
-import { listFindings, listProjects } from './api/client';
-import type { ReactNode } from 'react';
-import { EMPTY_TEMPLATE_DATA, TemplateDataContext, type TemplateData } from './design/templateData';
-import { pickWorkspace } from './api/workspace';
 import { PillNav } from './components/kit';
 import { Kit } from './pages/Kit';
 import { LandingPage } from './pages/landing/LandingPage';
@@ -18,7 +14,6 @@ import { UnmappedPage } from './pages/unmapped/UnmappedPage';
 import { ExportsPage, DraftLetterPage, WorkbookPreviewPage } from './pages/exports/ExportsPage';
 const NAV_ITEMS = [
   { to: '/', label: 'Home' },
-  { to: '/#how-a-dpr-is-read', label: 'How it works' },
   { to: '/intake', label: 'Intake' },
   { to: '/workbench', label: 'Workbench' },
   { to: '/coverage', label: 'Coverage' },
@@ -32,31 +27,6 @@ const NAV_ITEMS = [
 function FindingRoute() {
   const { id = '' } = useParams();
   return <FindingDetailPage findingId={id} />;
-}
-
-export function TemplateDataProvider({ children }: { children: ReactNode }) {
-  const [data, setData] = useState<TemplateData>(EMPTY_TEMPLATE_DATA);
-  useEffect(() => {
-    let active = true;
-    (async () => {
-      try {
-        const projects = await listProjects();
-        const project = pickWorkspace(projects.items);
-        if (!project) return;
-        const firstFindingId = await listFindings(project.id).then(
-          (findings) => findings.items[0]?.id ?? null,
-          () => null,
-        );
-        if (active) setData({ projectCode: project.code, firstFindingId });
-      } catch {
-        if (active) setData(EMPTY_TEMPLATE_DATA);
-      }
-    })();
-    return () => {
-      active = false;
-    };
-  }, []);
-  return <TemplateDataContext.Provider value={data}>{children}</TemplateDataContext.Provider>;
 }
 
 /** The template artboard is 1440px wide. Below that, the whole shell is scaled to fit, so nothing is clipped. */
@@ -92,8 +62,7 @@ export function App() {
         </div>
       </header>
       <main>
-        <TemplateDataProvider>
-          <Routes>
+        <Routes>
           <Route path="/" element={<LandingPage />} />
           <Route path="/intake" element={<IntakePage />} />
           <Route path="/workbench" element={<FindingsWorkbenchPage />} />
@@ -109,7 +78,6 @@ export function App() {
           <Route path="/kit" element={<Kit />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
-        </TemplateDataProvider>
       </main>
     </div>
   );

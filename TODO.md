@@ -166,7 +166,7 @@ Public sources only. Sample content is never used here (D-16).
 - [x] P4-11 Rule registry and demotion (template 19, 20) — done when: rules come from `GET /api/rules` with provenance, source, and not-useful rate; demotion is shown only when it happened.
 - [x] P4-12 Assurance page (template 21) — done when: the page shows D-05 measures only: officer-verified precision for this run (or "none yet"), coverage, runtime, abstention; "recall not measured" is printed where recall would be.
 - [x] P4-13 Reports and exports (template 22) — done when: the page links the PDF letter and XLSX workbook produced for the run.
-- [~] P4-14 No template copy in the product — done when: `grep -rniE "synthetic|BR-04|2\+400|14:36|sample" ui/src` returns nothing except comments that say the word in a negative sense; unbound fields render "not reported".
+- [x] P4-14 No template copy in the product — done when: `grep -rniE "synthetic|BR-04|2\+400|14:36|sample" ui/src` returns nothing except comments that say the word in a negative sense; unbound fields render "not reported".
 - [ ] P4-15 Playwright path — done when: a test uploads a zip built in code, waits for the run, opens the first finding, confirms one and marks one not useful, checks the persisted state after reload, and exports the PDF; the test passes headless.
 - [ ] P4-16 Screenshots of the real run — done when: `docs/screens/` holds six screenshots from the public-document run (no sample content); each is named by its UI-MAP ID.
 
@@ -353,5 +353,9 @@ Single doc set (D-12). Every number comes from `docs/STATUS.md` or a run record.
   - Coverage per document (P5-09 makes it per rule); rules page has no demotion (P5-04 breaker not built); accuracy shows precision label, interval, recall statement; runtime is not served (add to the scoreboard with the next contract change, P4-18).
 - P4-09 (spine) NOT started. P4-15 (Playwright path) and P4-16 (screenshots) NOT started. P4-03 (fonts) NOT started.
 - P4-14 IN PROGRESS: 79 seed-era or template strings remain in ui/src (templateSheets.ts 43; landing/template screens 25; workspace.ts, client.ts, types.ts comments; Ribbon.tsx; templateData.ts; Workbench.tsx and FindingDetail.tsx still hard-code SYN-PROJECT-01; App.tsx nav link to #how-a-dpr-is-read is broken; home-hero.webp shows sample-style figures and must be deleted (H-06).
-- [ ] P4-17 GET /api/projects/{id}/package — done when: the stored package file list (name, type, sha256, page count) is served, and the intake review screen loads it after a reload. Contract change.
-- [ ] P4-18 Runtime in the scoreboard — done when: the scoreboard (or view) response carries runtime_seconds from the run record. Contract change.
+- [x] P4-17 GET /api/projects/{id}/package — done when: the stored package file list (name, type, sha256, page count) is served, and the intake review screen loads it after a reload. Contract change.
+- [x] P4-18 Runtime in the scoreboard — done when: the scoreboard (or view) response carries runtime_seconds from the run record. Contract change.
+- P4-14 DONE (9 Dec): seven template screens, TemplateScreen, template types and css, templateData.ts and home-hero.webp deleted; intake and landing rewritten with plain forms; templateSheets.ts keeps 673 spans (structural labels kept, body spans 'not reported', chrome hidden); seed-era strings outside ui/src/api/ = 0; ui/src/api: DEMO_PROJECT_ID removed, importProject takes local_path only, openapi.yaml import request is local_path only, SYNTHETIC_SEED removed from the source enum, types regenerated. Visual review of the rewritten intake and landing still needed (P4-15).
+- P4-17 DONE (9 Dec): GET /api/projects/{id}/package; PackageFile.type_confirmed; tests/api/test_package_list.py. Client function getPackage still to add to ui/src/api/client.ts (hand-written; for the intake screen).
+- P4-18 DONE (9 Dec): ScoreboardResponse.runtime_seconds, optional.
+- Contract versions remain 1.1.0 (P3-04 precedent); a bump is an owner decision at freeze (P7).

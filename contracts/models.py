@@ -300,6 +300,7 @@ class PackageFile(ContractModel):
     status: Literal["READABLE", "UNSUPPORTED_FORMAT", "NOT_A_DOCUMENT", "PACKAGE_MANIFEST"]
     reason: str | None = None
     page_count: int | None = Field(default=None, ge=0)
+    type_confirmed: bool = False
 
 
 class DocumentTypeRequest(ContractModel):
@@ -424,6 +425,7 @@ class ScoreboardResponse(ContractModel):
     run_id: str | None
     accuracy: AccuracyMetrics | None
     coverage: list[CoverageRecord]
+    runtime_seconds: float | None = Field(default=None, ge=0)
 
 
 class RuleListResponse(ContractModel):

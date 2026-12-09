@@ -4,7 +4,6 @@ import { createProject, runProject, uploadPackage } from '../../api/client';
 import type { JobResponse, PackageFile, PackageManifest, Project } from '../../api/types';
 import { rememberWorkspace, setPackageFileType } from '../../api/workspace';
 import { StatePanel } from '../../components/kit';
-import { TemplateDataContext, type TemplateData } from '../../design/templateData';
 import { modeLabel, watermarkMode } from '../landing/template/chrome';
 import { messageOf, useServerMeta } from '../landing/template/serverState';
 import { AddPackageScreen, IdentifyScreen, ReviewScreen } from './IntakeEntryScreens';
@@ -18,6 +17,7 @@ import {
   type DocType,
   type IntakeDraft,
 } from './intakeModel';
+import './intake.css';
 
 type Step = 'identify' | 'package' | 'review' | 'processing' | 'paused';
 
@@ -59,9 +59,6 @@ export function IntakePage() {
   const chainageError = draft.chainage.trim() !== '' && !chainage.ok
     ? 'Chainage must read like 0+000 to 5+000.'
     : null;
-
-  // The template's sample copy is replaced on every screen; the only live values are this workspace's code.
-  const templateData: TemplateData = { projectCode: project?.code ?? null, firstFindingId: null };
 
   function chooseZip(file: File | null) {
     setZipFile(file);
@@ -168,86 +165,82 @@ export function IntakePage() {
   const needsWorkspace = (step === 'package' || step === 'review') && project === null;
 
   return (
-    <TemplateDataContext.Provider value={templateData}>
-      <div className="tpl-stage">
-        {meta.status === 'error' && (
-          <div className="page band--white">
-            <StatePanel kind="error" title="API unreachable" text={meta.message} />
-          </div>
-        )}
-        {needsWorkspace ? (
-          <div className="page band--white">
-            <StatePanel
-              kind="empty"
-              title="No workspace yet"
-              text="Identify the project before adding the package."
-              actionLabel="Start at Identify"
-              onAction={() => goTo('identify')}
-            />
-          </div>
-        ) : step === 'identify' ? (
-          <IdentifyScreen
-            mode={mode}
-            watermark={watermark}
-            draft={draft}
-            onDraft={patch}
-            busy={busy}
-            error={error}
-            chainageError={chainageError}
-            canContinue={meta.status === 'ready' && draft.code.trim() !== '' && chainage.ok && !busy}
-            onContinue={createWorkspace}
+    <>
+      {meta.status === 'error' && (
+        <div className="page band--white">
+          <StatePanel kind="error" title="API unreachable" text={meta.message} />
+        </div>
+      )}
+      {needsWorkspace ? (
+        <div className="page band--white">
+          <StatePanel
+            kind="empty"
+            title="No workspace yet"
+            text="Identify the project before adding the package."
+            actionLabel="Start at Identify"
+            onAction={() => goTo('identify')}
           />
-        ) : step === 'package' ? (
-          <AddPackageScreen
-            mode={mode}
-            watermark={watermark}
-            draft={draft}
-            busy={busy}
-            error={error}
-            zipName={zipName}
-            manifest={manifest}
-            uploadFraction={uploadFraction}
-            onChooseZip={chooseZip}
-            onContinue={addPackage}
-            onBack={() => goTo('identify')}
-          />
-        ) : step === 'review' ? (
-          <ReviewScreen
-            mode={mode}
-            watermark={watermark}
-            draft={draft}
-            onDraft={patch}
-            busy={busy}
-            error={error}
-            zipName={zipName}
-            manifest={manifest}
-            typeNotice={typeNotice}
-            onSetType={setFileType}
-            onStart={startReading}
-            onBack={() => goTo('package')}
-          />
-        ) : step === 'processing' ? (
-          <ProcessingScreen
-            mode={mode}
-            watermark={watermark}
-            draft={draft}
-            project={project}
-            job={job}
-            error={error}
-          />
-        ) : (
-          <RunPausedScreen
-            mode={mode}
-            watermark={watermark}
-            draft={draft}
-            project={project}
-            job={job}
-            error={error}
-            busy={busy}
-            onResume={startReading}
-          />
-        )}
-      </div>
-    </TemplateDataContext.Provider>
+        </div>
+      ) : step === 'identify' ? (
+        <IdentifyScreen
+          mode={mode}
+          watermark={watermark}
+          draft={draft}
+          onDraft={patch}
+          busy={busy}
+          error={error}
+          chainageError={chainageError}
+          canContinue={meta.status === 'ready' && draft.code.trim() !== '' && chainage.ok && !busy}
+          onContinue={createWorkspace}
+        />
+      ) : step === 'package' ? (
+        <AddPackageScreen
+          mode={mode}
+          watermark={watermark}
+          draft={draft}
+          busy={busy}
+          error={error}
+          zipName={zipName}
+          manifest={manifest}
+          uploadFraction={uploadFraction}
+          onChooseZip={chooseZip}
+          onContinue={addPackage}
+          onBack={() => goTo('identify')}
+        />
+      ) : step === 'review' ? (
+        <ReviewScreen
+          mode={mode}
+          watermark={watermark}
+          draft={draft}
+          onDraft={patch}
+          busy={busy}
+          error={error}
+          zipName={zipName}
+          manifest={manifest}
+          typeNotice={typeNotice}
+          onSetType={setFileType}
+          onStart={startReading}
+          onBack={() => goTo('package')}
+        />
+      ) : step === 'processing' ? (
+        <ProcessingScreen
+          watermark={watermark}
+          draft={draft}
+          project={project}
+          job={job}
+          error={error}
+        />
+      ) : (
+        <RunPausedScreen
+          watermark={watermark}
+          draft={draft}
+          project={project}
+          job={job}
+          error={error}
+          busy={busy}
+          onResume={startReading}
+        />
+      )}
+    </>
   );
 }

@@ -71,7 +71,7 @@ export async function createProject(project: Project): Promise<Project> {
 
 export async function importProject(
   projectId: string,
-  body: { local_path?: string; synthetic_seed?: number },
+  body: { local_path: string },
 ): Promise<JobAccepted> {
   return request<JobAccepted>(`/api/projects/${encodeURIComponent(projectId)}/import`, {
     method: 'POST',

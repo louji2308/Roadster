@@ -8,8 +8,9 @@ import { StampBand } from '../components/kit/StampBand';
 import { Watermark } from '../components/kit/Watermark';
 import type { DataMode } from '../design/tokens';
 import { SEVERITIES } from '../design/tokens';
-import { listFindings } from '../api/client';
+import { listFindings, listProjects } from '../api/client';
 import type { Finding } from '../api/types';
+import { pickWorkspace } from '../api/workspace';
 
 interface WorkbenchProps {
   mode: DataMode;
@@ -29,8 +30,10 @@ export function Workbench({ mode }: WorkbenchProps) {
 
   useEffect(() => {
     setLoading(true);
-    listFindings('SYN-PROJECT-01', filter)
-      .then((resp) => setFindings(resp.items))
+    (async () => {
+      const project = pickWorkspace((await listProjects()).items);
+      setFindings(project ? (await listFindings(project.id, filter)).items : []);
+    })()
       .catch((e) => setError(e.message))
       .finally(() => setLoading(false));
   }, [filter]);

@@ -27,7 +27,7 @@ def private_root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     return root
 
 
-def _store(root: Path) -> Store:
+def _store(root: Path, runtime_seconds: float | None = None) -> Store:
     store = Store(root)
     add_project(store, PROJECT)
     claims = [
@@ -39,6 +39,7 @@ def _store(root: Path) -> Store:
         PROJECT,
         claims=claims,
         findings=[finding(item, ("CLM-1", "CLM-2")) for item in FINDING_IDS],
+        runtime_seconds=runtime_seconds,
     )
     return Store(root)
 
@@ -93,3 +94,14 @@ def test_two_confirmed_and_one_not_useful_gives_two_thirds_with_interval(tmp_pat
 def test_recall_statement_is_not_measured_without_a_labelled_set(tmp_path: Path) -> None:
     accuracy = _scoreboard(_store(tmp_path / "data"))["accuracy"]
     assert accuracy["recall_statement"].startswith("Recall: not measured")
+
+
+def test_runtime_seconds_of_the_run_is_served_on_the_scoreboard(tmp_path: Path) -> None:
+    body = _scoreboard(_store(tmp_path / "data", runtime_seconds=12.3))
+    assert body["runtime_seconds"] == 12.3
+
+
+def test_a_run_without_a_recorded_time_serves_null_runtime(tmp_path: Path) -> None:
+    body = _scoreboard(_store(tmp_path / "data"))
+    assert "runtime_seconds" in body
+    assert body["runtime_seconds"] is None

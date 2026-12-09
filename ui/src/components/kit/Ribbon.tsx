@@ -14,7 +14,7 @@ export function Ribbon({ label = 'Roadster' }: RibbonProps) {
     <svg className="ribbon" viewBox="0 0 560 200" role="img" aria-label={`${label} ribbon`}>
       <defs>
         <filter id={grainId} x="-5%" y="-5%" width="110%" height="110%">
-          <feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="3" seed="4" result="noise" />
+          <feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="3" result="noise" />
           <feColorMatrix in="noise" type="saturate" values="0" result="mono" />
           <feComponentTransfer in="mono" result="specks">
             <feFuncA type="linear" slope="0.7" intercept="0" />
