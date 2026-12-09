@@ -77,7 +77,7 @@ Do not delete items. If an item becomes impossible, change it to a logged decisi
 - [x] P1-21 Retire the orchestration apparatus — done when: `tools/orch.sh`, `tools/wt.sh`, `tools/scope_check.py`, `tests/unit/test_scope_check.py`, `tools/hooks/` (if present), `orchestration/plans/`, `orchestration/archive/`, `orchestration/channel*` are deleted; `orchestration/decisions.md` is kept (waivers and decisions).
 - [x] P1-22 Delete lane reports — done when: `docs/reports/` (19 files) is deleted; the history keeps them.
 - [x] P1-23 Delete the duplicate submission docs — done when: `docs/submission/` (16 files) is deleted. Their useful content is rewritten in P6 from the code, not copied.
-- [ ] P1-24 Delete the old state files — done when: `docs/CURRENT-STATE.md` is replaced by `docs/STATUS.md` (created in P3-09) and the old file is deleted.
+- [x] P1-24 Delete the old state files — done when: `docs/CURRENT-STATE.md` is replaced by `docs/STATUS.md` (created in P3-09) and the old file is deleted.
 - [x] P1-25 Move `docs/sample/` out of the repo (C-5) — done when: `docs/sample/` is gone from the repo and exists under `~/roadster-private/docs-sample/`. Public reference PDFs are re-fetched in P3-01 into `data/public/`.
 - [x] P1-26 Update the Makefile — done when: `make demo`, `make e2e`, `make e2e-extract`, `make assure`, `make synth` targets are removed; `make verify-fast` exists and runs lint, types and tests; `make sample-*` targets remain only if P1-13 keeps the sample CLI.
 - [x] P1-27 Update `pyproject.toml` and `requirements/` — done when: no dependency is left for a deleted module, and `LICENSES.csv` matches the remaining dependencies.
@@ -193,7 +193,7 @@ Public sources only. Sample content is never used here (D-16).
 
 Single doc set (D-12). Every number comes from `docs/STATUS.md` or a run record.
 
-- [ ] P6-01 `README.md` — done when: a reader can run the product in three commands from a fresh clone (install, start API, start UI), the README says what it does and does not do, and it has the prototype disclaimer ("Prototype; confers no right or preference in any NHAI procurement").
+- [x] P6-01 `README.md` — done when: a reader can run the product in three commands from a fresh clone (install, start API, start UI), the README says what it does and does not do, and it has the prototype disclaimer ("Prototype; confers no right or preference in any NHAI procurement").
 - [~] P6-02 `docs/ARCHITECTURE.md` — done when: it matches §5 of `PLAN.md`, names only local components, and mentions AWS only in the sentence "AWS is not used" (D-02).
 - [~] P6-03 `docs/VALIDATION.md` — done when: it maps each rule ID to its logic, its provenance, its severity cap and its known-answer tests (P3-08); it covers the verdicts and the Skeptic tests; it contains the precedence table of Idea §6.2.
 - [~] P6-04 `docs/ACCURACY.md` — done when: it states what was measured (P5-01, P3-08, P3-02), how, with which data split, and what was not measured (recall), and it lists misses found during the public-document run with reasons.
@@ -201,10 +201,10 @@ Single doc set (D-12). Every number comes from `docs/STATUS.md` or a run record.
 - [~] P6-06 `docs/CONCEPT-NOTE.md` (Notice deliverable 1) — done when: it covers the problem, method, technology stack, intended application and the "no procurement right" statement; it is at most four pages.
 - [~] P6-07 `docs/DATA-HANDLING.md` (Strict Mode S) — done when: it states that the sample stays on the reviewer's machine, is never in git, is never sent to any AI or cloud service, is not used for training or tuning, and what the software does to protect it (path guards, ignore rules, no network calls).
 - [ ] P6-08 `docs/DEMO.md` (Notice deliverable 2) — done when: it gives the eight-minute script built on the real run and the real findings, with no seeded content.
-- [ ] P6-09 `docs/modules/*.md` — done when: each package in `roadster/` has one page of at most 60 lines (purpose, inputs, outputs, rules, limits); old module pages are replaced.
+- [x] P6-09 `docs/modules/*.md` — done when: each package in `roadster/` has one page of at most 60 lines (purpose, inputs, outputs, rules, limits); old module pages are replaced.
 - [ ] P6-10 `LICENSES.csv` — done when: every runtime and dev dependency has a licence entry and `tools/licence_check.py` passes; no AGPL and no GPL-linked package.
 - [ ] P6-11 Correct the owner documents — done when: `docs/IDEA.md` (renamed from `Idea.md`) keeps the problem and the decisions, with the AWS and synthetic-training text removed and a pointer to `PLAN.md`; `docs/Architecture.md`, `docs/Tools & technologies.md`, `docs/IMPLEMENTATION_PLAN.md`, `docs/WORKFLOW.md` are moved to `docs/archive/` with a banner "superseded by PLAN.md (8 Dec 2026)", or deleted if their content is in the new docs.
-- [ ] P6-12 Dead-link check — done when: a script lists every relative link in the markdown files and finds none broken.
+- [x] P6-12 Dead-link check — done when: a script lists every relative link in the markdown files and finds none broken.
 - [~] P6-13 Notice map — done when: `docs/NOTICE-MAP.md` maps Notice deliverables 1–5 and the evaluation criteria (30/30/20/20) to the file that answers each; every row points to an existing file.
 
 **Phase P6 exit:** P6-01 through P6-13 are `[x]`.
@@ -361,6 +361,12 @@ Single doc set (D-12). Every number comes from `docs/STATUS.md` or a run record.
 - Contract versions remain 1.1.0 (P3-04 precedent); a bump is an owner decision at freeze (P7).
 - P5-09 DONE (9 Dec): CoverageRecord per rule (22 records: 18 policy rules incl. PREC-AMBIGUOUS, plus 4 rule cards); per-document records kept as documents; RULE_INPUTS in roadster/coverage.py pinned by a test. VIEW_SCHEMA bumped to /2: existing workspace runs must be re-run.
 - P5-04 DONE (9 Dec): roadster/metrics/breaker.py decide(); demotion stores its reason in rule-state.json, logs to roadster.breaker, served as ADVISORY; restore clears it. Limit: policy-only demoted rules do not appear in GET /api/rules.
-- [ ] P4-20 Coverage page per rule — done when: the coverage page shows the per-rule records (rules) with the document records beside them, using the regenerated types. Found 9 Dec: the page still reads the per-document list.
+- [x] P4-20 Coverage page per rule — done when: the coverage page shows the per-rule records (rules) with the document records beside them, using the regenerated types. Found 9 Dec: the page still reads the per-document list.
 - P6 PARTIAL (9 Dec): docs/ARCHITECTURE.md, VALIDATION.md, LIMITATIONS.md, CONCEPT-NOTE.md, DATA-HANDLING.md, ACCURACY.md, NOTICE-MAP.md written from the code; every claim is open or verified; owner docs/Architecture.md archived to docs/archive/. Still open: docs/DEMO.md, README.md (P6-01), docs/modules (P6-09), LICENSES review of MPL-2.0 (P6-10), dead-link check (P6-12), and the owner rename (P6-11).
 - P7-03 PARTIAL (9 Dec): docker/Dockerfile now defaults ROADSTER_MODE=REAL (was SYNTHETIC). The image build is still not verified.
+
+- [ ] P1-35 Stale wording and names left from the seed era — done when: roadster/privacy.py no longer says 'frozen test seeds'; roadster/pipeline/run.py no longer refers to artifacts/e2e; the engines registered as sample_aware.* are renamed to descriptive names (tests updated); roadster/render/evidence.py is either used by product code or removed. Found 9 Dec by the docs agent.
+- [ ] P2-36b Store.scoreboard is a stub — done when: the store's scoreboard method is removed or implemented from the workspace view; the API uses the honest scoreboard only. Found 9 Dec.
+- [ ] P6-13b README dev logs on Windows — done when: make dev writes logs to a project folder (not /tmp) or the README says to use two terminals; the README already says two terminals. Found 9 Dec.
+- P1-24 DONE (9 Dec): docs/CURRENT-STATE.md removed (replaced by docs/STATUS.md). P6-01 DONE: README rewritten (three commands, what it does not do, the disclaimer). P6-09 DONE: 18 module pages in docs/modules/. P6-12 DONE: tools/check_links.py, 0 broken links. P4-20 DONE: coverage page shows per-rule records first, per-document second.
+- Sample outputs moved (D-17): roadster/sample_cli.py RUN_DIR and EXPORT_DIR now live under ROADSTER_PRIVATE (not the repo). Gate green.

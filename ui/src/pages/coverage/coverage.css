@@ -48,9 +48,17 @@
   color: #50605a;
 }
 
+.coverage-section {
+  margin: 32px 0 0;
+  font-family: 'IBM Plex Mono', monospace;
+  font-weight: 500;
+  font-size: 13px;
+  color: #50605a;
+}
+
 .coverage-table {
   width: 100%;
-  margin-top: 24px;
+  margin-top: 12px;
   border-collapse: separate;
   border-spacing: 0;
   background: #ffffff;
@@ -100,6 +108,15 @@
 .coverage-flag {
   display: block;
   color: #ae351d;
+}
+
+.coverage-reason {
+  display: block;
+  margin-top: 4px;
+  font-family: 'Hanken Grotesk', Arial, sans-serif;
+  font-size: 14px;
+  color: #50605a;
+  text-align: left;
 }
 
 .coverage-note {

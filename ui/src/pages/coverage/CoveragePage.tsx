@@ -1,6 +1,7 @@
+
 import { Link } from 'react-router-dom';
 import { getCoverage } from '../../api/client';
-import type { CoverageRecord, CoverageResponse } from '../../api/types';
+import type { CoverageRecord, CoverageResponse, DocumentCoverageRecord } from '../../api/types';
 import { StampBand, StatePanel, Watermark } from '../../components/kit';
 import { plural, useProjectResource } from './useProjectResource';
 import { MACHINE_GENERATED_COPY } from './TemplateCanvas';
@@ -35,49 +36,64 @@ export function CoveragePage() {
 
 function CoverageRecordView({ data }: { data: CoverageResponse }) {
   const records = data.records;
-  const eligible = sum(records, (record) => record.eligible);
-  const checked = sum(records, (record) => record.checked);
-  const unassessed = sum(records, (record) => record.unassessed);
-  const reviewed = sum(records, (record) => record.reviewed);
-  const unreadable = sum(records, (record) => unreadablePages(record).length);
+  const documents = data.documents ?? [];
+  const anyUnreadable =
+    records.some((record) => unreadablePages(record).length > 0) ||
+    documents.some((document) => unreadablePages(document).length > 0);
+  const anyUnassessed = records.some((record) => record.unassessed > 0);
 
-  const title =
-    unreadable === 0 ? 'Every page was read' : `${unreadable} ${plural(unreadable, 'page', 'pages')} could not be read`;
-  const lede =
-    unassessed === 0
-      ? 'No eligible item was left unassessed.'
-      : `${unassessed} eligible ${plural(unassessed, 'item', 'items')} could not be assessed and stay unassessed in this review.`;
+  const title = anyUnreadable ? 'Some pages could not be read' : 'Every page was read';
+  const lede = anyUnassessed
+    ? 'Some eligible items could not be assessed and stay unassessed in this review.'
+    : 'No eligible item was left unassessed.';
 
   return (
     <>
       <Watermark mode={data.mode} />
       <h2 className="coverage-headline">{title}</h2>
       <p className="coverage-lede">{lede}</p>
-      <p className="coverage-summary">
-        {`${records.length} ${plural(records.length, 'document', 'documents')} · ${eligible} eligible · ${checked} checked · ${reviewed} reviewed`}
-      </p>
 
+      <h3 className="coverage-section">Rules</h3>
       <table className="coverage-table">
         <thead>
           <tr>
-            <th scope="col">Document</th>
+            <th scope="col">Rule</th>
             <th scope="col" className="coverage-num">Eligible</th>
             <th scope="col" className="coverage-num">Checked</th>
             <th scope="col" className="coverage-num">Unassessed</th>
             <th scope="col" className="coverage-num">Reviewed</th>
             <th scope="col">Unreadable pages</th>
-            <th scope="col">Flags</th>
           </tr>
         </thead>
         <tbody>
           {records.map((record) => (
-            <CoverageRow key={record.rule_id} record={record} />
+            <RuleRow key={record.rule_id} record={record} />
           ))}
         </tbody>
       </table>
-      <p className="coverage-note">
-        Records are per document until per-rule coverage is available. Unreadable pages are named for each document.
-      </p>
+
+      <h3 className="coverage-section">Document</h3>
+      {documents.length > 0 ? (
+        <table className="coverage-table">
+          <thead>
+            <tr>
+              <th scope="col">Document</th>
+              <th scope="col" className="coverage-num">Eligible</th>
+              <th scope="col" className="coverage-num">Checked</th>
+              <th scope="col" className="coverage-num">Unassessed</th>
+              <th scope="col">Unreadable pages</th>
+              <th scope="col">Flags</th>
+            </tr>
+          </thead>
+          <tbody>
+            {documents.map((document) => (
+              <DocumentRow key={document.doc_id} document={document} />
+            ))}
+          </tbody>
+        </table>
+      ) : (
+        <p className="coverage-note">The run recorded no per-document coverage.</p>
+      )}
 
       <div className="coverage-links">
         <Link to="/accuracy">View assurance</Link>
@@ -87,16 +103,32 @@ function CoverageRecordView({ data }: { data: CoverageResponse }) {
   );
 }
 
-function CoverageRow({ record }: { record: CoverageRecord }) {
+function RuleRow({ record }: { record: CoverageRecord }) {
   const pages = unreadablePages(record);
-  const flags = flagsOf(record);
   return (
-    <tr data-document={record.rule_id}>
+    <tr data-rule={record.rule_id}>
       <td className="coverage-doc" title={record.rule_id}>{record.rule_id}</td>
       <td className="coverage-num">{record.eligible}</td>
       <td className="coverage-num">{record.checked}</td>
-      <td className="coverage-num">{record.unassessed}</td>
+      <td className="coverage-num">
+        {record.unassessed}
+        {record.unassessed_reason && <span className="coverage-reason">{record.unassessed_reason}</span>}
+      </td>
       <td className="coverage-num">{record.reviewed}</td>
+      <td>{pages.length > 0 ? pages.join(', ') : 'None'}</td>
+    </tr>
+  );
+}
+
+function DocumentRow({ document }: { document: DocumentCoverageRecord }) {
+  const pages = unreadablePages(document);
+  const flags = flagsOf(document);
+  return (
+    <tr data-document={document.doc_id}>
+      <td className="coverage-doc" title={document.doc_id}>{document.doc_id}</td>
+      <td className="coverage-num">{document.eligible}</td>
+      <td className="coverage-num">{document.checked}</td>
+      <td className="coverage-num">{document.unassessed}</td>
       <td>{pages.length > 0 ? pages.join(', ') : 'None'}</td>
       <td>
         {flags.length > 0 ? flags.map((flag) => <span key={flag} className="coverage-flag">{flag}</span>) : 'None'}
@@ -105,22 +137,18 @@ function CoverageRow({ record }: { record: CoverageRecord }) {
   );
 }
 
-function unreadablePages(record: CoverageRecord): number[] {
+function unreadablePages(record: { unreadable_pages?: number[] }): number[] {
   return record.unreadable_pages ?? [];
 }
 
-function flagsOf(record: CoverageRecord): string[] {
+function flagsOf(document: DocumentCoverageRecord): string[] {
   const flags: string[] = [];
-  if (record.type_unconfirmed) {
+  if (document.type_unconfirmed) {
     flags.push('Document type not confirmed');
   }
-  const blocked = record.blocked_findings ?? 0;
+  const blocked = document.blocked_findings ?? 0;
   if (blocked > 0) {
     flags.push(`${blocked} ${plural(blocked, 'finding', 'findings')} blocked`);
   }
   return flags;
-}
-
-function sum(records: CoverageRecord[], value: (record: CoverageRecord) => number): number {
-  return records.reduce((total, record) => total + value(record), 0);
 }

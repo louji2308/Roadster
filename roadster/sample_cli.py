@@ -2,7 +2,7 @@
 
 The sample lives in ``$ROADSTER_PRIVATE/sample``. These commands print numbers, fixed labels and
 hashes only: never a document name, text, cell, value or finding field taken from a document.
-Outputs go to ``.private/sample-run`` inside the repository, which git ignores.
+Outputs go to ROADSTER_PRIVATE/sample-run, outside the repository (PLAN D-17).
 """
 
 from __future__ import annotations
@@ -26,12 +26,12 @@ from roadster.extract.isolation import recon_document_isolated
 from roadster.privacy import private_root
 
 SAMPLE_FOLDER = "sample"
-RUN_DIR = REPO_ROOT / ".private" / "sample-run"
+RUN_DIR = private_root() / "sample-run"
 RUN_RECORD = "run.json"
 FINDINGS_FILE = "findings.json"
 LEDGER_FILE = "ledger.sqlite"
 SUMMARY_FILE = "summary.txt"
-EXPORT_DIR = REPO_ROOT / "submission" / "private-outputs"
+EXPORT_DIR = private_root() / "submission" / "private-outputs"
 DOCUMENT_SUFFIXES = (".pdf", ".xlsx", ".kmz", ".pptx")
 RECON_SUFFIXES = frozenset({".pdf", ".xlsx"})
 SAMPLE_COMMANDS = ("sample-recon", "sample-run", "sample-summary", "sample-export")
@@ -43,7 +43,7 @@ class Refused(Exception):
 
 def add_sample_commands(sub: Any) -> None:
     sub.add_parser("sample-recon", help="structure-only inventory of the private sample")
-    sub.add_parser("sample-run", help="run the pipeline on the private sample into .private/")
+    sub.add_parser("sample-run", help="run the pipeline on the private sample; outputs go to ROADSTER_PRIVATE")
     sub.add_parser("sample-summary", help="numbers-only summary of the last sample run")
     sub.add_parser(
         "sample-export", help="copy the last run's structure-only outputs to submission/"
@@ -150,7 +150,7 @@ def _run() -> int:
     RUN_DIR.mkdir(parents=True, exist_ok=True)
     (RUN_DIR / RUN_RECORD).write_text(json.dumps(record, sort_keys=True), encoding="utf-8")
 
-    print(f"sample-run · seconds {seconds} · notes {len(result.notes)} · outputs in .private/")
+    print(f"sample-run · seconds {seconds} · notes {len(result.notes)} · outputs in ROADSTER_PRIVATE/sample-run")
     print(
         f"  documents {counts['documents']} · read {counts['documents_read']}"
         f" · abstained {counts['documents_abstained']}"
@@ -198,7 +198,7 @@ def _export() -> int:
     written = sorted(path for path in folder.iterdir() if path.is_file())
     if any(_sha256(path) in inputs for path in written):
         raise Refused("an export file matches a sample input")
-    print(f"sample-export · files {len(written)} · outputs in submission/private-outputs/")
+    print(f"sample-export · files {len(written)} · outputs in ROADSTER_PRIVATE/submission/private-outputs")
     return 0
 
 
