@@ -24,10 +24,12 @@ from contracts.models import (
 )
 
 from roadster.engines.derivation.claims import claims_from_pages as derivation_claims
-from roadster.engines.identity.claims import claims_from_pdf_pages
+from roadster.engines.identity.claims import claims_from_pdf_pages, claims_from_slides
 from roadster.engines.interval.claims import claims_from_table as interval_claims
-from roadster.engines.kmz.claims import claims_from_structure_table
+from roadster.engines.kmz.claims import claims_from_placemarks, claims_from_structure_table
 from roadster.extract.isolation import extract_pdf_isolated
+from roadster.extract.kmz import extract_placemarks
+from roadster.extract.slides import extract_slide_text
 from roadster.extract.workbook import WorkbookCell, extract_workbook
 from roadster.ingest.inventory import SUPPORTED_FORMATS, inspect_document
 from roadster.ledger.claims import Table as LedgerTable
@@ -40,6 +42,7 @@ INGEST_VERSION = "1"
 EXTRACT_VERSION = "7"
 LEDGER_VERSION = "1"
 TABULAR_FORMATS = frozenset({"pdf", "xlsx"})
+STRUCTURED_FORMATS = frozenset({"kmz", "pptx"})
 _CELL = re.compile(r"^([A-Z]+)([0-9]+)$")
 CHECKED_PAGE_KIND = "text"
 _COST_LABELS = {
@@ -227,6 +230,24 @@ def _read_tables(document: PackageDocument) -> tuple[list[LedgerTable], str, lis
     return _sheet_tables(cells), "openpyxl", units
 
 
+def _read_placemarks_or_slides(
+    document: PackageDocument,
+) -> tuple[list[Claim], str, list[dict[str, Any]]]:
+    """Claims from a KMZ's placemarks or a PPTX's slide text; a failure abstains the document."""
+    try:
+        if document.format == "kmz":
+            placemarks = extract_placemarks(document.path)
+            claims = claims_from_placemarks(document.id, document.revision, placemarks)
+            units = [ReadUnit(kind="placemarks", ref="doc.kml", read=True, reason=None)]
+        else:
+            slides = [{"slide": number, "text": text} for number, text in extract_slide_text(document.path)]
+            claims = claims_from_slides(document.id, document.revision, document.type.value, slides)
+            units = [ReadUnit(kind="slide", ref=item["slide"], read=True, reason=None) for item in slides]
+    except Exception:
+        return [], "UNREADABLE", [_document_record(document, "UNREADABLE", 0)]
+    return claims, "OK", _unit_records(document, units, claims)
+
+
 def extract_document(
     document: PackageDocument, unmapped: list[UnmappedHeader] | None = None
 ) -> tuple[list[Claim], str, list[dict[str, Any]]]:
@@ -237,6 +258,8 @@ def extract_document(
 
     if document.status != "OK":
         return [], document.status, [_document_record(document, document.status, 0)]
+    if document.format in STRUCTURED_FORMATS:
+        return _read_placemarks_or_slides(document)
     if document.format not in TABULAR_FORMATS:
         return [], "NOT_TABULAR", [_document_record(document, "NOT_TABULAR", 0)]
     try:
