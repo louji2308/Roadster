@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import hashlib
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -69,6 +69,7 @@ class WorkspaceView:
     unmapped: list[UnmappedHeader]
     assurance: dict[str, Any]
     documents: dict[str, str]
+    run_record: dict[str, Any] = field(default_factory=dict)
 
 
 def _scope_token(project_id: str) -> str:
@@ -319,4 +320,5 @@ def load_view(run_dir: Path) -> WorkspaceView:
         unmapped=[UnmappedHeader.model_validate(item) for item in payload["unmapped_headers"]],
         assurance=dict(payload["assurance"]),
         documents={str(key): str(value) for key, value in payload.get("documents", {}).items()},
+        run_record=dict(payload.get("run_record") or {}),
     )

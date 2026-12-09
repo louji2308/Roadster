@@ -69,6 +69,7 @@ def build_letter_pdf(context: ExportContext) -> bytes:
                 styles["heading"],
             )
         )
+        story.append(_para(MACHINE_LINE, styles["small"]))
         story.append(_para(row.observation, styles["body"]))
         cell = styles["cell"]
         table = Table(

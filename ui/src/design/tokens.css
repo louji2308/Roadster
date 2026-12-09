@@ -4,17 +4,25 @@
  * Components must consume these variables; no one-off values in component CSS.
  */
 :root {
-  /* Ink and paper */
-  --ink: #202722;
+  /* docs/HTML Template.html :root - exact names and values */
   --paper: #faf8f3;
-  --charcoal: #322c27;
-  --paper-muted: #faf8f3;
-  --template-muted: #50605a;
-  --template-line: #bdccc6;
-  --template-gold: #ffe078;
-  --template-accent: #b04929;
-  --template-blue: #d9eafa;
-  --template-mint: #c8efdc;
+  --ink: #202722;
+  --muted: #50605a;
+  --line: #bdccc6;
+  --brown: #322c27;
+  --gold: #ffe078;
+  --accent: #b04929;
+  --blue: #d9eafa;
+  --mint: #c8efdc;
+
+  /* Aliases for names already used by kit.css, tokens.ts and the template screens */
+  --charcoal: var(--brown);
+  --template-muted: var(--muted);
+  --template-line: var(--line);
+  --template-gold: var(--gold);
+  --template-accent: var(--accent);
+  --template-blue: var(--blue);
+  --template-mint: var(--mint);
 
   /* Constitution section bands */
   --band-sky: #dceeff;

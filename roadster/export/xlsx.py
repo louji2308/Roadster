@@ -1,6 +1,7 @@
-"""Review workbook as .xlsx (openpyxl): the findings with their evidence, and the coverage.
+"""Review workbook as .xlsx (openpyxl): the findings with their evidence, the coverage, and the run record.
 
-Every sheet starts with the machine-generated line, so a copied sheet keeps its label.
+Every sheet starts with the machine-generated line, and every finding row carries it in its own
+column, so a copied row keeps its label.
 """
 
 from __future__ import annotations
@@ -11,9 +12,16 @@ from openpyxl import Workbook
 from openpyxl.styles import Font
 from openpyxl.worksheet.worksheet import Worksheet
 
-from roadster.export.model import EMPTY_LINE, MACHINE_LINE, NOT_AN_APPROVAL, ExportContext
+from roadster.export.model import (
+    EMPTY_LINE,
+    MACHINE_LINE,
+    NOT_AN_APPROVAL,
+    ExportContext,
+    run_record_lines,
+)
 
 FINDING_HEADERS = (
+    "Machine label",
     "Finding",
     "Rule",
     "Family",
@@ -28,8 +36,9 @@ FINDING_HEADERS = (
     "Evidence B",
     "Review status",
 )
-FINDING_WIDTHS = (16, 12, 22, 11, 16, 16, 26, 60, 28, 50, 42, 42, 14)
+FINDING_WIDTHS = (34, 16, 12, 22, 11, 16, 16, 26, 60, 28, 50, 42, 42, 14)
 COVERAGE_HEADERS = ("Rule", "Eligible", "Checked", "Unassessed", "Reviewed")
+RUN_HEADERS = ("Field", "Value")
 
 
 def _head(sheet: Worksheet, context: ExportContext) -> None:
@@ -44,7 +53,7 @@ def _header_row(sheet: Worksheet, headers: tuple[str, ...]) -> None:
     sheet.append(list(headers))
     for cell in sheet[sheet.max_row]:
         cell.font = Font(bold=True)
-    sheet.freeze_panes = sheet.cell(row=sheet.max_row + 1, column=1)
+    sheet.freeze_panes = f"A{sheet.max_row + 1}"
 
 
 def build_workbook_xlsx(context: ExportContext) -> bytes:
@@ -56,10 +65,11 @@ def build_workbook_xlsx(context: ExportContext) -> bytes:
     _head(findings, context)
     _header_row(findings, FINDING_HEADERS)
     if not context.rows:
-        findings.append([EMPTY_LINE])
+        findings.append([MACHINE_LINE, EMPTY_LINE])
     for row in context.rows:
         findings.append(
             [
+                MACHINE_LINE,
                 row.finding_id,
                 row.rule_id,
                 row.family,
@@ -85,6 +95,14 @@ def build_workbook_xlsx(context: ExportContext) -> bytes:
         coverage.append(["no rule was assessed in this run"])
     for line in context.coverage:
         coverage.append([line.rule_id, line.eligible, line.checked, line.unassessed, line.reviewed])
+
+    run = workbook.create_sheet("Run")
+    _head(run, context)
+    _header_row(run, RUN_HEADERS)
+    for path, value in run_record_lines(context.run_record):
+        run.append([path, value])
+    run.column_dimensions["A"].width = 48
+    run.column_dimensions["B"].width = 64
 
     buffer = io.BytesIO()
     workbook.save(buffer)

@@ -81,6 +81,19 @@ export const COLOR_TOKENS = {
   stickerViolet: 'var(--sticker-violet)',
 } as const;
 
+/** The template's own :root variables (docs/HTML Template.html). */
+export const TEMPLATE_COLOR_TOKENS = {
+  paper: 'var(--paper)',
+  ink: 'var(--ink)',
+  muted: 'var(--muted)',
+  line: 'var(--line)',
+  brown: 'var(--brown)',
+  gold: 'var(--gold)',
+  accent: 'var(--accent)',
+  blue: 'var(--blue)',
+  mint: 'var(--mint)',
+} as const;
+
 export const SPACE_TOKENS = {
   s1: 'var(--space-1)',
   s2: 'var(--space-2)',
