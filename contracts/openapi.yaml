@@ -1,9 +1,14 @@
 openapi: 3.1.0
 info:
   title: Roadster API
-  version: 1.1.0
+  version: 1.2.0
   description: >-
     Local-only officer review API. All findings are machine-generated for officer review.
+    Contract 1.2.0 adds Finding.prediction_at_dpr_stage, Claim.reason, the rule-card source
+    fields (source_url, citation, retrieved_on) and RuleCard.demotion_reason, PackageFile.page_count,
+    CoverageRecord.abstained, CoverageResponse.documents and the DocType value SCHEDULE_SET.
+    AccuracyMetrics changed shape in this version (reviewed, confirmed, not_useful, precision,
+    precision_label, interval, recall_statement, runtime_seconds). No external client existed at 1.1.0.
     Contract 1.1.0 adds the workspace package upload (POST /api/projects/{project_id}/package),
     the stored package listing (GET on the same path, with PackageFile.type_confirmed), the
     optional project_id on the assurance endpoints, CoverageResponse.units,
