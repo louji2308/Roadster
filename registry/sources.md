@@ -42,3 +42,10 @@ Value read from document: none. No page number was read for any card.
 - PROV-SHOULDER-PAVED-OPEN-SP73-2018: edition "IRC:SP:73-2018" and the 2.5 m value are from the secondary reference only. Windows null. Provenance C, page null.
 - Timeline outcome: `tests/registry/test_edition_timeline.py` uses synthetic windows, not registry values, to check the rule. When two provisions disagree and the bid date is inside both windows, the result is AUTHORITY_CONFLICT. When only one window contains the bid date, that provision governs. The shipped records carry no windows, so both always apply and the shipped result is AUTHORITY_CONFLICT for any bid date.
 - Authority rank in `roadster/registry/resolver.py` is still the assumed order and is not confirmed.
+
+## P3-06 primary source located (10 Dec 2026)
+
+- **Shoulder width (RC-SHOULDER-WIDTH): primary MoRTH letter found.** Title: 'Width of shoulder (Paved and Earthen) for two laning of National Highways'. Issued by MoRTH S&R(P&B), dated 17 July 2020, reference RW/NH-33044/22/2020-S&R(P&B). Section 5: open country with isolated built-up area: paved 1.5 m, earthen 1.0 m, total 2.5 m on either side, for plain and rolling terrain. The letter states it supersedes the IRC:SP:73-2018 widths for this purpose (section 2 to 5).
+- Source used: Internet Archive copy of the official MoRTH URL (capture 12 Apr 2024). The official URL returns a blank page to a browser. SHA-256 77b9a8a447b048101f211c792e87612742ef51f376e95f6673dd6550841b63a3, 196,904 bytes, 3 pages, saved as data/public/r21_morth_shoulder_width_letter.pdf (git-ignored).
+- Not yet recorded as a provision: the registry still holds the two secondary shoulder rows. Adding this letter as the primary provision, and its provenance grade, is an owner decision (TODO P3-06).
+- Radius (302.11 compendium), superelevation and gradient: no archived copy found (Wayback has no capture of the compendium URL under morth.gov.in or morth.nic.in; web search unavailable, HTTP 402). IRC:SP:73 and IRC:73 are copyrighted, and the registry says licensed IRC text is a human gate.
