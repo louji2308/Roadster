@@ -43,7 +43,7 @@ def _cell(raw: dict) -> Cell:
 
 
 def _request(path: Path, kind: str) -> dict[str, Any]:
-    timeout = float(os.environ.get("ROADSTER_PARSE_TIMEOUT", "120"))
+    timeout = float(os.environ.get("ROADSTER_PARSE_TIMEOUT", "900"))
     if not 0 < timeout < float("inf"):
         raise ValueError("invalid parser timeout")
     process = subprocess.run(
