@@ -1,0 +1,20 @@
+# Primary source: MoRTH letter RW/NH-33044/22/2020-S&R(P&B), 17 July 2020, para 5.
+# Superseded for new bids by PROV-SHOULDER-OPEN-MORTH-2024 from 3 August 2024 (see that file).
+# Local copy: data/public/r21_morth_shoulder_width_letter.pdf (git-ignored).
+id: PROV-SHOULDER-OPEN-MORTH-2020
+authority: MORTH_CIRCULAR
+edition: "2020"
+issue_date: "2020-07-17"
+effective_from: null
+effective_to: "2024-08-02"
+applicability_window_days: null
+scope:
+  section_type: OPEN_COUNTRY
+parameter: paved_shoulder_width
+threshold: "1.5"
+unit: m
+citation: "MoRTH letter RW/NH-33044/22/2020-S&R(P&B), 17 Jul 2020, para 5: open country with isolated built-up area, paved 1.5 m, earthen 1.0 m, total 2.5 m"
+page: 2
+source_url: "https://web.archive.org/web/20240412154534/https://morth.nic.in/sites/default/files/circulars_document/Width%20of%20shoulder%20(Paved%20and%20Earthen)%20for%20two%20laning%20of%20National%20Highways.pdf"
+provenance: A
+tests: []

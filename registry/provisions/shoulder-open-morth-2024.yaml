@@ -1,0 +1,21 @@
+# Primary source: MoRTH circular, EFile RW/NH-33044/22/2020-S&R(P&B), 4 June 2024.
+# Read from the page images (scanned). Local copy: data/public/shoulder-morth-2024-circular.pdf (git-ignored).
+# Applies to new projects whose bids are received 60 days or more after issue (para 6), i.e. from 3 August 2024.
+# Encoded as effective_from (the resolver's applicability window only bounds bids from above).
+id: PROV-SHOULDER-OPEN-MORTH-2024
+authority: MORTH_CIRCULAR
+edition: "2024"
+issue_date: "2024-06-04"
+effective_from: "2024-08-03"
+effective_to: null
+applicability_window_days: null
+scope:
+  section_type: OPEN_COUNTRY
+parameter: paved_shoulder_width
+threshold: "1.5"
+unit: m
+citation: "MoRTH circular RW/NH-33044/22/2020-S&R(P&B), 4 Jun 2024, Annexure (plain and rolling), open country with isolated built-up area; earthen 1.0 m, total 2.5 m"
+page: 3
+source_url: "https://morth.nic.in/sites/default/files/circulars_document/NH-Circular-Width-of-Shoulder-for-NH_0001.pdf"
+provenance: A
+tests: []

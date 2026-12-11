@@ -113,3 +113,12 @@ These give project limits and structure lists, which P3-22 needs. None of the do
 
 ### Circular 302.6 (24 Dec 1977)
 - Camber by surface type and rainfall (page 1). Not one of the four rule cards; kept for a future camber rule.
+
+## Provisions loaded in the registry (11 Dec 2026, D-38, D-39)
+
+| ID | Document / provision | Authority | Edition/date | URL | Page | Provenance | Licence / access | Status |
+|---|---|---|---|---|---:|---|---|---|
+| PROV-SHOULDER-OPEN-MORTH-2024 | Paved shoulder, open country, 1.5 m (MoRTH circular 4 Jun 2024, Annexure) | MORTH_CIRCULAR | 2024-06-04, effective from 2024-08-03 | https://morth.nic.in/sites/default/files/circulars_document/NH-Circular-Width-of-Shoulder-for-NH_0001.pdf | 3 | A | public government circular; local copy git-ignored | current for new bids; card ADVISORY_ONLY until owner approves activation |
+| PROV-SHOULDER-OPEN-MORTH-2020 | Paved shoulder, open country, 1.5 m (MoRTH letter 17 Jul 2020, para 5) | MORTH_CIRCULAR | 2020-07-17, effective to 2024-08-02 | https://web.archive.org/web/20240412154534/https://morth.nic.in/sites/default/files/circulars_document/Width%20of%20shoulder%20(Paved%20and%20Earthen)%20for%20two%20laning%20of%20National%20Highways.pdf | 2 | A | public government letter; archive copy | earlier edition |
+
+**Follow-up (11 Dec):** the two provisions above are loaded but not yet linked to RC-SHOULDER-WIDTH. The card still points at the 2015 and 2018 pair, because tests/registry/test_compliance_engine.py uses that pair as its shoulder authority-conflict example (5 known-answer tests). Move the card to PROV-SHOULDER-OPEN-MORTH-2024 and PROV-SHOULDER-OPEN-MORTH-2020 only after those tests are rewritten on inline inputs (AGENTS 2.3). Grade A on the card follows then.

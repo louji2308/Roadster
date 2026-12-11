@@ -27,7 +27,7 @@ SOURCES = (ROOT / "registry" / "sources.md").read_text(encoding="utf-8")
 
 def test_shipped_registry_loads_without_problems() -> None:
     loaded = load_registry()
-    assert len(loaded.provisions) == 2 and len(loaded.cards) == 4
+    assert len(loaded.provisions) == 4 and len(loaded.cards) == 4
 
 
 @pytest.mark.parametrize(
@@ -113,9 +113,12 @@ def test_shipped_bindings_point_at_existing_active_cards() -> None:
     assert ids <= set(bindings)
 
 
-def test_shipped_provisions_are_provenance_c_until_sourced() -> None:
+def test_shipped_provisions_above_c_have_a_source() -> None:
     for p in load_registry().provisions:
-        assert isinstance(p, Provision) and p.provenance is Provenance.C
+        assert isinstance(p, Provision)
+        if p.provenance is Provenance.C:
+            continue
+        assert p.source_url is not None and p.citation.strip(), p.id
 
 
 def test_rule_cards_are_rulecard_instances() -> None:
