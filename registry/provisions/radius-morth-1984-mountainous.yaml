@@ -1,0 +1,19 @@
+# MoRTH 302.11, 26 Jul 1984, item 8: mountainous terrain, not snowbound, minimum radius 50 m (ruling 80 m).
+# Grade A (PLAN D-39). Terrain-class minimum, read for PLAN D-42. Editions disagree (1984 and 2018): the resolver reports AUTHORITY_CONFLICT where both are in force.
+id: PROV-RADIUS-MORTH-1984-MOUNTAINOUS
+authority: MORTH_CIRCULAR
+edition: "1984"
+issue_date: "1984-07-26"
+effective_from: null
+effective_to: null
+applicability_window_days: null
+scope:
+  terrain: MOUNTAINOUS_NON_SNOWBOUND
+parameter: min_horizontal_radius
+threshold: "50"
+unit: m
+citation: "MoRTH 302.11, 26 Jul 1984, item 8: mountainous terrain, not snowbound, minimum radius 50 m (ruling 80 m)."
+page: 2
+source_url: "https://morth.nic.in/comprehensive_compendium_circulars"
+provenance: A
+tests: []

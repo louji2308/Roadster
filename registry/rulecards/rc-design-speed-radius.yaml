@@ -1,9 +1,17 @@
-# Pending sourcing: no primary threshold read yet. Stays DISABLED until sources.md has a row.
+# Terrain-class minimum radius (PLAN D-42, 11 Dec 2026). Sourced from MoRTH 302.11 (1984) and IRC:SP:73-2018 Table 2.5.
+# The design-speed cross-check (R = V^2/127(e+f)) is a separate rule that stays DISABLED until a DPR states design speed in a sourced field.
+# DISABLED until the extraction produces min_horizontal_radius claims with a terrain.
 id: RC-DESIGN-SPEED-RADIUS
-title: Design speed versus minimum horizontal radius (cross-check R = V^2 / (127(e+f)))
+title: Minimum horizontal radius by terrain class, with edition timeline
 parameter: min_horizontal_radius
 provision_ids:
-  - PROV-PENDING-MIN-RADIUS
-provenance: C
+  - PROV-RADIUS-MORTH-1984-FLAT
+  - PROV-RADIUS-MORTH-1984-ROLLING
+  - PROV-RADIUS-MORTH-1984-MOUNTAINOUS
+  - PROV-RADIUS-MORTH-1984-MOUNTAINOUS-SNOWBOUND
+  - PROV-RADIUS-IRC-SP73-2018-PLAIN-ROLLING
+  - PROV-RADIUS-IRC-SP73-2018-MOUNTAINOUS-STEEP
+provenance: A
 status: DISABLED
 owner: null
+demotion_reason: no radius claims are extracted yet (PLAN D-42)

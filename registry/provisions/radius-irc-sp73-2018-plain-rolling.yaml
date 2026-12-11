@@ -1,0 +1,19 @@
+# IRC:SP:73-2018 Table 2.5, PDF page 26: plain and rolling, absolute minimum radius 250 m (desirable 400 m). Issue month not read on the cover.
+# Grade B (PLAN D-39). Terrain-class minimum, read for PLAN D-42. Editions disagree (1984 and 2018): the resolver reports AUTHORITY_CONFLICT where both are in force.
+id: PROV-RADIUS-IRC-SP73-2018-PLAIN-ROLLING
+authority: IRC_CODE
+edition: "2018"
+issue_date: "2018-01-01"
+effective_from: null
+effective_to: null
+applicability_window_days: null
+scope:
+  terrain: PLAIN_ROLLING
+parameter: min_horizontal_radius
+threshold: "250"
+unit: m
+citation: "IRC:SP:73-2018 Table 2.5, PDF page 26: plain and rolling, absolute minimum radius 250 m (desirable 400 m). Issue month not read on the cover."
+page: 26
+source_url: "https://www.irc.gov.in"
+provenance: B
+tests: []

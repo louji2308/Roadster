@@ -27,7 +27,7 @@ SOURCES = (ROOT / "registry" / "sources.md").read_text(encoding="utf-8")
 
 def test_shipped_registry_loads_without_problems() -> None:
     loaded = load_registry()
-    assert len(loaded.provisions) == 3 and len(loaded.cards) == 4
+    assert len(loaded.provisions) == 9 and len(loaded.cards) == 4
 
 
 @pytest.mark.parametrize(
@@ -56,7 +56,7 @@ def test_every_card_provision_is_recorded_in_sources_md() -> None:
     for rule in load_rule_cards():
         for pid in rule.provision_ids:
             assert f"| {pid} |" in SOURCES, pid
-            if rule.status == "DISABLED":
+            if rule.status == "DISABLED" and pid.startswith("PROV-PENDING"):
                 row = next(line for line in SOURCES.splitlines() if line.startswith(f"| {pid} |"))
                 assert "pending" in row
 

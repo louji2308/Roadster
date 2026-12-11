@@ -1,0 +1,19 @@
+# IRC:SP:73-2018 Table 2.5, PDF page 26: mountainous and steep, absolute minimum radius 75 m (desirable 150 m).
+# Grade B (PLAN D-39). Terrain-class minimum, read for PLAN D-42. Editions disagree (1984 and 2018): the resolver reports AUTHORITY_CONFLICT where both are in force.
+id: PROV-RADIUS-IRC-SP73-2018-MOUNTAINOUS-STEEP
+authority: IRC_CODE
+edition: "2018"
+issue_date: "2018-01-01"
+effective_from: null
+effective_to: null
+applicability_window_days: null
+scope:
+  terrain: MOUNTAINOUS_STEEP
+parameter: min_horizontal_radius
+threshold: "75"
+unit: m
+citation: "IRC:SP:73-2018 Table 2.5, PDF page 26: mountainous and steep, absolute minimum radius 75 m (desirable 150 m)."
+page: 26
+source_url: "https://www.irc.gov.in"
+provenance: B
+tests: []

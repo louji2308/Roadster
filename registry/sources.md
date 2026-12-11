@@ -122,3 +122,9 @@ These give project limits and structure lists, which P3-22 needs. None of the do
 
 **Follow-up (11 Dec):** the two provisions above are loaded but not yet linked to RC-SHOULDER-WIDTH. The card still points at the 2015 and 2018 pair, because tests/registry/test_compliance_engine.py uses that pair as its shoulder authority-conflict example (5 known-answer tests). Move the card to PROV-SHOULDER-OPEN-MORTH-2024 and PROV-SHOULDER-OPEN-MORTH-2020 only after those tests are rewritten on inline inputs (AGENTS 2.3). Grade A on the card follows then.
 
+| PROV-RADIUS-MORTH-1984-FLAT | Minimum radius, flat terrain, 230 m (MoRTH 302.11, item 8) | MORTH_CIRCULAR | 1984-07-26 | https://morth.nic.in/comprehensive_compendium_circulars (index; copy supplied by owner) | 2 | A | owner copy, git-ignored | DISABLED card |
+| PROV-RADIUS-MORTH-1984-ROLLING | Minimum radius, rolling terrain, 155 m (MoRTH 302.11) | MORTH_CIRCULAR | 1984-07-26 | as above | 2 | A | as above | DISABLED card |
+| PROV-RADIUS-MORTH-1984-MOUNTAINOUS | Minimum radius, mountainous, not snowbound, 50 m (MoRTH 302.11) | MORTH_CIRCULAR | 1984-07-26 | as above | 2 | A | as above | DISABLED card |
+| PROV-RADIUS-MORTH-1984-MOUNTAINOUS-SNOWBOUND | Minimum radius, mountainous, snowbound, 60 m (MoRTH 302.11) | MORTH_CIRCULAR | 1984-07-26 | as above | 2 | A | as above | DISABLED card |
+| PROV-RADIUS-IRC-SP73-2018-PLAIN-ROLLING | Absolute minimum radius, plain and rolling, 250 m (IRC:SP:73-2018 Table 2.5) | IRC_CODE | 2018 | https://www.irc.gov.in | 26 | B | owner copy, git-ignored | DISABLED card |
+| PROV-RADIUS-IRC-SP73-2018-MOUNTAINOUS-STEEP | Absolute minimum radius, mountainous and steep, 75 m (IRC:SP:73-2018 Table 2.5) | IRC_CODE | 2018 | https://www.irc.gov.in | 26 | B | owner copy, git-ignored | DISABLED card |
