@@ -27,7 +27,7 @@ Say: NHAI's notice asks for automated checks on DPRs, because review is largely 
 
 Terminal 1, from the repository root: `uv run roadster serve`. The API listens on http://127.0.0.1:8000.
 
-Terminal 2: `cd ui`, then `pnpm dev`. Open http://localhost:5173. On Windows, use two terminals; `make dev` writes its logs to `/tmp`.
+Terminal 2: `cd ui`, then `pnpm dev`. Open http://localhost:5173. On Windows, use two terminals; `make dev` writes its logs to `.private/logs/`.
 
 Point at the mode banner: `GET /api/meta` reports REAL. On a fresh install `GET /api/projects` returns an empty list, so no workspace exists until the officer creates one.
 

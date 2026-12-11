@@ -40,7 +40,7 @@ Requirements: Python 3.12, [uv](https://docs.astral.sh/uv/), Node.js, pnpm and G
 
    Open http://localhost:5173.
 
-On a POSIX shell, `make dev` starts steps 2 and 3 together. It writes its logs to `/tmp`, so on Windows run steps 2 and 3 in two terminals.
+On a POSIX shell, `make dev` starts steps 2 and 3 together. It writes its logs to `.private/logs/`, so on Windows run steps 2 and 3 in two terminals.
 
 In the workbench, upload a zip of the DPR package on the intake screen, confirm the type of each file, and start the run. Progress is reported by the run job.
 

@@ -4,7 +4,7 @@ Prototype; confers no right or preference in any NHAI procurement.
 
 This file describes the code in the repository on 9 Dec 2026. Every finding and export that Roadster produces is marked MACHINE-GENERATED — FOR OFFICER REVIEW. AWS is not used.
 
-File name: this file is `ARCHITECTURE.md` because `docs/Architecture.md` (an owner file) already exists, and Windows file names are case-insensitive. Rename it to `ARCHITECTURE.md` once the owner file is archived (PLAN D-12).
+File name: `ARCHITECTURE.md` is the only architecture file at the top of `docs/`. The owner file was archived to `docs/archive/Architecture.md` (PLAN D-12).
 
 ## 1. Overview
 
@@ -51,7 +51,7 @@ Workspaces are stored as JSON files. No SQLite database holds them (roadster/api
                                 ROADSTER_DATA_DIR overrides it
   projects.json                 list of projects; ids match ^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$
   reviews.json                  officer review per finding id
-  rule-state.json               rule status overrides (ACTIVE, ADVISORY_ONLY, DISABLED)
+  rule-state.json               rule demotions (`status: DEMOTED`, with reason and start date). ADVISORY_ONLY and DISABLED come from the rule cards.
   workspaces/<project id>/
     package/                    staged files of the uploaded package
     package-manifest.json       inventory: path, size, SHA-256, status, document type
@@ -95,16 +95,16 @@ Each step writes one artifact in the run folder. A step is skipped when its inpu
 
 - The Python code in `roadster/` and `contracts/` makes no HTTP call. Searching for `urllib`, `requests`, `httpx` and `socket` finds no call in those folders, except the socket guard in `roadster/extract/worker.py`, which refuses sockets in the parser process.
 - `tools/fetch_public.py` (urllib) is a script that downloads public documents. It is not part of the pipeline.
-- No model SDK is imported in `roadster/` or `contracts/`. The ML package was removed in commit `0cc345f`. No hosted OCR, LLM, vector or GPU service is used.
+- No model SDK is imported in `roadster/` or `contracts/`. The ML package was removed in commit `21c195d`. No hosted OCR, LLM, vector or GPU service is used.
 
 ## 9. Docker (present, build not verified)
 
 - `docker/compose.yaml` defines one service, `api`, bound to 127.0.0.1:8000, with a read-only filesystem and `ROADSTER_MODE=REAL`.
-- `docker/Dockerfile` (python:3.12-slim) sets `ROADSTER_MODE=SYNTHETIC` as the image default. Compose overrides it to REAL. The image default should be changed to REAL.
+- `docker/Dockerfile` (python:3.12-slim) sets `ROADSTER_MODE=REAL` as the image default, the same as compose.
 - The image build and `docker compose config` are not verified in this document. Decision D-19 keeps Docker; verification is item P7-03.
 
 ## 10. Open items
 
 - The package's own `manifest.json` can still set document type, document id and revision (`_declared_documents` in roadster/workspace/packages.py). Decision D-08 says it cannot. Open.
-- The Dockerfile image default (above). Open until P7-03.
+- None for the image: it builds and serves the API (P7-03, 11 Dec 2026).
 - Further limits are in `docs/LIMITATIONS.md`.

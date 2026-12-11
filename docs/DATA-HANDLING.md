@@ -30,7 +30,7 @@ What these rules do not do:
 - They stop `git add` from staging a path. A forced add gets past them. They do not scan git history. The history check (PLAN C-11) is not done. Open.
 - `tools/check_confidentiality.py` is the scan tool. It was not run for this document.
 - The API keeps its state in `.private/api-data` inside the repository, and the pipeline writes `.private/pipeline-run` there too (`roadster/api/store.py`, `roadster/pipeline/run.py`). Uploaded packages sit in that folder unless `ROADSTER_DATA_DIR` moves it. Open: AGENTS §4 says sample-derived material stays outside the repo.
-- `roadster/sample_cli.py` writes sample-run outputs to `.private/sample-run` inside the repository. Same open point (H-05, D-17).
+- `roadster/sample_cli.py` writes sample-run outputs to `ROADSTER_PRIVATE/sample-run`, outside the repository (checked 11 Dec 2026).
 - `data/public/` is gitignored, so `data/public/MANIFEST.csv` is not committed by git. Open decision for H.
 
 ## 3. Never sent out
@@ -42,7 +42,7 @@ What these rules do not do:
 
 ## 4. Not used for training or tuning
 
-- The ML package was removed in commit `0cc345f` ("ML removed"). There is no `roadster/ml` folder.
+- The ML package was removed in commit `21c195d` ("ML removed"). There is no `roadster/ml` folder.
 - Tests build their inputs in code (`tests/known_answers/builders.py`). Tests that touch the private root point it at a temporary folder (for example `tests/metrics/test_recall_statement.py`).
 - The policy file says its thresholds are initial defaults and that no measured accuracy is implied (`policy/severity.yaml`).
 
@@ -54,13 +54,13 @@ What these rules do not do:
 
 ## 6. Public documents
 
-Three public PDFs are in `data/public/` (fetched 9 Dec 2026, SHA-256 recorded in `data/public/MANIFEST.csv`):
+Eleven PDFs are in `data/public/` (fetched 9 Dec 2026, or supplied by the owner on 11 Dec 2026; SHA-256 recorded in `data/public/MANIFEST.csv`):
 
 - `r18_nhai_schedules_a_to_d.pdf`
 - `r18_nhai_technical_schedules_a_d_h.pdf`
 - `r18_nhidcl_modified_technical_schedules.pdf`
 
-`docs/STATUS.md` marks all three as verified against their SHA-256 values. The manifest lists eight sources. Five have no fetched file, and each returned an HTML page instead of a PDF.
+`docs/STATUS.md` (generated 9 Dec) covers the three R18 schedules. The manifest lists 14 rows: 11 PDFs with checksums, and 3 web pages that are not PDFs (NOT_PDF_text-html).
 
 ## 7. What leaves a run
 

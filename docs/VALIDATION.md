@@ -79,12 +79,12 @@ The engine's output is a prediction at DPR stage (`prediction_at_dpr_stage: true
 
 | Precedence row | Test | Status |
 |---|---|---|
-| Agreement over referred documents | removed from the table on 9 Dec 2026 (PLAN D-30) | not applicable |
+| Agreement over referred documents | removed from the Idea 6.2 table on 9 Dec 2026 (PLAN D-30); still in `registry/precedence.yaml` (P2-31 open) | not applicable |
 | Clauses over schedules | none | not tested |
 | Schedules over annexes | `test_row_schedules_over_annexes_issue_schedule_governs` | tested |
 | Issue-relevant schedule over other schedule | only the ambiguity tests in `test_precedence_ambiguity.py` | partly tested |
 | Specifications and standards over drawing description (Schedule D) | `test_row_specifications_over_drawing_note_schedule_d_governs` | tested |
-| Written dimension over scaled dimension | removed from the table on 9 Dec 2026 (PLAN D-30) | not applicable |
+| Written dimension over scaled dimension | removed from the Idea 6.2 table on 9 Dec 2026 (PLAN D-30); still in `registry/precedence.yaml` (P2-31 open) | not applicable |
 | Words over numerals | `test_row_words_prevail_over_numerals_on_an_amount_mismatch` | tested |
 | Clause 1.3 arithmetic (2 dp, ROUND_HALF_UP) | `test_row_arithmetic_recomputes_at_two_dp_round_half_up` | tested |
 | No governing schedule (PREC-AMBIGUOUS) | `test_row_two_sources_without_a_governing_schedule_are_precedence_ambiguous` and `test_precedence_ambiguity.py` | tested |

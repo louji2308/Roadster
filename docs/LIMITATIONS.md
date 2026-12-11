@@ -21,7 +21,7 @@ Machine output in this product is marked MACHINE-GENERATED — FOR OFFICER REVIE
 
 - The public run (run-6eb6e1e6f141, PUBLIC-01) read 3 public schedule PDFs and 236 pages, and produced **zero candidates and zero findings** (`docs/STATUS.md`). Zero findings is not evidence of a clean document (TODO P3-18).
 - The recorded causes are: the document-id keys that stopped any cross-document match (P3-21, fixed, marked complete); a public set with no structure schedule or project limits, so the cross-document engines had no input (P3-22, open); and the third schedule's type (P3-19, open).
-- Five of the eight manifest rows have no fetched file. All five returned an HTML page, not a PDF (status NOT_PDF_text-html in `data/public/MANIFEST.csv`).
+- Three of the 14 manifest rows are web pages, not PDFs (status NOT_PDF_text-html in `data/public/MANIFEST.csv`). The other 11 are PDFs with checksums in `data/public/`.
 
 ## 4. Reading the documents
 
@@ -41,13 +41,13 @@ Machine output in this product is marked MACHINE-GENERATED — FOR OFFICER REVIE
 ## 6. Confidence and AI
 
 - **Confidence is categorical** (HIGH, MEDIUM, LOW), computed from anchor quality and refutation outcomes. It is never a probability (decision D-04).
-- **No AI runs at runtime.** No model SDK is imported. The ML package was removed in commit `0cc345f`. The scribe text is templated (`roadster/scribe/`).
+- **No AI runs at runtime.** No model SDK is imported. The ML package was removed in commit `21c195d`. The scribe text is templated (`roadster/scribe/`).
 
 ## 7. Runtime and deployment
 
 - **Deployed mode is read-only** and serves REAL mode only. Uploads, imports and runs are refused (`roadster/api/deploy.py`).
-- **The Docker image is not verified.** The Dockerfile sets `ROADSTER_MODE=SYNTHETIC` by default, while compose sets REAL. The image build is item P7-03.
-- **Sample-run outputs go inside the repository** (`.private/`, gitignored). `roadster/sample_cli.py` writes them there. AGENTS §4 says sample-derived material stays outside the repo. Open (see `docs/DATA-HANDLING.md`).
+- **The Docker image is verified.** `docker compose build` succeeds and the container serves the API (P7-03, 11 Dec 2026). The image default is REAL, as compose sets.
+- **Sample-run outputs stay outside the repository.** `roadster/sample_cli.py` writes them to the private folder (`ROADSTER_PRIVATE`, default `~/roadster-private/sample-run`), as AGENTS 4 requires.
 
 ## 8. Not built (roadmap, never claimed)
 
