@@ -40,6 +40,11 @@ licence-check:
 
 verify-fast: lint typecheck test contract-check confidentiality-check licence-check
 
+verify: verify-fast
+	cd ui && pnpm exec tsc --noEmit -p tsconfig.json && pnpm exec vite build
+	$(UV) run python tools/design_lint.py
+	cd ui && pnpm exec playwright test tests/e2e/path.spec.ts tests/e2e/screens.spec.ts
+
 # Avoid recursive make: $(MAKE) breaks when the make path contains a space.
 verify-lane: verify-fast
 	@if [ -z "$(LANE)" ]; then echo "usage: make verify-lane LANE=L1A"; exit 2; fi
