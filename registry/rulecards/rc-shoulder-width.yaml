@@ -1,9 +1,13 @@
+# Sourced 11 Dec 2026 (D-38, D-39, D-43): three editions by bid date.
+# PROV-SHOULDER-OPEN-MORTH-2024 is current from 3 Aug 2024; the 2020 letter applies until 2 Aug 2024; IRC:SP:73-2018 is earlier (until 16 Jul 2020).
+# Status stays ADVISORY_ONLY until the owner approves activation.
 id: RC-SHOULDER-WIDTH
 title: Paved shoulder width, open country, with edition timeline
 parameter: paved_shoulder_width
 provision_ids:
-  - PROV-SHOULDER-PAVED-OPEN-MORTH-2015
+  - PROV-SHOULDER-OPEN-MORTH-2024
+  - PROV-SHOULDER-OPEN-MORTH-2020
   - PROV-SHOULDER-PAVED-OPEN-SP73-2018
-provenance: C
+provenance: A
 status: ADVISORY_ONLY
 owner: null

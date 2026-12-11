@@ -27,7 +27,7 @@ SOURCES = (ROOT / "registry" / "sources.md").read_text(encoding="utf-8")
 
 def test_shipped_registry_loads_without_problems() -> None:
     loaded = load_registry()
-    assert len(loaded.provisions) == 4 and len(loaded.cards) == 4
+    assert len(loaded.provisions) == 3 and len(loaded.cards) == 4
 
 
 @pytest.mark.parametrize(
@@ -88,7 +88,7 @@ def test_card_without_binding_is_flagged() -> None:
 
 
 def test_duplicate_provision_id_is_rejected(tmp_path: Path) -> None:
-    body = (PROVISIONS_DIR / "shoulder-paved-open-morth-2015.yaml").read_text(encoding="utf-8")
+    body = (PROVISIONS_DIR / "shoulder-open-morth-2024.yaml").read_text(encoding="utf-8")
     (tmp_path / "a.yaml").write_text(body, encoding="utf-8")
     (tmp_path / "b.yaml").write_text(body, encoding="utf-8")
     from roadster.registry.loader import load_provisions
@@ -98,7 +98,7 @@ def test_duplicate_provision_id_is_rejected(tmp_path: Path) -> None:
 
 
 def test_unknown_field_in_record_is_rejected(tmp_path: Path) -> None:
-    body = (PROVISIONS_DIR / "shoulder-paved-open-morth-2015.yaml").read_text(encoding="utf-8")
+    body = (PROVISIONS_DIR / "shoulder-open-morth-2024.yaml").read_text(encoding="utf-8")
     (tmp_path / "bad.yaml").write_text(body + "surprise: 1\n", encoding="utf-8")
     from roadster.registry.loader import load_provisions
 

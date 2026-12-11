@@ -1,21 +1,20 @@
-# UNVERIFIED illustrative value (provenance C). Source: secondary reference in docs/Idea.md F4.
-# Edition year from the MoRTH letter; clause page not read.
-# Primary PDF fetch on 2026-12-09 failed (see registry/sources.md); IRC:SP:73 text not read.
-# Effective windows and applicability window are not sourced: null.
+# IRC:SP:73-2018 (Second Revision), paved shoulder, open country: 2.5 m paved (owner's local copy, git-ignored).
+# Superseded by the MoRTH letter of 17 Jul 2020 (para 5): effective_to is the day before that letter.
+# Provenance B (IRC standard, decision D-39).
 id: PROV-SHOULDER-PAVED-OPEN-SP73-2018
 authority: IRC_CODE
 edition: "IRC:SP:73-2018"
 issue_date: "2018-01-01"
 effective_from: null
-effective_to: null
+effective_to: "2020-07-16"
 applicability_window_days: null
 scope:
   section_type: OPEN_COUNTRY
 parameter: paved_shoulder_width
 threshold: "2.5"
 unit: m
-citation: "IRC:SP:73-2018, paved shoulder width, open country (as cited in MoRTH letter; not read)"
-page: null
-source_url: "https://morth.nic.in/sites/default/files/circulars_document/Width%20of%20shoulder%20(Paved%20and%20Earthen)%20for%20two%20laning%20of%20National%20Highways.pdf"
-provenance: C
+citation: "IRC:SP:73-2018 (Second Revision), paved shoulder width, open country (table on PDF page 25 of the owner's copy: open country with isolated built-up area, paved 2.5, earthen 1.5, total 4.0)"
+page: 25
+source_url: "https://www.irc.gov.in"
+provenance: B
 tests: []

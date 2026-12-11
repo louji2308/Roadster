@@ -11,7 +11,7 @@ process.env.ROADSTER_E2E_DATA_DIR = dataDir;
 const apiPort = process.env.ROADSTER_E2E_API_PORT ?? '18765';
 const apiBase = `http://127.0.0.1:${apiPort}`;
 process.env.ROADSTER_E2E_API_BASE = apiBase;
-const uiPort = process.env.ROADSTER_E2E_UI_PORT ?? '5173';
+const uiPort = process.env.ROADSTER_E2E_UI_PORT ?? '5183';
 const uiBase = `http://127.0.0.1:${uiPort}`;
 
 export default defineConfig({

@@ -62,6 +62,24 @@ def test_bid_outside_both_windows_gives_no_winner_and_no_conflict() -> None:
     assert result.winner is None and not result.authority_conflict
 
 
-def test_shipped_records_without_verified_windows_stay_in_authority_conflict() -> None:
-    result = run(list(load_registry().provisions), date(2018, 6, 1))
-    assert result.authority_conflict and result.winner is None
+def run_at(provisions, when: date):  # type: ignore[no-untyped-def]
+    return resolve(
+        provisions,
+        parameter="paved_shoulder_width",
+        scope=SCOPE,
+        dpr_date=when,
+        bid_date=when,
+    )
+
+
+def test_shipped_shoulder_editions_follow_bid_date() -> None:
+    shipped = list(load_registry().provisions)
+    by_date = {
+        date(2018, 6, 1): "PROV-SHOULDER-PAVED-OPEN-SP73-2018",
+        date(2020, 9, 1): "PROV-SHOULDER-OPEN-MORTH-2020",
+        date(2024, 9, 1): "PROV-SHOULDER-OPEN-MORTH-2024",
+    }
+    for when, expected in by_date.items():
+        result = run_at(shipped, when)
+        assert not result.authority_conflict, when
+        assert result.winner is not None and result.winner.id == expected, when

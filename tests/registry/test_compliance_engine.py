@@ -9,26 +9,27 @@ from roadster.registry.loader import load_registry
 from tests.registry._fixtures import Ctx, claim, provision
 
 SHOULDER = "shoulder_width_m"
+BID = date(2021, 6, 1)
 
 
 def _two_editions() -> tuple:  # type: ignore[type-arg]
     return (
-        provision("PROV-SHOULDER-PAVED-OPEN-MORTH-2015", threshold="1.5"),
+        provision("PROV-SHOULDER-OPEN-MORTH-2020", threshold="1.5", issue="2020-07-17"),
         provision(
             "PROV-SHOULDER-PAVED-OPEN-SP73-2018",
             authority="IRC_CODE",
-            issue="2018-01-01",
+            issue="2021-01-01",
             threshold="2.5",
         ),
     )
 
 
 def _engine() -> ComplianceEngine:
-    return ComplianceEngine(mode=Mode.REAL, dpr_date=date(2020, 1, 1))
+    return ComplianceEngine(mode=Mode.REAL, dpr_date=date(2021, 6, 1))
 
 
 def _run(value: str | None, provisions: tuple) -> list[Candidate]:  # type: ignore[type-arg]
-    ctx = Ctx(claims=(claim("C1", SHOULDER, value),), provisions=provisions)
+    ctx = Ctx(claims=(claim("C1", SHOULDER, value),), provisions=provisions, bid_date=BID)
     return _engine().run(ctx)
 
 
@@ -49,12 +50,12 @@ def test_value_failing_under_every_edition_is_non_compliant() -> None:
 
 
 def test_single_edition_breach_is_non_compliant_under_winner() -> None:
-    only = (provision("PROV-SHOULDER-PAVED-OPEN-MORTH-2015", threshold="1.5"),)
+    only = (provision("PROV-SHOULDER-OPEN-MORTH-2020", threshold="1.5", issue="2020-07-17"),)
     assert [c.reason_code for c in _run("1.2", only)] == ["NON_COMPLIANT"]
 
 
 def test_single_edition_compliant_emits_nothing() -> None:
-    only = (provision("PROV-SHOULDER-PAVED-OPEN-MORTH-2015", threshold="1.5"),)
+    only = (provision("PROV-SHOULDER-OPEN-MORTH-2020", threshold="1.5", issue="2020-07-17"),)
     assert _run("1.8", only) == []
 
 
@@ -80,7 +81,7 @@ def test_engine_never_sets_severity() -> None:
 
 
 def test_disabled_cards_are_not_evaluated() -> None:
-    engine = ComplianceEngine(mode=Mode.REAL, dpr_date=date(2020, 1, 1))
+    engine = ComplianceEngine(mode=Mode.REAL, dpr_date=date(2021, 6, 1))
     assert all(c.status != "DISABLED" for c in engine._cards)
 
 
@@ -102,12 +103,12 @@ def test_edition_citation_mismatch_emits_edition_cite_candidate() -> None:
 
 
 def test_run_with_trace_exposes_explanation_per_claim() -> None:
-    ctx = Ctx(claims=(claim("C1", SHOULDER, "2.0"),), provisions=_two_editions())
+    ctx = Ctx(claims=(claim("C1", SHOULDER, "2.0"),), provisions=_two_editions(), bid_date=BID)
     _, trace = _engine().run_with_trace(ctx)
     resolution = trace[0]["resolution"]
     assert resolution["authority_conflict"] is True
     assert trace[0]["breaches"] == {
-        "PROV-SHOULDER-PAVED-OPEN-MORTH-2015": False,
+        "PROV-SHOULDER-OPEN-MORTH-2020": False,
         "PROV-SHOULDER-PAVED-OPEN-SP73-2018": True,
     }
 
