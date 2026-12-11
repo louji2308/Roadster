@@ -142,6 +142,7 @@ I took these as the senior engineer on this project. Each is reversible by H thr
 | D-34 | **Fonts:** keep Inter for body text; drop Antonio if nothing renders it (approved). | Owner decision P4-21. |
 | D-35 | **Source archive excludes orchestration/ and docs/archive/** (approved). | Owner decision for P7-07. |
 | D-36 | **Contract version 1.2.0 (approved 10 Dec).** The additive fields and the AccuracyMetrics shape change made after 1.1.0 are recorded as 1.2.0 in contracts/VERSION, openapi.yaml, contracts/__init__.py and the fixtures. No external client existed, so the minor bump is recorded with the AccuracyMetrics change named. | Owner decision, contract version at freeze. |
+| D-37 | **Archive size check and archive storage (11 Dec).** The two owner design sources (docs/HTML Template.html, docs/Figma Design Template.pdf; DP-UI-OVERRIDE) are allowed by name in the archive check; the 5 MB rule stays for everything else. The submission zip is git-ignored and not tracked, so each rebuild does not add a 36 MB binary to history. The sanitisation report stays tracked. | Reversible; logged in the 11 Dec freeze work. |
 | D-18 | **Stack stays.** Python 3.12 · FastAPI · Pydantic v2 · SQLite (WAL) · pdfplumber/pypdfium2 · openpyxl · python-pptx · zipfile/XML · reportlab · React 18 + Vite + TypeScript + Tailwind v4 · pnpm · Playwright. The stack already runs the real pipeline. Postgres and any GPU are roadmap only. | Existing code; time. |
 
 ---

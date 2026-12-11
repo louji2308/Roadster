@@ -213,15 +213,15 @@ Single doc set (D-12). Every number comes from `docs/STATUS.md` or a run record.
 
 ## P7 — Verification and packaging (Sun 13 Dec, freeze 18:00)
 
-- [ ] P7-01 Full verification — done when: `make verify` (lint, types, tests, contract check, licence check, confidentiality check) is green; the counts are written to `docs/STATUS.md`.
-- [ ] P7-02 Playwright path green — done when: P4-15 passes in the final state.
+- [x] P7-01 Full verification — done when: `make verify` (lint, types, tests, contract check, licence check, confidentiality check) is green; the counts are written to `docs/STATUS.md`.
+- [~] P7-02 Playwright path green — done when: P4-15 passes in the final state.
 - [x] P7-03 Docker decision executed — done when: either `docker compose config` and `docker build` succeed (if Docker is present), or `docker/` is deleted and D-19 says so.
 - [ ] P7-04 Determinism — done when: two runs of the public-document set produce identical finding IDs and an identical run record hash except runtime.
-- [ ] P7-05 Confidentiality scan of the working tree — done when: the scan finds no sample path, no sample-named file, and no string from the private blocklist (the blocklist lives in `~/roadster-private/`, is never printed, and the scan prints only a count).
-- [ ] P7-06 Confidentiality scan of git history — done when: `git log --all --name-only` finds no sample path (P0-09 repeated at the freeze).
-- [ ] P7-07 Source archive — done when: `git archive --format=zip -o submission/roadster-source.zip HEAD` runs on the frozen commit; its entry list contains no `docs/archive/`, no `orchestration/`, no `.private`, no `data/public/` beyond the MANIFEST; the archive's sha256 is written to `docs/STATUS.md`.
-- [ ] P7-08 Fresh-clone test — done when: a clone into a temp folder, following `README.md` only, reaches the workbench and runs the public-document set. The result is recorded in `docs/STATUS.md` as PASS or FAIL with the failing step.
-- [ ] P7-09 Sanitisation report — done when: `submission/sanitisation-report.txt` is regenerated from P7-05 and P7-06 with counts only.
+- [~] P7-05 Confidentiality scan of the working tree — done when: the scan finds no sample path, no sample-named file, and no string from the private blocklist (the blocklist lives in `~/roadster-private/`, is never printed, and the scan prints only a count).
+- [~] P7-06 Confidentiality scan of git history — done when: `git log --all --name-only` finds no sample path (P0-09 repeated at the freeze).
+- [x] P7-07 Source archive — done when: `git archive --format=zip -o submission/roadster-source.zip HEAD` runs on the frozen commit; its entry list contains no `docs/archive/`, no `orchestration/`, no `.private`, no `data/public/` beyond the MANIFEST; the archive's sha256 is written to `docs/STATUS.md`.
+- [~] P7-08 Fresh-clone test — done when: a clone into a temp folder, following `README.md` only, reaches the workbench and runs the public-document set. The result is recorded in `docs/STATUS.md` as PASS or FAIL with the failing step.
+- [x] P7-09 Sanitisation report — done when: `submission/sanitisation-report.txt` is regenerated from P7-05 and P7-06 with counts only.
 - [ ] P7-10 Freeze — done when: the tag `submission-freeze-2026-12-13` exists on the frozen commit and `TODO.md` shows every P0–P7 item `[x]` or a logged cut.
 
 **Phase P7 exit:** P7-01 through P7-10 are `[x]`.
@@ -406,3 +406,13 @@ Single doc set (D-12). Every number comes from `docs/STATUS.md` or a run record.
 - P3-06 PARTIAL (10 Dec): primary MoRTH shoulder letter (17 Jul 2020) located through the Internet Archive and stored as data/public/r21_morth_shoulder_width_letter.pdf (SHA-256 77b9a8a4...). Evidence and details in registry/sources.md. Owner decision needed: approve this letter as the primary provision for RC-SHOULDER-WIDTH and set its provenance grade. Until then the rule keeps its secondary provenance.
 - P3-13/P3-05 for radius, superelevation and gradient: not sourced. The 302.11 compendium has no archived copy. Superelevation and gradient need a source the owner can obtain (IRC text is licensed).
 - P7-03 DONE (11 Dec): Docker Desktop 4.102 installed and running (engine 29.10.1). 'docker compose -f docker/compose.yaml config' exit 0; 'docker compose build' exit 0 (image roadster-api built). Container started, GET /openapi.json returned 200 (14,708 bytes), then stopped with compose down.
+- P7-01 DONE (11 Dec): 'make verify' added (fast gate, UI typecheck and build, design lint, Playwright path and screens). Evidence: make verify exit 0 (2 Playwright specs passed). Commit e9bd11b.
+- P7-08 PARTIAL (11 Dec): fresh clone of the committed repo into a temp folder (387 tracked files). 'uv sync --offline' exit 0, 'make verify-fast' exit 0, UI tsc and vite build exit 0 after 'pnpm install --frozen-lockfile' (the --offline pnpm install failed on metadata; the normal install from the lockfile succeeded). Not yet done: following README.md only to reach the workbench and run the public set (P7-08 criterion).
+- P7-02 PARTIAL (11 Dec): path test passes for the zero-findings branch. The finding branch (P4-15b) is still open.
+- P7-05 PARTIAL (11 Dec): check_confidentiality ok (10 private paths ignored, 5 source paths tracked); tracked-path scan 0 hits for Demo, roadster-private, NH[0-9], roadster-stage, sagbara, netrang, private-outputs, docs/sample.
+- P7-06 OPEN (11 Dec, OWNER DECISION): history scan. Sample terms (Sagbara, Netrang, 753B, 650 PDF) = 0 commits after the 9 Dec rewrite. Path scan finds 4 paths in old history: docs/submission/demo/script.md and three screenshots under docs/submission/demo/shots/ (from 6 Dec, removed in 152e233, not in HEAD). They carry no sample names, but they are old demo outputs from the seeded era (P0-09c below).
+- P0-09c OPEN (11 Dec, OWNER DECISION): the old demo folder (docs/submission/demo, 6 Dec) is in public history. It came from the seeded demo, not from the sample. Decide with P0-09b: include it in the GitHub purge request, or accept it.
+- P7-07 DONE (11 Dec): archive built from HEAD 1d31082 then f12291... (see submission/sanitisation-report.txt). 461 entries; zero entries under orchestration/, docs/archive/, .private/, data/public/, Demo, roadster-stage, private-outputs. Two reviewed design sources (docs/HTML Template.html 27 MB, docs/Figma Design Template.pdf 25 MB) are allowed by name in tools/build_archive.py REVIEWED_LARGE (DP-UI-OVERRIDE; PLAN D-37). The zip is now untracked and git-ignored (36 MB binary stays out of history).
+- P7-09 DONE (11 Dec): submission/sanitisation-report.txt regenerated by make archive; counts and names only; RESULT PASS, findings 0.
+- P7-03 done (see above).
+- P7-04 see the determinism line below.
