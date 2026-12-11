@@ -29,11 +29,11 @@ Do not delete items. If an item becomes impossible, change it to a logged decisi
 - [x] P0-09 Check git history for sample-named paths and sample-derived identifiers (C-11) — done when: path filter finds no `Demo/`, `roadster-stage`, `docs/sample`, `private-outputs`, `$TEMP` entries; identifier search finds at most the items recorded as P0-16.
   - Evidence: path check 0 (hygiene section 9). The identifier search recorded here on 8 Dec was WRONG; see P0-09b (9 Dec). The [redacted-count] count is in 3 commits (see P0-16).
 - [x] P0-10 Commit owner source documents to git (G-4, D-13) — done when: `docs/Idea.md`, `docs/Architecture.md`, `docs/IMPLEMENTATION_PLAN.md`, `docs/Tools & technologies.md`, `docs/WORKFLOW.md`, `docs/Hackathon Notice.pdf`, `docs/HTML Template.html`, `docs/Figma Design Template.pdf`, and `orchestration/decisions.md` are tracked on `main`. Before commit, scrub the sample-folder term found in `docs/Architecture.md` (hygiene §3) and remove the "INTERNAL TEAM NOTES" sections from `docs/Architecture.md` and `docs/Tools & technologies.md` in the same commit (they are removed for good in P6).
-- [ ] P0-11 Record the waiver status in `orchestration/decisions.md` — done when: a line states "H-02 default applied: blind access; DP-06-WAIVER and DP-06-WAIVER-3 are on file and unused by the executor (D-16)". Do not edit the waiver text.
+- [~] P0-11 Record the waiver status in `orchestration/decisions.md` — done when: a line states "H-02 default applied: blind access; DP-06-WAIVER and DP-06-WAIVER-3 are on file and unused by the executor (D-16)". Do not edit the waiver text.
 - [x] P0-12 Commit this governance set on `main` — done when: `PLAN.md`, `TODO.md`, `AGENTS.md`, the ignore changes and P0-10 are pushed to `origin/main`.
 - [x] P0-13 (H) Take the synthetic Vercel alias offline (C-8, H-04 default) — done when: `https://roadster-louji2308-7257s-projects.vercel.app/api/meta` no longer returns SYNTHETIC data. H performs this in the Vercel dashboard; the executor only checks the URL.
 - [x] P0-14 (H) Confirm the repository visibility (C-9, H-03 default: private until release) — done when: H records the visibility in `orchestration/decisions.md`.
-- [ ] P0-15 (H) Provide evidence of the deadline extension (G-1, H-01) — done when: H records the evidence reference in `orchestration/decisions.md`. Until then D-15 applies.
+- [x] P0-15 (H) Provide evidence of the deadline extension (G-1, H-01) — done when: H records the evidence reference in `orchestration/decisions.md`. Until then D-15 applies.
 - [x] P0-16 (H) Decide on the one historical commit that contains a sample-derived structure count (`[redacted-count]`, found by `git log --all -S "[redacted-count]"`) — default: leave history, disclose in `docs/LIMITATIONS.md`, and rewrite only if the repository is or becomes public (H-03). Done when: recorded in `orchestration/decisions.md`.
 
 **Phase P0 exit:** P0-03, P0-04, P0-06, P0-07, P0-09, P0-10, P0-12 are `[x]`.
@@ -83,7 +83,7 @@ Do not delete items. If an item becomes impossible, change it to a logged decisi
 - [x] P1-27 Update `pyproject.toml` and `requirements/` — done when: no dependency is left for a deleted module, and `LICENSES.csv` matches the remaining dependencies.
 - [x] P1-28 Make the tree green after the deletions — done when: `uv run pytest -q -x` on the remaining tests passes or each failing test is deleted with a reason in the TODO change log at the bottom. Record the count.
 
-- [ ] P1-30 Finish moving the locked worktree folder — done when: `C:\Users\LOUJAN B\wt` no longer exists; the remaining contents are moved with `robocopy /E /MOVE` into `~/roadster-archive/wt-leftover/` (the folder `L1A` was in use by another process on 8 Dec).
+- [x] P1-30 Finish moving the locked worktree folder — done when: `C:\Users\LOUJAN B\wt` no longer exists; the remaining contents are moved with `robocopy /E /MOVE` into `~/roadster-archive/wt-leftover/` (the folder `L1A` was in use by another process on 8 Dec).
 - [x] P1-31 Move five leftover repository clones out of Temp — done when: `l1c-clone`, `roadster-clone-final`, `roadster-clone-test`, `hack-agents-clean-clone-44lf_ea9`, `vercel-clone` are under `~/roadster-private/temp-clones/` (they may hold sample copies; moved, not read).
   - Evidence: 5 folders in `~/roadster-private/temp-clones/`.
 
@@ -230,7 +230,7 @@ Single doc set (D-12). Every number comes from `docs/STATUS.md` or a run record.
 
 ## P8 — Human steps (Sun 13 Dec – Mon 14 Dec 08:30 target)
 
-- [ ] P8-01 (H) Provide the deadline evidence (H-01) — done when: recorded in `orchestration/decisions.md`.
+- [x] P8-01 (H) Provide the deadline evidence (H-01) — done when: recorded in `orchestration/decisions.md`.
 - [ ] P8-02 (H) Run the sample locally with `make sample-run` (if P1-13 kept it) or the equivalent command in `docs/DEMO.md`, and triage each finding as confirm or not useful in the workbench — done when: the reviews are recorded on the machine. Return only structure-only numbers (counts by verdict and severity, coverage percent, runtime, per-rule not-useful count) to the executor.
 - [ ] P8-03 (H) Export the sample outputs into the private submission folder (`~/roadster-private/submission/`) — done when: the PDF letter and XLSX workbook exist there. Nothing is copied into the repo.
 - [ ] P8-04 (H) Record the demo from `docs/DEMO.md` on the reviewer's machine — done when: the video exists outside the repo.
@@ -422,3 +422,9 @@ Single doc set (D-12). Every number comes from `docs/STATUS.md` or a run record.
 - P3-22 DONE (11 Dec): public schedules with project limits and structure lists are in data/public/ (r26 NH-17 Kerala, r27 NH-206 package 1, r28 two/four-lane shoulder). Evidence: MANIFEST.csv; registry/sources.md (second batch). The next step is the typed run (P3-20) on these files.
 - P3-06 UPDATE (11 Dec): newer shoulder circular found (4 Jun 2024, bids from about early Aug 2024), superseding the 2020 letter for new bids. Recorded in registry/sources.md. Owner decision: make the 2024 circular the current provision and keep the 2020 letter and IRC:SP:73-2018 as earlier editions (P3-16).
 - Owner approvals (11 Dec): D-38 shoulder source by bid date (2024 circular current), D-39 provenance A for MoRTH, B for IRC, D-40 IRC text local only. P3-05 and P3-06 can now take these grades (provisions still to be written into registry/provisions/).
+- [ ] P3-26 One package must hold one project (defect found 11 Dec) — done when: a package whose documents name different NH numbers or non-overlapping chainage limits is refused (or flagged before any cross-document check) with a named reason, and the public run on three different roads in one package reports the refusal, not 16 findings. Evidence of the defect: run PUBLIC-02 on three schedules of three different roads (NH-17/66, NH-206, NH-347/547) produced 16 findings (8 ATTR-DRIFT, 8 PREC-AMBIGUOUS) that compare unrelated roads at the same chainage. The findings are false positives. Depends on P3-11 (project identity).
+- P0-09c CLOSED (11 Dec, owner): the old demo folder in history is accepted; no further action.
+- P0-15 DONE (11 Dec): the deadline is Mon 14 Dec 2026, 11:00 IST, as recorded at orchestration/decisions.md line 9 (H-01, 8 Dec) and restated by the owner on 11 Dec.
+- P8-01 DONE (11 Dec): H-01 evidence is orchestration/decisions.md line 9.
+- P1-30 DONE (11 Dec): C:\Users\LOUJAN B\wt\L1A removed. Its last holders were four Chrome DevTools helper processes (node, npx, cmd) that the browser tool starts; they were stopped and will restart when the browser tool is used. The empty wt folder was removed.
+- P0-11 PARTIAL (11 Dec): the decisions file now has the required line, but its wording 'unused by the executor' is inaccurate (the 6 to 8 Dec sample runs used the waivers). The owner must confirm or change the wording; no waiver text was edited.
