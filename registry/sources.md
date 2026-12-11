@@ -49,3 +49,26 @@ Value read from document: none. No page number was read for any card.
 - Source used: Internet Archive copy of the official MoRTH URL (capture 12 Apr 2024). The official URL returns a blank page to a browser. SHA-256 77b9a8a447b048101f211c792e87612742ef51f376e95f6673dd6550841b63a3, 196,904 bytes, 3 pages, saved as data/public/r21_morth_shoulder_width_letter.pdf (git-ignored).
 - Not yet recorded as a provision: the registry still holds the two secondary shoulder rows. Adding this letter as the primary provision, and its provenance grade, is an owner decision (TODO P3-06).
 - Radius (302.11 compendium), superelevation and gradient: no archived copy found (Wayback has no capture of the compendium URL under morth.gov.in or morth.nic.in; web search unavailable, HTTP 402). IRC:SP:73 and IRC:73 are copyrighted, and the registry says licensed IRC text is a human gate.
+
+## P3-05 / P3-13 primary sources located (11 Dec 2026)
+
+Files are in data/public/ (git-ignored) with checksums in data/public/MANIFEST.csv. The user downloaded them from the official MoRTH and IRC sites.
+
+| Card | Source | Page | Value read | Edition / date |
+|---|---|---|---|---|
+| RC-DESIGN-SPEED-RADIUS | MoRTH D.O. letter PL-30(68)/82, ref. 302.11, 'Geometric design standards for National Highways (rural sections) proposed under the World Bank aid' (radius-morth-302-11.pdf, SHA-256 7589ad08...) | p.2, item 8 | Ruling / minimum radius (m): flat 360 / 230; rolling 230 / 155; mountainous non-snowbound 80 / 50; mountainous snowbound 90 / 60 | 26 Jul 1984 |
+| RC-DESIGN-SPEED-RADIUS | IRC:SP:73-2018 (irc-sp-73-2018.pdf, SHA-256 04f8d991...) | p.26, Table 2.5 | Minimum radius (m): plain and rolling desirable 400, absolute 250; mountainous and steep desirable 150, absolute 75 | 2018 |
+| RC-MAX-SUPERELEVATION | 302.11 (1984) | p.2, item 8 | Maximum superelevation: plain and rolling 7%; hilly snowbound 7%; hilly non-snowbound 10% | 1984 |
+| RC-MAX-SUPERELEVATION | IRC:SP:73-2018 | p.26, section 2.9.3 | 7% if radius is less than the desirable minimum; 5% if radius is above the desirable minimum and in specified sections | 2018 |
+| RC-GRADIENT-TERRAIN | IRC:SP:73-2018 | p.28, Table 2.7 | Ruling / limiting gradient: plain and rolling 2.5% / 3.3%; mountainous 5.0% / 6.0%; steep 6.0% / 7.0% | 2018 |
+| RC-GRADIENT-TERRAIN | 302.11 (1984) | p.2 | No gradient row found in the table read | 1984 |
+| RC-SHOULDER-WIDTH | MoRTH letter RW/NH-33044/22/2020-S&R(P&B), 17 Jul 2020 (see section above) | p.2 and item 5 | Open country: paved 1.5 m, earthen 1.0 m, total 2.5 m | 2020 |
+
+Conflicts the product must show (not resolved here):
+- Radius: the 1984 table gives 230 m for rolling terrain; the 2018 standard gives 400 m desirable and 250 m absolute. Both are official, so the edition timeline (P3-16) must decide which applies to a given bid date.
+- Superelevation: the 1984 limit is 10% for hilly non-snowbound terrain; the 2018 standard gives 7% and 5% by radius. Terrain classes differ between the two.
+- Shoulder: the 2020 letter (2.5 m total) supersedes the 2018 standard (4.0 m total, open country). The 1984 table lists different shoulder widths again.
+
+Licence (owner decision): IRC:SP:73-2018 is an IRC publication. The copy is stored locally only, is not in git, and is not in the archive. The registry rule says licensed IRC text needs human approval before use. Only the values and page references above are recorded.
+
+Provenance: the values are primary text, but the provenance grade (D-06) is not set here. Proposed: A for the 2020 MoRTH letter and the 1984 MoRTH letter; B for IRC:SP:73-2018 (a standard, not a circular). Owner approval needed before any Critical or Major finding relies on them (P3-05).
