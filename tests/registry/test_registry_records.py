@@ -27,7 +27,7 @@ SOURCES = (ROOT / "registry" / "sources.md").read_text(encoding="utf-8")
 
 def test_shipped_registry_loads_without_problems() -> None:
     loaded = load_registry()
-    assert len(loaded.provisions) == 9 and len(loaded.cards) == 4
+    assert len(loaded.provisions) == 14 and len(loaded.cards) == 4
 
 
 @pytest.mark.parametrize(

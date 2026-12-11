@@ -1,10 +1,10 @@
 openapi: 3.1.0
 info:
   title: Roadster API
-  version: 1.2.0
+  version: 2.0.0
   description: >-
     Local-only officer review API. All findings are machine-generated for officer review.
-    Contract 1.2.0 adds Finding.prediction_at_dpr_stage, Claim.reason, the rule-card source
+    Contract 2.0.0 removes the SYNTHETIC mode value (breaking: PLAN D-41, D-45). Contract 1.2.0 adds Finding.prediction_at_dpr_stage, Claim.reason, the rule-card source
     fields (source_url, citation, retrieved_on) and RuleCard.demotion_reason, PackageFile.page_count,
     CoverageRecord.abstained, CoverageResponse.documents and the DocType value SCHEDULE_SET.
     AccuracyMetrics changed shape in this version (reviewed, confirmed, not_useful, precision,

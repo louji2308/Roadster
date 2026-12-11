@@ -1,0 +1,19 @@
+# IRC:SP:73-2018 Table 2.7, PDF page 28: steep, limiting gradient 7.0% (ruling 6.0%).
+# Grade B (PLAN D-39). Governing edition IRC:SP:73-2018 from its issue (PLAN D-44). Issue day and month not printed: 1 Jan 2018 placeholder.
+id: PROV-GRADIENT-IRC-SP73-2018-STEEP
+authority: IRC_CODE
+edition: "2018"
+issue_date: "2018-01-01"
+effective_from: "2018-01-01"
+effective_to: null
+applicability_window_days: null
+scope:
+  terrain: STEEP
+parameter: max_gradient
+threshold: "7.0"
+unit: percent
+citation: "IRC:SP:73-2018 Table 2.7, PDF page 28: steep, limiting gradient 7.0% (ruling 6.0%)."
+page: 28
+source_url: "https://www.irc.gov.in"
+provenance: B
+tests: []

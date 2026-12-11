@@ -130,3 +130,11 @@ These give project limits and structure lists, which P3-22 needs. None of the do
 | PROV-RADIUS-IRC-SP73-2018-MOUNTAINOUS-STEEP | Absolute minimum radius, mountainous and steep, 75 m (IRC:SP:73-2018 Table 2.5) | IRC_CODE | 2018 | https://www.irc.gov.in | 26 | B | owner copy, git-ignored | DISABLED card |
 
 **Radius edition (PLAN D-44, 11 Dec 2026):** IRC:SP:73-2018 governs minimum radius for bids after its issue; MoRTH 302.11 (1984) is the earlier edition, ending 31 Dec 2017. The 2018 issue month is not printed on the cover, so 1 Jan 2018 is a placeholder. The 2018 classes (plain and rolling; mountainous and steep) are the classes the product uses. IRC:73-2023 was not used (paid or not available here).
+
+**Gradient and superelevation (PLAN D-44, 11 Dec 2026):** IRC:SP:73-2018 Table 2.7 (PDF page 28): limiting gradient plain and rolling 3.3%, mountainous 6.0%, steep 7.0%. Section 2.9.3 (PDF page 26): superelevation 7% if the radius is below the desirable minimum, 5% if above it and in the sections specified. Provenance B. Cards stay DISABLED.
+
+| PROV-GRADIENT-IRC-SP73-2018-PLAIN-ROLLING | Limiting gradient, plain and rolling, 3.3% (IRC:SP:73-2018 Table 2.7) | IRC_CODE | 2018 | https://www.irc.gov.in | 28 | B | owner copy, git-ignored | DISABLED card |
+| PROV-GRADIENT-IRC-SP73-2018-MOUNTAINOUS | Limiting gradient, mountainous, 6.0% (IRC:SP:73-2018 Table 2.7) | IRC_CODE | 2018 | https://www.irc.gov.in | 28 | B | owner copy, git-ignored | DISABLED card |
+| PROV-GRADIENT-IRC-SP73-2018-STEEP | Limiting gradient, steep, 7.0% (IRC:SP:73-2018 Table 2.7) | IRC_CODE | 2018 | https://www.irc.gov.in | 28 | B | owner copy, git-ignored | DISABLED card |
+| PROV-SUPERELEVATION-IRC-SP73-2018-BELOW-DESIRABLE | Maximum superelevation 7%, radius below desirable minimum (IRC:SP:73-2018 section 2.9.3) | IRC_CODE | 2018 | https://www.irc.gov.in | 26 | B | owner copy, git-ignored | DISABLED card |
+| PROV-SUPERELEVATION-IRC-SP73-2018-ABOVE-DESIRABLE | Maximum superelevation 5%, radius above desirable minimum (IRC:SP:73-2018 section 2.9.3) | IRC_CODE | 2018 | https://www.irc.gov.in | 26 | B | owner copy, git-ignored | DISABLED card |

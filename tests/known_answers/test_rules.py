@@ -161,6 +161,10 @@ def _basis_mix(bad: bool) -> RunContext:
     )
 
 
+_EDITION_2015 = shoulder_provision("SYN-IRC-2015", threshold="1.50", issue=date(2015, 1, 1), citation="IRC:SP:73-2015 clause 1")
+_EDITION_2018 = shoulder_provision("SYN-IRC-2018", threshold="2.50", issue=date(2018, 1, 1), citation="IRC:SP:73-2018 clause 1")
+
+
 def _edition_cite(bad: bool) -> RunContext:
     second = "IRC:SP:73-2015" if bad else "IRC:SP:73-2018"
     return ctx(
@@ -180,6 +184,8 @@ def _edition_cite(bad: bool) -> RunContext:
             entity_type="spec",
             doc=SYN_DOC_B,
         ),
+        provisions=(_EDITION_2015, _EDITION_2018),
+        bid_date=date(2020, 1, 1),
     )
 
 

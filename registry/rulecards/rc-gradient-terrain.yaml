@@ -1,9 +1,13 @@
-# Pending sourcing: no primary threshold read yet. Stays DISABLED until sources.md has a row.
+# Maximum gradient by terrain, limiting values from IRC:SP:73-2018 Table 2.7 (PLAN D-44 2018 governs).
+# DISABLED until DPRs state terrain and gradient claims are extracted.
 id: RC-GRADIENT-TERRAIN
-title: Gradient limits by terrain
+title: Limiting gradient by terrain class
 parameter: max_gradient
 provision_ids:
-  - PROV-PENDING-GRADIENT-TERRAIN
-provenance: C
+  - PROV-GRADIENT-IRC-SP73-2018-PLAIN-ROLLING
+  - PROV-GRADIENT-IRC-SP73-2018-MOUNTAINOUS
+  - PROV-GRADIENT-IRC-SP73-2018-STEEP
+provenance: B
 status: DISABLED
 owner: null
+demotion_reason: no gradient claims are extracted yet (PLAN D-42, D-44)

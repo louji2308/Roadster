@@ -56,5 +56,5 @@ EvidencePair, SkepticChips, LadderDiagram, StampBand, Watermark. Findings/export
 
 Version `1.0.0` was frozen at P0 (JSON Schemas, C3 OpenAPI response schemas, the C5 design
 contract, Pydantic C1/C3 models, C2 protocols, and a synthetic findings fixture). The current
-version is `1.2.0`, recorded in `contracts/VERSION` and `openapi.yaml`. Version 1.2.0 records the
+version is `2.0.0` (PLAN D-45: the SYNTHETIC mode value was removed, a breaking change), recorded in `contracts/VERSION` and `openapi.yaml`. Version 1.2.0 records the
 additive fields and the AccuracyMetrics change made after 1.1.0 (see the description in `openapi.yaml`).

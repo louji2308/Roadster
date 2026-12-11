@@ -195,6 +195,9 @@ def _editions(
             match_left["standard"] == match_right["standard"]
             and match_left["year"] != match_right["year"]
         ):
+            if bid_date is None:
+                record_abstention(RULE_EDITION, "no bid date; edition citation not compared", [left.id, right.id])
+                continue
             if in_force is not None:
                 # Both editions must have been in force at the bid date; otherwise the
                 # difference is a later or superseded edition, and this engine abstains.

@@ -1,0 +1,19 @@
+# IRC:SP:73-2018 section 2.9.3, PDF page 26: superelevation limited to 7 per cent if the radius is less than the desirable minimum.
+# Grade B (PLAN D-39). Governing edition IRC:SP:73-2018 from its issue (PLAN D-44). Issue day and month not printed: 1 Jan 2018 placeholder.
+id: PROV-SUPERELEVATION-IRC-SP73-2018-BELOW-DESIRABLE
+authority: IRC_CODE
+edition: "2018"
+issue_date: "2018-01-01"
+effective_from: "2018-01-01"
+effective_to: null
+applicability_window_days: null
+scope:
+  condition: RADIUS_BELOW_DESIRABLE_MINIMUM
+parameter: max_superelevation
+threshold: "7"
+unit: percent
+citation: "IRC:SP:73-2018 section 2.9.3, PDF page 26: superelevation limited to 7 per cent if the radius is less than the desirable minimum."
+page: 26
+source_url: "https://www.irc.gov.in"
+provenance: B
+tests: []

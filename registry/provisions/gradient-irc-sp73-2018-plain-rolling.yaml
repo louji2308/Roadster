@@ -1,0 +1,19 @@
+# IRC:SP:73-2018 Table 2.7, PDF page 28: plain and rolling, limiting gradient 3.3% (ruling 2.5%).
+# Grade B (PLAN D-39). Governing edition IRC:SP:73-2018 from its issue (PLAN D-44). Issue day and month not printed: 1 Jan 2018 placeholder.
+id: PROV-GRADIENT-IRC-SP73-2018-PLAIN-ROLLING
+authority: IRC_CODE
+edition: "2018"
+issue_date: "2018-01-01"
+effective_from: "2018-01-01"
+effective_to: null
+applicability_window_days: null
+scope:
+  terrain: PLAIN_ROLLING
+parameter: max_gradient
+threshold: "3.3"
+unit: percent
+citation: "IRC:SP:73-2018 Table 2.7, PDF page 28: plain and rolling, limiting gradient 3.3% (ruling 2.5%)."
+page: 28
+source_url: "https://www.irc.gov.in"
+provenance: B
+tests: []

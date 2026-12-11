@@ -1,13 +1,12 @@
 version: 1
 status: initial_contract
+# Rows agreement_over_referred_documents and written_dimension_over_scaled_dimension removed 11 Dec 2026 (PLAN D-30, D-45): the model has no data for them.
 prediction_at_dpr_stage: true
 agreement_order:
-  - agreement_over_referred_documents
   - clauses_over_schedules
   - schedules_over_annexes
   - issue_relevant_schedule_over_other_schedule
   - specifications_and_standards_over_written_drawing_description
-  - written_dimension_over_scaled_dimension
   - words_over_numerals
 issue_schedule_map:
   existing_site_facts: [SCHEDULE_A]

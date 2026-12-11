@@ -1,9 +1,12 @@
-# Pending sourcing: no primary threshold read yet. Stays DISABLED until sources.md has a row.
+# Maximum superelevation, IRC:SP:73-2018 section 2.9.3 (PLAN D-44 2018 governs). Two values by radius condition.
+# DISABLED until DPRs state radius and superelevation claims are extracted.
 id: RC-MAX-SUPERELEVATION
-title: Maximum superelevation
+title: Maximum superelevation by radius condition
 parameter: max_superelevation
 provision_ids:
-  - PROV-PENDING-MAX-SUPERELEVATION
-provenance: C
+  - PROV-SUPERELEVATION-IRC-SP73-2018-BELOW-DESIRABLE
+  - PROV-SUPERELEVATION-IRC-SP73-2018-ABOVE-DESIRABLE
+provenance: B
 status: DISABLED
 owner: null
+demotion_reason: no superelevation or radius claims are extracted yet (PLAN D-44)

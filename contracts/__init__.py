@@ -1,3 +1,3 @@
 """Roadster contract package."""
 
-CONTRACT_VERSION = "1.2.0"
+CONTRACT_VERSION = "2.0.0"
