@@ -24,7 +24,7 @@ def _two_editions() -> tuple:  # type: ignore[type-arg]
 
 
 def _engine() -> ComplianceEngine:
-    return ComplianceEngine(mode=Mode.SYNTHETIC, dpr_date=date(2020, 1, 1))
+    return ComplianceEngine(mode=Mode.REAL, dpr_date=date(2020, 1, 1))
 
 
 def _run(value: str | None, provisions: tuple) -> list[Candidate]:  # type: ignore[type-arg]
@@ -37,7 +37,7 @@ def test_shoulder_example_is_authority_conflict_when_editions_disagree_on_compli
     assert len(out) == 1
     assert out[0].rule_id == "RC-SHOULDER-WIDTH"
     assert out[0].reason_code == "AUTHORITY_CONFLICT"
-    assert out[0].mode is Mode.SYNTHETIC
+    assert out[0].mode is Mode.REAL
 
 
 def test_value_compliant_under_every_edition_emits_nothing() -> None:
@@ -70,7 +70,7 @@ def test_claim_without_numeric_value_is_ignored() -> None:
 
 def test_missing_dates_emit_date_unknown_not_a_guess() -> None:
     ctx = Ctx(claims=(claim("C1", SHOULDER, "2.0"),), provisions=_two_editions(), bid_date=None)
-    out = ComplianceEngine(mode=Mode.SYNTHETIC).run(ctx)
+    out = ComplianceEngine(mode=Mode.REAL).run(ctx)
     assert [c.reason_code for c in out] == ["DATE_UNKNOWN"]
 
 
@@ -80,7 +80,7 @@ def test_engine_never_sets_severity() -> None:
 
 
 def test_disabled_cards_are_not_evaluated() -> None:
-    engine = ComplianceEngine(mode=Mode.SYNTHETIC, dpr_date=date(2020, 1, 1))
+    engine = ComplianceEngine(mode=Mode.REAL, dpr_date=date(2020, 1, 1))
     assert all(c.status != "DISABLED" for c in engine._cards)
 
 

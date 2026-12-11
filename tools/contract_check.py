@@ -104,44 +104,6 @@ def build_registry() -> Registry:
     return Registry().with_resources(resources)
 
 
-def check_fixtures() -> list[ContractError]:
-    errors: list[ContractError] = []
-    registry = build_registry()
-    fixture_schema = load_json(SCHEMA_DIR / "findings-fixture.schema.json")
-    fixture = load_json(FIXTURE_DIR / "findings.synthetic.json")
-    validator = Draft202012Validator(fixture_schema, registry=registry)
-    for problem in sorted(validator.iter_errors(fixture), key=lambda e: list(e.absolute_path)):
-        location = "/".join(str(p) for p in problem.absolute_path) or "<root>"
-        errors.append(ContractError(f"findings.synthetic.json at {location}: {problem.message}"))
-
-    verdicts = {item.get("verdict") for item in fixture.get("findings", [])}
-    expected = {
-        "CONFLICT",
-        "NON_COMPLIANT",
-        "LEGITIMATE_DIFFERENCE",
-        "INCONCLUSIVE",
-        "AUTHORITY_CONFLICT",
-        "VERIFIED",
-    }
-    missing = expected - verdicts
-    if missing:
-        errors.append(ContractError(f"findings fixture missing verdicts: {sorted(missing)}"))
-
-    meta = load_json(FIXTURE_DIR / "meta.synthetic.json")
-    for key in ("contract_version", "mode"):
-        if key not in meta:
-            errors.append(ContractError(f"meta.synthetic.json missing {key}"))
-    if meta.get("mode") != "SYNTHETIC":
-        errors.append(ContractError("meta.synthetic.json mode must be SYNTHETIC"))
-
-    version = (ROOT / "contracts" / "VERSION").read_text(encoding="utf-8").strip()
-    for name in ("findings.synthetic.json", "meta.synthetic.json"):
-        got = load_json(FIXTURE_DIR / name).get("contract_version")
-        if got != version:
-            errors.append(ContractError(f"{name} contract_version {got!r} != VERSION {version!r}"))
-    return errors
-
-
 def check_enum_parity() -> list[ContractError]:
     errors: list[ContractError] = []
     core = load_json(SCHEMA_DIR / "core.schema.json")["$defs"]
@@ -200,7 +162,6 @@ def check_configs() -> list[ContractError]:
 CHECKS = {
     "schemas": check_schemas,
     "openapi-refs": check_openapi_refs,
-    "fixtures": check_fixtures,
     "enum-parity": check_enum_parity,
     "configs": check_configs,
 }

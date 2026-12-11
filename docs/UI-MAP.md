@@ -24,7 +24,7 @@ Notes:
 | A2 | Per-file document type confirmation | `PUT /api/projects/{project_id}/package/files/{path}/type` | Sheet 6 has no type control. D-09 needs one; the next run uses this type. |
 | A3 | Run failed (error code and message) | `GET /api/jobs/{job_id}` with `status: FAILED` and `error` | No sheet shows a failure state. |
 | A4 | Unmapped headers and mapping | `GET /api/projects/{project_id}/unmapped-headers`, `POST .../unmapped-headers/map` | Used by `ui/src/pages/unmapped`; no template sheet. |
-| A5 | Data-mode banner (REAL or SYNTHETIC) | `GET /api/meta` (`mode`) | Synthetic exports and runs must be marked; no sheet shows it. |
+| A5 | Data-mode banner (REAL only) | `GET /api/meta` (`mode`) | The product runs in REAL mode only (PLAN D-41); the banner shows REAL. |
 
 ## Sheet decisions (34 sheets)
 

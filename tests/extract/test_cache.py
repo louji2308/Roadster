@@ -6,7 +6,7 @@ from roadster.extract.pdf import extract_pdf
 def test_cache_is_keyed_by_file_content_not_filename(tmp_path):
     original = tmp_path / "a.pdf"
     writer = canvas.Canvas(str(original))
-    writer.drawString(30, 700, "SYNTHETIC")
+    writer.drawString(30, 700, "FIXTURE")
     writer.save()
     duplicate = tmp_path / "b.pdf"
     duplicate.write_bytes(original.read_bytes())
@@ -24,7 +24,7 @@ def test_cache_is_keyed_by_file_content_not_filename(tmp_path):
 def test_second_read_is_explicit_and_not_cached(tmp_path):
     path = tmp_path / "a.pdf"
     writer = canvas.Canvas(str(path))
-    writer.drawString(30, 700, "SYNTHETIC")
+    writer.drawString(30, 700, "FIXTURE")
     writer.save()
     calls = []
 

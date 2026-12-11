@@ -15,7 +15,7 @@ def test_pdf_extractor_emits_anchored_contract_claims(tmp_path):
         writer.line(x, 100, x, 200)
     for y in (100, 150, 200):
         writer.line(20, y, 220, y)
-    writer.drawString(30, 175, "SYNTHETIC")
+    writer.drawString(30, 175, "FIXTURE")
     writer.drawString(30, 240, "OUTSIDE")
     writer.save()
     doc = Document(
@@ -28,7 +28,7 @@ def test_pdf_extractor_emits_anchored_contract_claims(tmp_path):
 
     claims = list(extractor.extract(cast(DocumentInput, doc)))
 
-    assert claims[0].literal == "SYNTHETIC"
+    assert claims[0].literal == "FIXTURE"
     assert len(claims) == 4
     assert all(claim.entity_type == "pdf_table_cell" for claim in claims)
     assert all(claim.literal != "OUTSIDE" for claim in claims)
@@ -70,7 +70,7 @@ def test_changed_document_during_read_abstains(tmp_path, monkeypatch):
 
     path = tmp_path / "synthetic.pdf"
     writer = canvas.Canvas(str(path))
-    writer.drawString(72, 720, "SYNTHETIC")
+    writer.drawString(72, 720, "FIXTURE")
     writer.save()
     doc = Document(
         id="doc-1",

@@ -4,18 +4,18 @@
 
 export interface ApiMeta {
   contract_version: string;
-  mode: "REAL" | "SYNTHETIC";
+  mode: "REAL";
 }
 
 export interface ProjectListResponse {
   items: Project[];
-  mode: "REAL" | "SYNTHETIC";
+  mode: "REAL";
 }
 
 export interface Project {
   id: string;
   code: string;
-  mode: "REAL" | "SYNTHETIC";
+  mode: "REAL";
   bid_date?: string | null;
   chainage_limits_m?: unknown | null;
 }
@@ -45,7 +45,7 @@ export interface Finding {
     model_version?: string | null;
   };
   observation_text: string;
-  mode: "REAL" | "SYNTHETIC";
+  mode: "REAL";
 }
 
 export interface Review {
@@ -64,13 +64,13 @@ export interface ImportRequest {
 export interface JobAccepted {
   job_id: string;
   status: "QUEUED";
-  mode: "REAL" | "SYNTHETIC";
+  mode: "REAL";
 }
 
 export interface JobResponse {
   job_id: string;
   status: "QUEUED" | "RUNNING" | "COMPLETED" | "FAILED";
-  mode: "REAL" | "SYNTHETIC";
+  mode: "REAL";
   progress: JobProgress;
   error?: ApiError | null;
 }
@@ -83,12 +83,12 @@ export interface JobProgress {
 export interface FindingListResponse {
   items: Finding[];
   total: number;
-  mode: "REAL" | "SYNTHETIC";
+  mode: "REAL";
   candidates?: number | null;
 }
 
 export interface EvidenceCellsResponse {
-  mode: "REAL" | "SYNTHETIC";
+  mode: "REAL";
   anchor: Anchor;
   cells: EvidenceCell[];
 }
@@ -114,7 +114,7 @@ export interface Anchor {
 }
 
 export interface CoverageResponse {
-  mode: "REAL" | "SYNTHETIC";
+  mode: "REAL";
   records: CoverageRecord[];
   documents?: DocumentCoverageRecord[];
   units?: CoverageUnit[];
@@ -135,7 +135,7 @@ export interface DocumentTypeRequest {
 
 export interface PackageManifest {
   project_id: string;
-  mode: "REAL" | "SYNTHETIC";
+  mode: "REAL";
   source: "ZIP" | "LOCAL_FOLDER";
   files: PackageFile[];
   readable: number;
@@ -155,13 +155,13 @@ export interface PackageFile {
 }
 
 export interface ChainageSpineResponse {
-  mode: "REAL" | "SYNTHETIC";
+  mode: "REAL";
   assets: Asset[];
   claims: Claim[];
 }
 
 export interface UnmappedHeadersResponse {
-  mode: "REAL" | "SYNTHETIC";
+  mode: "REAL";
   items: UnmappedHeader[];
 }
 
@@ -180,16 +180,16 @@ export interface HeaderMapResponse {
   observed_header: string;
   canonical_field: string;
   saved: true;
-  mode: "REAL" | "SYNTHETIC";
+  mode: "REAL";
 }
 
 export interface ReviewResponse {
   review: Review;
-  mode: "REAL" | "SYNTHETIC";
+  mode: "REAL";
 }
 
 export interface ScoreboardResponse {
-  mode: "REAL" | "SYNTHETIC";
+  mode: "REAL";
   run_id: string | null;
   accuracy: AccuracyMetrics | null;
   coverage: CoverageRecord[];
@@ -197,7 +197,7 @@ export interface ScoreboardResponse {
 }
 
 export interface AssuranceDetail {
-  mode: "REAL" | "SYNTHETIC";
+  mode: "REAL";
   run_id: string | null;
   accuracy_state: "SCORED" | "UNSCORED" | "STALE" | "UNDEFINED" | "INVALID_ARTIFACT";
   status?: string;
@@ -221,13 +221,13 @@ export interface AccuracyMetrics {
 
 export interface RuleListResponse {
   items: RuleCard[];
-  mode: "REAL" | "SYNTHETIC";
+  mode: "REAL";
 }
 
 export interface RuleRestoreResponse {
   rule_id: string;
   restored: true;
-  mode: "REAL" | "SYNTHETIC";
+  mode: "REAL";
 }
 
 export interface ApiError {

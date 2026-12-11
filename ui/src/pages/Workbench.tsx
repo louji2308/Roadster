@@ -5,7 +5,6 @@ import { Card } from '../components/kit';
 import { VerdictBadge } from '../components/kit/Badges';
 import { SeverityBadge } from '../components/kit/Badges';
 import { StampBand } from '../components/kit/StampBand';
-import { Watermark } from '../components/kit/Watermark';
 import type { DataMode } from '../design/tokens';
 import { SEVERITIES } from '../design/tokens';
 import { listFindings, listProjects } from '../api/client';
@@ -64,8 +63,7 @@ export function Workbench({ mode }: WorkbenchProps) {
         <header className="workbench-header">
           <h1 id="workbench-title" className="section-title">Officer Workbench</h1>
           <p className="muted">
-            Data mode: {mode === 'REAL' ? 'REAL' : 'SYNTHETIC'}{' '}
-            <Watermark mode={mode} />
+            Data mode: {mode}{' '}
           </p>
           <div className="workbench-actions">
             <Button variant="ghost">Clear filters</Button>

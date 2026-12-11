@@ -129,17 +129,6 @@
   background: #bdccc6;
 }
 
-.rg-synthetic {
-  position: absolute;
-  padding: 4px 10px;
-  border-radius: 1600px;
-  background: #322c27;
-  color: #ffffff;
-  font-family: 'IBM Plex Mono', monospace;
-  font-weight: 500;
-  font-size: 12px;
-  line-height: 1.24;
-}
 
 .rg-restore {
   position: absolute;

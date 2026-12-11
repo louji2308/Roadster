@@ -8,7 +8,7 @@ from tools.recon import inventory
 def test_recon_reports_structure_not_document_text(tmp_path):
     pdf = tmp_path / "document.pdf"
     writer = canvas.Canvas(str(pdf))
-    writer.drawString(30, 700, "SECRET SYNTHETIC CONTENT")
+    writer.drawString(30, 700, "SECRET FIXTURE CONTENT")
     writer.save()
     workbook = tmp_path / "workbook.xlsx"
     book = Workbook()
@@ -28,7 +28,7 @@ def test_recon_reports_structure_not_document_text(tmp_path):
 def test_recon_timeout_counts_unreadable_not_exception(tmp_path, monkeypatch):
     path = tmp_path / "synthetic.pdf"
     writer = canvas.Canvas(str(path))
-    writer.drawString(30, 700, "SYNTHETIC")
+    writer.drawString(30, 700, "FIXTURE")
     writer.save()
 
     def timed_out(*args, **kwargs):

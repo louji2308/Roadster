@@ -54,6 +54,5 @@ palette: CONFLICT Ember, NON_COMPLIANT Ember + code icon, LEGITIMATE_DIFFERENCE 
 INCONCLUSIVE Concrete Gray, AUTHORITY_CONFLICT Voltage Violet, VERIFIED decorative Mint Pop
 checkmark only.
 
-Every finding/export shows `MACHINE-GENERATED — FOR OFFICER REVIEW`; synthetic mode shows
-`SYNTHETIC`. Do not use NHAI/IRC logos or endorsement language. Footer disclaimer:
+Every finding/export shows `MACHINE-GENERATED — FOR OFFICER REVIEW`; the product runs in REAL mode only (PLAN D-41). Do not use NHAI/IRC logos or endorsement language. Footer disclaimer:
 “Prototype; confers no right or preference in any NHAI procurement.”

@@ -34,7 +34,7 @@ refutations, severity/verdict/confidence and rule/version stamp.
 `GET /api/meta`; project create/list/import/run; package upload; jobs get; findings
 list/detail/review; evidence crop/cells; coverage; chainage spine; unmapped headers/map;
 assurance scoreboard and detail; rules/restore; project export. `openapi.yaml` (1.1.0) defines 21 operations. Error body is `{code, message, detail}`. Mode is explicit
-`REAL|SYNTHETIC`. Every response and fixture must preserve that mode.
+`REAL`. Every response and fixture must preserve that mode.
 
 ## C4 — registry and policy
 
@@ -50,7 +50,7 @@ Visual source is constrained by AGENTS.md §11 and guided by the user-provided F
 reference documented in `contracts/design.md`. Required
 components: PillNav, Button, Card, Sticker, Marquee, Ribbon, SeverityBadge, VerdictBadge,
 EvidencePair, SkepticChips, LadderDiagram, StampBand, Watermark. Findings/exports carry
-`MACHINE-GENERATED — FOR OFFICER REVIEW`; synthetic mode carries `SYNTHETIC`.
+`MACHINE-GENERATED — FOR OFFICER REVIEW`.
 
 ## Freeze status
 

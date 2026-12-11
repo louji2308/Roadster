@@ -53,7 +53,7 @@ def project() -> Project:
     return Project(
         id="SYN-PROJECT-01",
         code="SYN-DPR-001",
-        mode=Mode.SYNTHETIC,
+        mode=Mode.REAL,
         bid_date=date(2026, 1, 15),
         chainage_limits_m=(Decimal("12000.00"), Decimal("41500.00")),
     )
@@ -107,7 +107,7 @@ def finding() -> Finding:
         ],
         model_stamp=ModelStamp(rule_version="1.0.0", engine_version="1.0.0"),
         observation_text="Schedule B states 300 mm; Chapter 6 states 250 mm.",
-        mode=Mode.SYNTHETIC,
+        mode=Mode.REAL,
     )
 
 
@@ -209,7 +209,7 @@ def test_other_tables_round_trip(repo: Repository) -> None:
             family="THICKNESS_VS_DESIGN",
             claim_ids=["CLM-1"],
             reason_code="DIFF",
-            mode=Mode.SYNTHETIC,
+            mode=Mode.REAL,
         )
     )
     repo.add_coverage(

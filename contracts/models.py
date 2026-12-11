@@ -93,7 +93,6 @@ class DocType(StrEnum):
 
 class Mode(StrEnum):
     REAL = "REAL"
-    SYNTHETIC = "SYNTHETIC"
 
 
 class PdfLocation(ContractModel):

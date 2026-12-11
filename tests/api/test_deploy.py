@@ -41,7 +41,7 @@ def test_deployed_config_refuses_repository_state_dir() -> None:
         check_deployed_config(env)
 
 
-@pytest.mark.parametrize("mode", ["SYNTHETIC", "DEMO", "live"])
+@pytest.mark.parametrize("mode", ["DEMO", "live", "SAMPLE"])
 def test_deployed_config_refuses_non_real_mode(mode: str) -> None:
     with pytest.raises(DeployConfigError, match="REAL"):
         check_deployed_config({"ROADSTER_DEPLOY": "1", "ROADSTER_MODE": mode})

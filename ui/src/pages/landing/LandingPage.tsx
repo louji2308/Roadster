@@ -1,12 +1,11 @@
 import { Link } from 'react-router-dom';
-import { StatePanel, Watermark } from '../../components/kit';
-import { modeLabel, watermarkMode } from './template/chrome';
+import { StatePanel } from '../../components/kit';
+import { modeLabel } from './template/chrome';
 import { useServerMeta } from './template/serverState';
 
 export function LandingPage() {
   const meta = useServerMeta();
   const mode = modeLabel(meta);
-  const watermark = watermarkMode(meta);
 
   return (
     <>
@@ -23,7 +22,6 @@ export function LandingPage() {
             <Link className="btn btn--ghost" to="/workbench">Open workbench</Link>
           </div>
         </div>
-        {watermark && <Watermark mode={watermark} />}
       </section>
     </>
   );

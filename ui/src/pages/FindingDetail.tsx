@@ -2,7 +2,6 @@ import { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import { VerdictBadge } from '../components/kit/Badges';
 import { StampBand } from '../components/kit/StampBand';
-import { Watermark } from '../components/kit/Watermark';
 import type { DataMode } from '../design/tokens';
 import { getFinding, listFindings, listProjects, reviewFinding } from '../api/client';
 import type { Finding as ApiFinding } from '../api/types';
@@ -70,8 +69,7 @@ export function FindingDetail({ mode }: FindingDetailProps) {
             Finding {finding.id}: {finding.rule_id}
           </h1>
           <p className="muted small">
-            Data mode: {mode === 'REAL' ? 'REAL' : 'SYNTHETIC'}
-            <Watermark mode={mode} />
+            Data mode: {mode}
           </p>
         </header>
         <div className="evidence-panel">

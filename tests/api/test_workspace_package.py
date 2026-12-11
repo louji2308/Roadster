@@ -22,7 +22,7 @@ from roadster.workspace.safety import clean_relative, extract_zip
 NEW_PROJECT = {
     "id": "workspace-package-test",
     "code": "WP-TEST-01",
-    "mode": "SYNTHETIC",
+    "mode": "REAL",
     "bid_date": None,
     "chainage_limits_m": None,
 }

@@ -9,7 +9,7 @@ from tests.skeptic.factories import candidate
 
 class _MislabelledEngine:
     def run(self, ctx: RunContext):
-        return [candidate("c1", "c2").model_copy(update={"mode": Mode.SYNTHETIC})]
+        return [candidate("c1", "c2").model_copy(update={"mode": Mode.REAL})]
 
 
 def test_candidates_take_the_run_mode() -> None:

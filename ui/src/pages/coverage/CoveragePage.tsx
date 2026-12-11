@@ -2,7 +2,7 @@
 import { Link } from 'react-router-dom';
 import { getCoverage } from '../../api/client';
 import type { CoverageRecord, CoverageResponse, DocumentCoverageRecord } from '../../api/types';
-import { StampBand, StatePanel, Watermark } from '../../components/kit';
+import { StampBand, StatePanel } from '../../components/kit';
 import { plural, useProjectResource } from './useProjectResource';
 import { MACHINE_GENERATED_COPY } from './TemplateCanvas';
 import './coverage.css';
@@ -10,7 +10,7 @@ import './coverage.css';
 export function CoveragePage() {
   const [resource, retry] = useProjectResource(getCoverage);
   return (
-    <div className="coverage-page watermark-host">
+    <div className="coverage-page">
       <StampBand text={MACHINE_GENERATED_COPY} />
       <span className="coverage-eyebrow">COVERAGE   /   INSPECTION RECORD</span>
       <h1 className="coverage-title">Coverage record</h1>
@@ -62,7 +62,6 @@ function CoverageRecordView({ data }: { data: CoverageResponse }) {
 
   return (
     <>
-      <Watermark mode={data.mode} />
       <h2 className="coverage-headline">{title}</h2>
       <p className="coverage-lede">{lede}</p>
 

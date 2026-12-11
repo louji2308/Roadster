@@ -257,7 +257,7 @@ paths:
           description: Cropped PNG of the cited region
           headers:
             X-Roadster-Mode:
-              schema: { enum: [REAL, SYNTHETIC] }
+              schema: { enum: [REAL] }
           content:
             image/png:
               schema: { type: string, format: binary }
@@ -395,7 +395,7 @@ paths:
         confidence level (HIGH, MEDIUM or LOW; not a probability) and the review status the officer recorded, plus the run's coverage. kind=letter returns a PDF
         (application/pdf); kind=workbook returns an XLSX (openpyxl) with a Findings sheet and a Coverage
         sheet. Both carry the line "MACHINE-GENERATED — FOR OFFICER REVIEW". A run that raised nothing
-        exports an empty list and says so. Synthetic exports are marked SYNTHETIC.
+        exports an empty list and says so.
       parameters:
         - { name: project_id, in: path, required: true, schema: { type: string } }
         - { name: kind, in: query, required: true, schema: { enum: [letter, workbook] } }
@@ -404,7 +404,7 @@ paths:
           description: The export file
           headers:
             X-Roadster-Mode:
-              schema: { enum: [REAL, SYNTHETIC] }
+              schema: { enum: [REAL] }
             Content-Disposition:
               schema: { type: string }
           content:
@@ -422,7 +422,7 @@ components:
       required: [contract_version, mode]
       properties:
         contract_version: { type: string }
-        mode: { enum: [REAL, SYNTHETIC] }
+        mode: { enum: [REAL] }
     ProjectListResponse:
       type: object
       additionalProperties: false
@@ -431,7 +431,7 @@ components:
         items:
           type: array
           items: { $ref: '#/components/schemas/Project' }
-        mode: { enum: [REAL, SYNTHETIC] }
+        mode: { enum: [REAL] }
     Project:
       $ref: './schemas/core.schema.json#/$defs/Project'
     Finding:
@@ -451,7 +451,7 @@ components:
       properties:
         job_id: { type: string }
         status: { enum: [QUEUED] }
-        mode: { enum: [REAL, SYNTHETIC] }
+        mode: { enum: [REAL] }
     JobResponse:
       type: object
       additionalProperties: false
@@ -459,7 +459,7 @@ components:
       properties:
         job_id: { type: string }
         status: { enum: [QUEUED, RUNNING, COMPLETED, FAILED] }
-        mode: { enum: [REAL, SYNTHETIC] }
+        mode: { enum: [REAL] }
         progress:
           $ref: '#/components/schemas/JobProgress'
         error: { oneOf: [{ $ref: '#/components/schemas/ApiError' }, { type: 'null' }] }
@@ -479,7 +479,7 @@ components:
           type: array
           items: { $ref: '#/components/schemas/Finding' }
         total: { type: integer, minimum: 0 }
-        mode: { enum: [REAL, SYNTHETIC] }
+        mode: { enum: [REAL] }
         candidates:
           description: Engine candidates in the recorded run that produced these findings (findings file counts.candidates); null when no run is recorded. Added in contract 1.0.0 as an additive field (owner-assigned, 7 Dec 2026).
           type: [integer, 'null']
@@ -489,7 +489,7 @@ components:
       additionalProperties: false
       required: [mode, anchor, cells]
       properties:
-        mode: { enum: [REAL, SYNTHETIC] }
+        mode: { enum: [REAL] }
         anchor: { $ref: '#/components/schemas/Anchor' }
         cells:
           type: array
@@ -509,7 +509,7 @@ components:
       additionalProperties: false
       required: [mode, records]
       properties:
-        mode: { enum: [REAL, SYNTHETIC] }
+        mode: { enum: [REAL] }
         records:
           description: One row per rule (the certificate). Rules with no applicable input have eligible 0. Each row's abstained lists the reasons its engine abstained on an input (additive field on CoverageRecord; coverage, not findings).
           type: array
@@ -545,7 +545,7 @@ components:
       required: [project_id, mode, source, files, readable, not_read]
       properties:
         project_id: { type: string }
-        mode: { enum: [REAL, SYNTHETIC] }
+        mode: { enum: [REAL] }
         source: { enum: [ZIP, LOCAL_FOLDER] }
         files:
           type: array
@@ -578,7 +578,7 @@ components:
       additionalProperties: false
       required: [mode, assets, claims]
       properties:
-        mode: { enum: [REAL, SYNTHETIC] }
+        mode: { enum: [REAL] }
         assets:
           type: array
           items: { $ref: './schemas/core.schema.json#/$defs/Asset' }
@@ -590,7 +590,7 @@ components:
       additionalProperties: false
       required: [mode, items]
       properties:
-        mode: { enum: [REAL, SYNTHETIC] }
+        mode: { enum: [REAL] }
         items:
           type: array
           items: { $ref: '#/components/schemas/UnmappedHeader' }
@@ -617,21 +617,21 @@ components:
         observed_header: { type: string }
         canonical_field: { type: string }
         saved: { const: true }
-        mode: { enum: [REAL, SYNTHETIC] }
+        mode: { enum: [REAL] }
     ReviewResponse:
       type: object
       additionalProperties: false
       required: [review, mode]
       properties:
         review: { $ref: '#/components/schemas/Review' }
-        mode: { enum: [REAL, SYNTHETIC] }
+        mode: { enum: [REAL] }
     ScoreboardResponse:
       type: object
       description: The assurance scoreboard. For a workspace, accuracy is the officer-verified precision of its run (null when there is no run); precision counts only CONFIRMED and NOT_USEFUL reviews of that run's findings. Recall is printed as not measured unless a labelled set exists.
       additionalProperties: false
       required: [mode, run_id, accuracy, coverage]
       properties:
-        mode: { enum: [REAL, SYNTHETIC] }
+        mode: { enum: [REAL] }
         run_id: { type: [string, 'null'] }
         accuracy:
           oneOf:
@@ -650,7 +650,7 @@ components:
       required: [mode, run_id, accuracy_state]
       additionalProperties: true
       properties:
-        mode: { type: string, enum: [REAL, SYNTHETIC] }
+        mode: { type: string, enum: [REAL] }
         run_id: { type: [string, 'null'] }
         accuracy_state: { type: string, enum: [SCORED, UNSCORED, STALE, UNDEFINED, INVALID_ARTIFACT] }
         status: { type: string }
@@ -689,7 +689,7 @@ components:
         items:
           type: array
           items: { $ref: './schemas/registry.schema.json#/$defs/RuleCard' }
-        mode: { enum: [REAL, SYNTHETIC] }
+        mode: { enum: [REAL] }
     RuleRestoreResponse:
       type: object
       additionalProperties: false
@@ -697,7 +697,7 @@ components:
       properties:
         rule_id: { type: string }
         restored: { const: true }
-        mode: { enum: [REAL, SYNTHETIC] }
+        mode: { enum: [REAL] }
     ApiError:
       type: object
       description: >-

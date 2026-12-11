@@ -28,7 +28,7 @@ export const REFUTATION_OUTCOMES = [
 export type RefutationOutcome = (typeof REFUTATION_OUTCOMES)[number];
 
 export type ReviewStatus = 'OPEN' | 'CONFIRMED' | 'NOT_USEFUL' | 'RESOLVED' | 'FOLLOW_UP';
-export type DataMode = 'REAL' | 'SYNTHETIC';
+export type DataMode = 'REAL';
 
 export const SEVERITY_LABEL: Record<Severity, string> = {
   CRITICAL: 'CRITICAL',

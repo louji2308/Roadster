@@ -20,7 +20,7 @@ class _Good:
                 family="test",
                 claim_ids=[self._claim],
                 reason_code="synthetic",
-                mode=Mode.SYNTHETIC,
+                mode=Mode.REAL,
             )
         ]
 

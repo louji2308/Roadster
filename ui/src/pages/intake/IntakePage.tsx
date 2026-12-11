@@ -4,7 +4,7 @@ import { createProject, getPackage, listProjects, runProject, uploadPackage } fr
 import type { JobResponse, PackageFile, PackageManifest, Project } from '../../api/types';
 import { pickWorkspace, rememberWorkspace, setPackageFileType } from '../../api/workspace';
 import { StatePanel } from '../../components/kit';
-import { modeLabel, watermarkMode } from '../landing/template/chrome';
+import { modeLabel } from '../landing/template/chrome';
 import { messageOf, useServerMeta } from '../landing/template/serverState';
 import { AddPackageScreen, IdentifyScreen, ReviewScreen } from './IntakeEntryScreens';
 import { ProcessingScreen, RunPausedScreen } from './IntakeRunScreens';
@@ -32,7 +32,6 @@ export function IntakePage() {
   const step = parseStep(params.get('step'));
   const meta = useServerMeta();
   const mode = modeLabel(meta);
-  const watermark = watermarkMode(meta);
 
   const [draft, setDraft] = useState<IntakeDraft>(EMPTY_DRAFT);
   const [project, setProject] = useState<Project | null>(null);
@@ -221,7 +220,6 @@ export function IntakePage() {
       ) : step === 'identify' ? (
         <IdentifyScreen
           mode={mode}
-          watermark={watermark}
           draft={draft}
           onDraft={patch}
           busy={busy}
@@ -233,7 +231,6 @@ export function IntakePage() {
       ) : step === 'package' ? (
         <AddPackageScreen
           mode={mode}
-          watermark={watermark}
           draft={draft}
           busy={busy}
           error={error}
@@ -247,7 +244,6 @@ export function IntakePage() {
       ) : step === 'review' ? (
         <ReviewScreen
           mode={mode}
-          watermark={watermark}
           draft={draft}
           onDraft={patch}
           busy={busy}
@@ -261,7 +257,6 @@ export function IntakePage() {
         />
       ) : step === 'processing' ? (
         <ProcessingScreen
-          watermark={watermark}
           draft={draft}
           project={project}
           job={job}
@@ -269,7 +264,6 @@ export function IntakePage() {
         />
       ) : (
         <RunPausedScreen
-          watermark={watermark}
           draft={draft}
           project={project}
           job={job}

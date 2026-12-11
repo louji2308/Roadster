@@ -11,7 +11,6 @@ import {
 import { IntakeStep } from './IntakeStep';
 
 interface RunProps {
-  watermark?: 'SYNTHETIC';
   draft: IntakeDraft;
   project: Project | null;
   job: JobResponse | null;
@@ -40,13 +39,13 @@ function AlertLine({ error }: { error: string | null }) {
   return <p role="alert" className="intake-alert">{error}</p>;
 }
 
-export function ProcessingScreen({ watermark, draft, project, job, error }: RunProps) {
+export function ProcessingScreen({ draft, project, job, error }: RunProps) {
   const progress = stageProgress(job);
   const label = labelOf(project, draft);
   const running = job !== null && !progress.finished;
   const ends = chainageEnds(project);
   return (
-    <IntakeStep label="Processing DPR" watermark={watermark}>
+    <IntakeStep label="Processing DPR">
       <p className="muted">Project {label}</p>
       <p>
         {job === null
@@ -97,12 +96,12 @@ interface PausedProps extends RunProps {
   onResume: () => void;
 }
 
-export function RunPausedScreen({ watermark, draft, project, job, error, busy, onResume }: PausedProps) {
+export function RunPausedScreen({ draft, project, job, error, busy, onResume }: PausedProps) {
   const label = labelOf(project, draft);
   const failed = job?.status === 'FAILED';
   const failure = job?.error ?? null;
   return (
-    <IntakeStep label="Run failed" watermark={watermark}>
+    <IntakeStep label="Run failed">
       <p className="muted">Project {label}</p>
       <p>{failed ? 'The run stopped at the stage shown below.' : 'No run has failed for this workspace.'}</p>
       <dl className="intake-summary">

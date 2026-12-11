@@ -24,12 +24,12 @@ def test_socket_guard_blocks_socket_creation():
 def test_isolated_pdf_extraction_reads_synthetic_document(tmp_path):
     path = tmp_path / "synthetic.pdf"
     writer = canvas.Canvas(str(path))
-    writer.drawString(72, 720, "SYNTHETIC")
+    writer.drawString(72, 720, "FIXTURE")
     writer.save()
 
     result = extract_pdf_isolated(path)
 
-    assert result.pages[0].words[0].text == "SYNTHETIC"
+    assert result.pages[0].words[0].text == "FIXTURE"
     assert result.coverage.checked == 1
 
 
@@ -58,29 +58,29 @@ def test_worker_environment_strips_proxies(monkeypatch):
 def test_other_supported_formats_are_parsed_in_guarded_children(tmp_path):
     workbook_path = tmp_path / "book.xlsx"
     book = Workbook()
-    book.active["A1"] = "SYNTHETIC"
+    book.active["A1"] = "FIXTURE"
     book.save(workbook_path)
     kmz_path = tmp_path / "shapes.kmz"
     with ZipFile(kmz_path, "w") as archive:
         archive.writestr(
             "doc.kml",
             '<kml xmlns="http://www.opengis.net/kml/2.2">'
-            "<Placemark><name>SYNTHETIC</name><Point>"
+            "<Placemark><name>FIXTURE</name><Point>"
             "<coordinates>77,28</coordinates></Point></Placemark></kml>",
         )
     pptx_path = tmp_path / "slides.pptx"
     presentation = Presentation()
     slide = presentation.slides.add_slide(presentation.slide_layouts[1])
-    slide.shapes.title.text = "SYNTHETIC"
+    slide.shapes.title.text = "FIXTURE"
     presentation.save(pptx_path)
 
     workbook = extract_document_isolated(workbook_path)
     kmz = extract_document_isolated(kmz_path)
     slides = extract_document_isolated(pptx_path)
 
-    assert workbook.error is None and workbook.items[0]["value"] == "SYNTHETIC"
+    assert workbook.error is None and workbook.items[0]["value"] == "FIXTURE"
     assert kmz.error is None and kmz.items[0]["coordinates"] == "77,28"
-    assert slides.error is None and slides.items[0]["text"] == "SYNTHETIC"
+    assert slides.error is None and slides.items[0]["text"] == "FIXTURE"
 
 
 def test_unsupported_format_explicitly_abstains(tmp_path):

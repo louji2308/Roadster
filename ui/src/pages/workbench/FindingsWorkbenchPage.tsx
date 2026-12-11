@@ -5,7 +5,7 @@ import type { Finding } from '../../api/types';
 import { isNotRunMessage, NOT_RUN_COPY } from '../../api/workspace';
 import { SEVERITIES, VERDICTS, VERDICT_LABEL } from '../../design/tokens';
 import type { ReviewStatus } from '../../design/tokens';
-import { StatePanel, Watermark } from '../../components/kit';
+import { StatePanel } from '../../components/kit';
 import { loadWorkbench } from './findingData';
 import { TemplateSheet } from './route-b/TemplateSheet';
 import {
@@ -85,7 +85,6 @@ export function FindingsWorkbenchPage() {
   return (
     <section className="rb-page" aria-labelledby="workbench-title">
       <h1 id="workbench-title" className="rb-sr-only">Officer Workbench</h1>
-      <Watermark mode={data.mode} />
       <div className="rb-banner" role="note">
         <span>{MACHINE_GENERATED_BAND}</span>
         <span>Data mode {data.mode}</span>

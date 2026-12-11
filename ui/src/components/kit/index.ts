@@ -18,7 +18,5 @@ export type { Refutation } from './SkepticChips';
 export { LadderDiagram, CLAUSE_1_4_LADDER } from './LadderDiagram';
 export type { LadderDiagramProps, LadderStep } from './LadderDiagram';
 export { StampBand, MACHINE_GENERATED_COPY } from './StampBand';
-export { Watermark } from './Watermark';
-export type { WatermarkProps } from './Watermark';
 export { StatePanel } from './StatePanel';
 export type { StatePanelProps, StateKind } from './StatePanel';

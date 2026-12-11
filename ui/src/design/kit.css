@@ -603,33 +603,8 @@
   text-align: center;
 }
 
-/* Synthetic watermark */
-.watermark-host {
-  position: relative;
-  overflow: hidden;
-}
 
-.watermark {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  pointer-events: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
 
-.watermark__text {
-  transform: rotate(-24deg);
-  font-family: var(--font-display);
-  font-size: 84px;
-  line-height: var(--leading-tight);
-  letter-spacing: 0.2em;
-  color: var(--ink);
-  opacity: 0.12;
-  white-space: nowrap;
-  text-transform: uppercase;
-}
 
 /* Loading / empty / error states */
 .state-panel {

@@ -47,8 +47,7 @@ ui/scripts/           screenshot.mjs (playwright-core + local Chrome)
 - Fonts are bundled locally and listed in `ui/src/design/fonts.ts`; no CDN fonts or assets.
 - Motion is limited to the marquee and button hover, and both respect
   `prefers-reduced-motion`.
-- Every finding/export surface must render `StampBand`; synthetic mode must render
-  `Watermark` (`mode="SYNTHETIC"`).
+- Every finding/export surface must render `StampBand` (MACHINE-GENERATED label). The product runs in REAL mode only (PLAN D-41).
 
 ## Limits
 

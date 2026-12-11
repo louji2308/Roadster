@@ -1,4 +1,4 @@
-﻿import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { listRules, restoreRule } from '../../api/client';
 import type { RuleCard, RuleListResponse } from '../../api/types';
 import './rules.css';
@@ -83,7 +83,6 @@ export function RulesPage() {
   }
 
   const items = state.kind === 'loaded' ? state.data.items : [];
-  const mode = state.kind === 'loaded' ? state.data.mode : null;
   const rows = Math.max(1, items.length);
   const cardHeight = HEADER_TO_ROWS + rows * ROW_PITCH + CARD_PADDING;
   const screenHeight = FIRST_ROW - HEADER_TO_ROWS + cardHeight + SCREEN_BOTTOM;
@@ -95,7 +94,6 @@ export function RulesPage() {
       <Abs x={65} y={162} className="rg-intro">
         Rules with provenance C are advisory only. CRITICAL and MAJOR findings need provenance A or B.
       </Abs>
-      {mode === 'SYNTHETIC' && <div className="rg-synthetic" style={{ left: 1276, top: 24 }}>SYNTHETIC</div>}
 
       {actionError && (
         <div role="alert" className="rg-alert" style={{ left: 64, top: 200 }}>

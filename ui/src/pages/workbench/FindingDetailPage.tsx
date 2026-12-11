@@ -3,7 +3,7 @@ import { useParams, useSearchParams, Link } from 'react-router-dom';
 import { exportUrl } from '../../api/client';
 import type { Finding } from '../../api/types';
 import type { ReviewStatus } from '../../design/tokens';
-import { StatePanel, Watermark } from '../../components/kit';
+import { StatePanel } from '../../components/kit';
 import { EvidenceCrop } from '../../components/evidence/EvidenceCrop';
 import { loadFindingScreen, saveReview } from './findingData';
 import type { FindingScreenData } from './findingData';
@@ -164,7 +164,6 @@ export function FindingDetailPage({ findingId }: FindingDetailPageProps) {
   return (
     <section className="rb-page" aria-labelledby="finding-title">
       <h1 id="finding-title" className="rb-sr-only">Finding {shortId(finding.id)} {finding.rule_id}</h1>
-      <Watermark mode={screen.mode} />
       <div className="rb-banner" role="note">
         <span>{MACHINE_GENERATED_BAND}</span>
         <span>Data mode {screen.mode}</span>

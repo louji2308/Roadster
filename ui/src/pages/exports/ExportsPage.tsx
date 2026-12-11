@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import { downloadExport, listFindings } from '../../api/client';
 import type { FindingListResponse } from '../../api/types';
-import { StampBand, StatePanel, Watermark } from '../../components/kit';
+import { StampBand, StatePanel } from '../../components/kit';
 import { plural, useProjectResource } from '../coverage/useProjectResource';
 import { MACHINE_GENERATED_COPY } from '../coverage/TemplateCanvas';
 import './exports.css';
@@ -36,7 +36,7 @@ async function fetchExportState(projectId: string): Promise<ExportState> {
 export function ExportsPage() {
   const [resource, retry] = useProjectResource(fetchExportState);
   return (
-    <div className="exports-page watermark-host">
+    <div className="exports-page">
       <StampBand text={MACHINE_GENERATED_COPY} />
       <span className="exports-eyebrow">REPORTS   /   EXPORTS</span>
       <h1 className="exports-title">Reports and exports</h1>
@@ -77,7 +77,6 @@ function ExportCards({ state }: { state: ExportState }) {
 
   return (
     <>
-      <Watermark mode={state.findings.mode} />
       <p className="exports-body">
         {total === 0
           ? 'This run raised no observations.'

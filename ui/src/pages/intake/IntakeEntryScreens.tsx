@@ -7,7 +7,6 @@ import { PackageList } from './PackageList';
 
 interface EntryProps {
   mode: ModeLabel;
-  watermark?: 'SYNTHETIC';
   draft: IntakeDraft;
   busy: boolean;
   error: string | null;
@@ -48,7 +47,6 @@ interface IdentifyProps extends EntryProps {
 
 export function IdentifyScreen({
   mode,
-  watermark,
   draft,
   onDraft,
   busy,
@@ -58,7 +56,7 @@ export function IdentifyScreen({
   onContinue,
 }: IdentifyProps) {
   return (
-    <IntakeStep label="New workspace — Identify" watermark={watermark}>
+    <IntakeStep label="New workspace — Identify">
       <Summary draft={draft} mode={mode} />
       <div className="intake-field">
         <label htmlFor="intake-code">Project code</label>
@@ -112,7 +110,6 @@ interface AddPackageProps extends EntryProps {
 
 export function AddPackageScreen({
   mode,
-  watermark,
   draft,
   busy,
   error,
@@ -125,7 +122,7 @@ export function AddPackageScreen({
 }: AddPackageProps) {
   const uploadPercent = uploadFraction === null ? 0 : Math.round(uploadFraction * 100);
   return (
-    <IntakeStep label="New workspace — Add package" watermark={watermark}>
+    <IntakeStep label="New workspace — Add package">
       <Summary draft={draft} mode={mode} />
       <div className="intake-field">
         <label htmlFor="intake-zip">Choose the DPR package</label>
@@ -174,7 +171,6 @@ interface ReviewProps extends EntryProps {
 
 export function ReviewScreen({
   mode,
-  watermark,
   draft,
   onDraft,
   busy,
@@ -187,7 +183,7 @@ export function ReviewScreen({
   onBack,
 }: ReviewProps) {
   return (
-    <IntakeStep label="New workspace — Review" watermark={watermark}>
+    <IntakeStep label="New workspace — Review">
       <dl className="intake-summary">
         <dt>Project</dt>
         <dd>{codeText(draft)}</dd>

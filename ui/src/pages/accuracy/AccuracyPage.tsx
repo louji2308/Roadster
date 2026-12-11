@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { getScoreboard } from '../../api/client';
 import type { ScoreboardResponse } from '../../api/types';
-import { StatePanel, Watermark } from '../../components/kit';
+import { StatePanel } from '../../components/kit';
 import { plural, useProjectResource } from '../coverage/useProjectResource';
 import './accuracy.css';
 
@@ -40,7 +40,6 @@ function AccuracyView({ data }: { data: ScoreboardResponse }) {
 
   return (
     <>
-      <Watermark mode={data.mode} />
       {data.run_id && <span className="accuracy-run">{`RUN   ${data.run_id}`}</span>}
 
       {accuracy === null ? (

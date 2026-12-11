@@ -13,8 +13,7 @@ import {
   StatePanel,
   Sticker,
   VerdictBadge,
-  Watermark,
-} from '../components/kit';
+  } from '../components/kit';
 import {
   SEVERITIES,
   STICKERS,
@@ -74,18 +73,16 @@ function readingFor(anchor: Anchor | undefined, value: string | undefined, norma
 function KitFindingCard({ state }: { state: Loadable<KitFinding> }) {
   const finding = state.status === 'ready' ? state.value.finding : null;
   const pending = state.status === 'loading' ? '…' : '—';
-  const synthetic = state.status === 'ready' && state.value.meta.mode === 'SYNTHETIC';
   const refutations = finding?.refutations ?? [];
   const applicable = refutations.filter((refutation) => refutation.outcome !== 'NOT_APPLICABLE');
   const survived = applicable.filter((refutation) => refutation.outcome === 'CLEARED').length;
   const [left, right] = [finding?.evidence_pair[0], finding?.evidence_pair[1]];
   return (
-    <div className="kit-stack watermark-host">
+    <div className="kit-stack">
       <StampBand />
-      <Watermark mode={synthetic ? 'SYNTHETIC' : 'REAL'} />
       <Card
         title={finding?.observation_text ?? pending}
-        eyebrow={synthetic ? 'Synthetic demo - not a measured result' : 'First finding of the first project'}
+        eyebrow="First finding of the first project"
       >
         <div className="kit-stack">
           <div className="kit-row">
