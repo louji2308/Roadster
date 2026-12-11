@@ -215,7 +215,7 @@ Single doc set (D-12). Every number comes from `docs/STATUS.md` or a run record.
 
 - [ ] P7-01 Full verification — done when: `make verify` (lint, types, tests, contract check, licence check, confidentiality check) is green; the counts are written to `docs/STATUS.md`.
 - [ ] P7-02 Playwright path green — done when: P4-15 passes in the final state.
-- [ ] P7-03 Docker decision executed — done when: either `docker compose config` and `docker build` succeed (if Docker is present), or `docker/` is deleted and D-19 says so.
+- [x] P7-03 Docker decision executed — done when: either `docker compose config` and `docker build` succeed (if Docker is present), or `docker/` is deleted and D-19 says so.
 - [ ] P7-04 Determinism — done when: two runs of the public-document set produce identical finding IDs and an identical run record hash except runtime.
 - [ ] P7-05 Confidentiality scan of the working tree — done when: the scan finds no sample path, no sample-named file, and no string from the private blocklist (the blocklist lives in `~/roadster-private/`, is never printed, and the scan prints only a count).
 - [ ] P7-06 Confidentiality scan of git history — done when: `git log --all --name-only` finds no sample path (P0-09 repeated at the freeze).
@@ -405,3 +405,4 @@ Single doc set (D-12). Every number comes from `docs/STATUS.md` or a run record.
 - P3-25 (10 Dec): ROADSTER_PARSE_TIMEOUT (default 120 s, roadster/extract/isolation.py) limits how long one PDF may take to parse. Owner decision on the default for the demo (see the explanation in the chat).
 - P3-06 PARTIAL (10 Dec): primary MoRTH shoulder letter (17 Jul 2020) located through the Internet Archive and stored as data/public/r21_morth_shoulder_width_letter.pdf (SHA-256 77b9a8a4...). Evidence and details in registry/sources.md. Owner decision needed: approve this letter as the primary provision for RC-SHOULDER-WIDTH and set its provenance grade. Until then the rule keeps its secondary provenance.
 - P3-13/P3-05 for radius, superelevation and gradient: not sourced. The 302.11 compendium has no archived copy. Superelevation and gradient need a source the owner can obtain (IRC text is licensed).
+- P7-03 DONE (11 Dec): Docker Desktop 4.102 installed and running (engine 29.10.1). 'docker compose -f docker/compose.yaml config' exit 0; 'docker compose build' exit 0 (image roadster-api built). Container started, GET /openapi.json returned 200 (14,708 bytes), then stopped with compose down.
