@@ -1,11 +1,11 @@
 # MoRTH D.O. letter PL-30(68)/82, ref. 302.11, 26 Jul 1984, item 8: flat terrain, minimum radius 230 m (ruling 360 m). Copy supplied by the owner (file 302.11 - 26.7.84.pdf).
-# Grade A (PLAN D-39). Terrain-class minimum, read for PLAN D-42. Editions disagree (1984 and 2018): the resolver reports AUTHORITY_CONFLICT where both are in force.
+# Grade A (PLAN D-39). Earlier edition for radius: governs bids before the 2018 standard (PLAN D-44). Terrain-class minimum, read for PLAN D-42. Editions disagree (1984 and 2018): the resolver reports AUTHORITY_CONFLICT where both are in force.
 id: PROV-RADIUS-MORTH-1984-FLAT
 authority: MORTH_CIRCULAR
 edition: "1984"
 issue_date: "1984-07-26"
 effective_from: null
-effective_to: null
+effective_to: "2017-12-31"
 applicability_window_days: null
 scope:
   terrain: FLAT

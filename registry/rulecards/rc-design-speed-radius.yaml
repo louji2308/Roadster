@@ -1,4 +1,4 @@
-# Terrain-class minimum radius (PLAN D-42, 11 Dec 2026). Sourced from MoRTH 302.11 (1984) and IRC:SP:73-2018 Table 2.5.
+# Terrain-class minimum radius (PLAN D-42, D-44: IRC:SP:73-2018 governs from its issue; MoRTH 302.11 (1984) is the earlier edition). Sourced from MoRTH 302.11 (1984) and IRC:SP:73-2018 Table 2.5.
 # The design-speed cross-check (R = V^2/127(e+f)) is a separate rule that stays DISABLED until a DPR states design speed in a sourced field.
 # DISABLED until the extraction produces min_horizontal_radius claims with a terrain.
 id: RC-DESIGN-SPEED-RADIUS

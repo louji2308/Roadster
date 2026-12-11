@@ -83,3 +83,25 @@ def test_shipped_shoulder_editions_follow_bid_date() -> None:
         result = run_at(shipped, when)
         assert not result.authority_conflict, when
         assert result.winner is not None and result.winner.id == expected, when
+
+
+def test_shipped_radius_editions_follow_bid_date() -> None:
+    from roadster.registry.resolver import resolve as _resolve
+
+    shipped = list(load_registry().provisions)
+
+    def radius(when: date, terrain: str):  # type: ignore[no-untyped-def]
+        return _resolve(
+            shipped,
+            parameter="min_horizontal_radius",
+            scope={"terrain": terrain},
+            dpr_date=when,
+            bid_date=when,
+        )
+
+    after = radius(date(2019, 6, 1), "PLAIN_ROLLING")
+    assert not after.authority_conflict
+    assert after.winner is not None and after.winner.id == "PROV-RADIUS-IRC-SP73-2018-PLAIN-ROLLING"
+    before = radius(date(2016, 6, 1), "FLAT")
+    assert not before.authority_conflict
+    assert before.winner is not None and before.winner.id == "PROV-RADIUS-MORTH-1984-FLAT"

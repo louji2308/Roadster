@@ -1,10 +1,10 @@
 # IRC:SP:73-2018 Table 2.5, PDF page 26: plain and rolling, absolute minimum radius 250 m (desirable 400 m). Issue month not read on the cover.
-# Grade B (PLAN D-39). Terrain-class minimum, read for PLAN D-42. Editions disagree (1984 and 2018): the resolver reports AUTHORITY_CONFLICT where both are in force.
+# Grade B (PLAN D-39). Governing radius edition from its issue (PLAN D-44). The issue month is not printed; 1 Jan 2018 is a placeholder to confirm. Terrain-class minimum, read for PLAN D-42. Editions disagree (1984 and 2018): the resolver reports AUTHORITY_CONFLICT where both are in force.
 id: PROV-RADIUS-IRC-SP73-2018-PLAIN-ROLLING
 authority: IRC_CODE
 edition: "2018"
 issue_date: "2018-01-01"
-effective_from: null
+effective_from: "2018-01-01"
 effective_to: null
 applicability_window_days: null
 scope:

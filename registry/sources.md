@@ -128,3 +128,5 @@ These give project limits and structure lists, which P3-22 needs. None of the do
 | PROV-RADIUS-MORTH-1984-MOUNTAINOUS-SNOWBOUND | Minimum radius, mountainous, snowbound, 60 m (MoRTH 302.11) | MORTH_CIRCULAR | 1984-07-26 | as above | 2 | A | as above | DISABLED card |
 | PROV-RADIUS-IRC-SP73-2018-PLAIN-ROLLING | Absolute minimum radius, plain and rolling, 250 m (IRC:SP:73-2018 Table 2.5) | IRC_CODE | 2018 | https://www.irc.gov.in | 26 | B | owner copy, git-ignored | DISABLED card |
 | PROV-RADIUS-IRC-SP73-2018-MOUNTAINOUS-STEEP | Absolute minimum radius, mountainous and steep, 75 m (IRC:SP:73-2018 Table 2.5) | IRC_CODE | 2018 | https://www.irc.gov.in | 26 | B | owner copy, git-ignored | DISABLED card |
+
+**Radius edition (PLAN D-44, 11 Dec 2026):** IRC:SP:73-2018 governs minimum radius for bids after its issue; MoRTH 302.11 (1984) is the earlier edition, ending 31 Dec 2017. The 2018 issue month is not printed on the cover, so 1 Jan 2018 is a placeholder. The 2018 classes (plain and rolling; mountainous and steep) are the classes the product uses. IRC:73-2023 was not used (paid or not available here).
