@@ -6,3 +6,4 @@ orchestration/todo/*.md merge=union
 orchestration/verify/*.md merge=union
 docs/archive/** export-ignore
 orchestration/** export-ignore
+docs/archive export-ignore
