@@ -12,8 +12,8 @@ from pathlib import PurePosixPath
 
 from contracts.models import DocType
 
-READABLE_SUFFIXES = frozenset({".pdf", ".xlsx", ".csv", ".kmz", ".pptx"})
-UNSUPPORTED_SUFFIXES = frozenset({".xls", ".docx", ".dwg", ".dxf"})
+READABLE_SUFFIXES = frozenset({".pdf", ".xlsx", ".xls", ".csv", ".ods", ".docx", ".kmz", ".pptx"})
+UNSUPPORTED_SUFFIXES = frozenset({".dwg", ".dxf"})
 PACKAGE_MANIFEST_NAME = "manifest.json"
 
 READABLE = "READABLE"

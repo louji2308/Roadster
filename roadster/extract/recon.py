@@ -27,6 +27,15 @@ def inspect_structure(path: Path) -> dict[str, int]:
                         counts["errors"] += int(cell.data_type == "e")
         finally:
             book.close()
+    elif path.suffix.lower() == ".xls":
+        import xlrd
+        book = xlrd.open_workbook(str(path))
+        counts["sheets"] += book.nsheets
+    elif path.suffix.lower() == ".ods":
+        from odf import opendocument
+        from odf.table import Table
+        doc = opendocument.load(str(path))
+        counts["sheets"] += len(doc.spreadsheet.getElementsByType(Table))
     elif path.suffix.lower() == ".csv":
         import csv
         with path.open("r", encoding="utf-8-sig", newline="") as handle:

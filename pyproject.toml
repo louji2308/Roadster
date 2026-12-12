@@ -18,6 +18,10 @@ dependencies = [
   "pdfplumber>=0.11,<1",
   "pypdfium2>=4.30,<5",
   "openpyxl>=3.1,<4",
+  "python-docx>=1.1,<2",
+  "xlrd>=2.0,<3",
+  "odfpy>=1.4,<2",
+  "pytesseract>=0.3,<1",
   "python-pptx>=1.0,<2",
   "reportlab>=4.2,<5",
   "sqlalchemy>=2.0,<3",
@@ -38,6 +42,12 @@ dev = [
 roadster = "roadster.cli:main"
 
 [project.optional-dependencies]
+# OCR engines (optional, off by default per ARCHITECTURE-TARGET S4-O). Tesseract also needs
+# the system binary; PaddleOCR pulls a large model set.
+ocr = [
+  "pytesseract>=0.3,<1",
+  "paddleocr>=2.7,<3",
+]
 # pip fallback mirror of the uv dev group; keep in sync with requirements/all.txt
 dev = [
   "pytest>=8.3,<9",

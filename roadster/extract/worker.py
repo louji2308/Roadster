@@ -38,10 +38,16 @@ def main() -> int:
                 "coverage": result.coverage.model_dump(mode="json"),
                 "error": result.error,
             }
-        elif kind in ("xlsx", "csv"):
+        elif kind in ("xlsx", "xls", "csv", "ods"):
             if kind == "csv":
                 from roadster.extract.workbook import extract_csv
                 payload = {"items": [asdict(cell) for cell in extract_csv(path)]}
+            elif kind == "xls":
+                from roadster.extract.workbook import extract_xls
+                payload = {"items": [asdict(cell) for cell in extract_xls(path)]}
+            elif kind == "ods":
+                from roadster.extract.workbook import extract_ods
+                payload = {"items": [asdict(cell) for cell in extract_ods(path)]}
             else:
                 from roadster.extract.workbook import extract_workbook
                 payload = {"items": [asdict(cell) for cell in extract_workbook(path)]}

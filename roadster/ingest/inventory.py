@@ -6,7 +6,7 @@ from pathlib import Path
 
 from contracts.models import DocType
 
-SUPPORTED_FORMATS = frozenset({"pdf", "xlsx", "kmz", "pptx"})
+SUPPORTED_FORMATS = frozenset({"pdf", "xlsx", "xls", "csv", "ods", "docx", "kmz", "pptx"})
 
 
 @dataclass(frozen=True)

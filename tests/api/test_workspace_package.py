@@ -149,7 +149,7 @@ def _wait(client: TestClient, job_id: str) -> dict:
 
 def test_run_with_only_unreadable_files_fails_with_a_reason(client: TestClient) -> None:
     client.post("/api/projects", json=NEW_PROJECT)
-    zipped = _zip_bytes([("notes.txt", b"hello"), ("sheet.xls", b"binary")])
+    zipped = _zip_bytes([("notes.txt", b"hello"), ("sheet.dwg", b"binary")])
     upload = client.post(
         f"/api/projects/{NEW_PROJECT['id']}/package",
         files={"file": ("p.zip", zipped, "application/zip")},

@@ -109,7 +109,7 @@ class IsolatedDocument:
 
 def extract_document_isolated(path: Path) -> IsolatedDocument:
     kind = path.suffix.lower().removeprefix(".")
-    if kind not in {"xlsx", "csv", "kmz", "pptx"}:
+    if kind not in {"xlsx", "xls", "csv", "ods", "kmz", "pptx"}:
         return IsolatedDocument(items=(), error="UNREADABLE")
     try:
         payload = _request(path, kind)

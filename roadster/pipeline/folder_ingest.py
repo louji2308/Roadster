@@ -18,7 +18,7 @@ from roadster.pipeline.cache import sha256_file
 
 def _classify(path: Path) -> tuple[str, str]:
     suffix = path.suffix.lower()
-    if suffix not in {".pdf", ".xlsx", ".csv", ".kmz", ".pptx"}:
+    if suffix not in {".pdf", ".xlsx", ".xls", ".csv", ".ods", ".docx", ".kmz", ".pptx"}:
         return "OTHER", "UNSUPPORTED_EXTENSION"
     with path.open("rb") as stream:
         header = stream.read(8)
@@ -26,12 +26,16 @@ def _classify(path: Path) -> tuple[str, str]:
         return ("OTHER", "OK") if header.startswith(b"%PDF-") else ("OTHER", "INVALID_HEADER")
     if suffix == ".csv":
         return "OTHER", "OK"
+    if suffix in (".xls",):
+        return "OTHER", "OK"
+    if suffix == ".ods":
+        return "OTHER", "OK"
     if not header.startswith(b"PK\x03\x04"):
         return "OTHER", "INVALID_HEADER"
     try:
         with zipfile.ZipFile(path) as archive:
             names = archive.namelist()
-            marker = {".xlsx": "xl/", ".pptx": "ppt/", ".kmz": None}[suffix] if suffix != ".csv" else None
+            marker = {".xlsx": "xl/", ".pptx": "ppt/", ".docx": "word/", ".kmz": None}[suffix] if suffix not in (".csv", ".xls", ".ods") else None
             valid = (
                 any(name.lower().endswith(".kml") for name in names)
                 if marker is None
@@ -41,7 +45,7 @@ def _classify(path: Path) -> tuple[str, str]:
         valid = False
     if not valid:
         return "OTHER", "INVALID_CONTAINER"
-    return {".xlsx": "OTHER", ".csv": "OTHER", ".kmz": "KMZ", ".pptx": "SLIDES"}[suffix], "OK"
+    return {".xlsx": "OTHER", ".xls": "OTHER", ".csv": "OTHER", ".ods": "OTHER", ".docx": "OTHER", ".kmz": "KMZ", ".pptx": "SLIDES"}[suffix], "OK"
 
 
 @contextmanager

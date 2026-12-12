@@ -54,7 +54,7 @@ from roadster.pipeline.cache import read_json
 INGEST_VERSION = "1"
 EXTRACT_VERSION = "10"
 LEDGER_VERSION = "1"
-TABULAR_FORMATS = frozenset({"pdf", "xlsx", "csv"})
+TABULAR_FORMATS = frozenset({"pdf", "docx", "xlsx", "xls", "csv", "ods"})
 STRUCTURED_FORMATS = frozenset({"kmz", "pptx"})
 _CELL = re.compile(r"^([A-Z]+)([0-9]+)$")
 CHECKED_PAGE_KIND = "text"
@@ -217,6 +217,9 @@ def _tables(document: PackageDocument) -> tuple[list[LedgerTable], str]:
 
 def _read_pdf(document: PackageDocument, reader: PageReader | None):
     """One document read. With a reader, pages already in the page store are never re-read."""
+    if document.path.suffix.lower() == ".docx":
+        from roadster.extract.docx import extract_docx
+        return extract_docx(document.path)
     if reader is not None and document.sha256:
         return reader.read(document.path, document.sha256)
     return extract_pdf_isolated(document.path)
@@ -225,6 +228,12 @@ def _read_pdf(document: PackageDocument, reader: PageReader | None):
 def _read_tables(
     document: PackageDocument, reader: PageReader | None = None
 ) -> tuple[list[LedgerTable], str, list[ReadUnit], tuple[WorkbookCell, ...]]:
+    if document.format == "docx":
+        result = _read_pdf(document, reader)
+        if result.error is not None:
+            raise ValueError(result.error)
+        units = [ReadUnit(kind="page", ref=page.number, read=True, reason=None) for page in result.pages]
+        return [], "docx-text", units, ()
     if document.format == "pdf":
         result = _read_pdf(document, reader)
         if result.error is not None:
@@ -254,6 +263,12 @@ def _read_tables(
     if document.format == "csv":
         from roadster.extract.workbook import extract_csv
         cells = extract_csv(document.path)
+    elif document.format == "xls":
+        from roadster.extract.workbook import extract_xls
+        cells = extract_xls(document.path)
+    elif document.format == "ods":
+        from roadster.extract.workbook import extract_ods
+        cells = extract_ods(document.path)
     else:
         cells = extract_workbook(document.path)
     sheets = sorted({item.sheet for item in cells})
@@ -328,7 +343,7 @@ def extract_document(
         if unmapped is not None:
             unmapped.extend(batch.unmapped)
     inconclusive: set[int] = set()
-    if document.format == "pdf":
+    if document.format in ("pdf", "docx"):
         try:
             engine_claims, inconclusive = _pdf_engine_claims(document, reader)
         except Exception:
