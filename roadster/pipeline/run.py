@@ -24,7 +24,9 @@ from contracts.models import (
 )
 
 from roadster import REPO_ROOT, REVIEW_NOTICE
+from roadster.extract.pages import PAGE_READER_VERSION, PageReader
 from roadster.ledger.repository import Repository
+from roadster.pagemap.store import PageStore
 from roadster.pipeline.cache import (
     StepCache,
     key_for,
@@ -65,6 +67,7 @@ SKEPTIC_VERSION = "3"
 INTERNAL_PROVENANCE = Provenance.A
 DEFAULT_OUT = REPO_ROOT / ".private" / "pipeline-run"
 EXTRACTION_FILE = "extraction.json"
+PAGE_MAP_FILE = "pagemap.json"
 ABSTENTIONS_FILE = "abstentions.json"
 STEPS = ("ingest", "extract", "ledger", "engines", "skeptic")
 
@@ -82,7 +85,14 @@ def run_pipeline(
     package: Path,
     out: Path | None = None,
     progress: Callable[[str], None] | None = None,
+    page_store: Path | None = None,
 ) -> RunResult:
+    """Run every step on one staged package.
+
+    `page_store` is where page artifacts live. It should be a folder that outlives one run (the
+    workspace's own store) so a resubmission only re-reads changed pages; by default it sits under
+    `out`, which is enough to stop a document being read twice inside one run.
+    """
     out = out if out is not None else DEFAULT_OUT
     if not (package / "manifest.json").is_file():
         raise FileNotFoundError(f"no staged package at {package}")
@@ -111,8 +121,11 @@ def run_pipeline(
 
     report("extract")
     claims_path = out / "claims.json"
-    extract_key = key_for("extract", EXTRACT_VERSION, ingest_key)
+    extract_key = key_for("extract", EXTRACT_VERSION, PAGE_READER_VERSION, ingest_key)
     extraction_path = out / EXTRACTION_FILE
+    page_map_path = out / PAGE_MAP_FILE
+    pages = PageStore(page_store if page_store is not None else out / "page-store")
+    reader = PageReader(pages)
     if cache.cached("extract", extract_key, claims_path):
         payload = read_json(claims_path)
         statuses, claims = load_claims(payload)
@@ -121,15 +134,27 @@ def run_pipeline(
         steps["extract"] = "cached"
     else:
         unmapped_items: list[UnmappedHeader] = []
-        statuses, claims, records = extract_package(documents, unmapped_items)
+        statuses, claims, records = extract_package(documents, unmapped_items, reader=reader)
         unmapped_data = unmapped_rows(unmapped_items)
         write_json(claims_path, claims_payload(statuses, claims, records, unmapped_data))
+        write_json(page_map_path, reader.page_map_payload())
         cache.record("extract", extract_key, claims_path)
         steps["extract"] = "ran"
     write_json(
         extraction_path,
         {"mode": manifest["mode"], "records": records, "unmapped": unmapped_data},
     )
+    if not page_map_path.is_file():
+        write_json(
+            page_map_path,
+            {
+                "version": PAGE_READER_VERSION,
+                "summary": {"pages": 0, "classes": {}, "cost": {}},
+                "documents": [],
+                "pages": [],
+                "note": "the extraction step was cached and this run recorded no page map",
+            },
+        )
 
     report("ledger")
     ledger_path = out / "ledger.sqlite"

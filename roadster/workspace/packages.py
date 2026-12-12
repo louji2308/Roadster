@@ -56,7 +56,7 @@ def sha256_of(path: Path) -> str:
 
 
 def package_manifest_of(package_dir: Path) -> dict[str, Any] | None:
-    """The package's own manifest.json (synthetic packages carry one), or None."""
+    """The package's own manifest.json, if the uploader included one. Untrusted (PLAN D-51)."""
     path = package_dir / "manifest.json"
     if not path.is_file():
         return None
@@ -73,43 +73,34 @@ def package_mode(package_dir: Path) -> Mode:
     return Mode.REAL
 
 
-def _declared_documents(package_dir: Path) -> dict[str, dict[str, Any]]:
-    payload = package_manifest_of(package_dir)
-    documents = payload.get("documents") if payload else None
-    if not isinstance(documents, list):
-        return {}
-    declared: dict[str, dict[str, Any]] = {}
-    for entry in documents:
-        if isinstance(entry, dict) and isinstance(entry.get("path"), str):
-            declared[PurePosixPath(entry["path"]).as_posix()] = entry
-    return declared
-
-
 def _doc_id(relative: str, digest: str) -> str:
     stem = re.sub(r"[^a-z0-9]+", "-", PurePosixPath(relative).stem.lower()).strip("-")
     return f"{stem[:32] or 'doc'}-{digest[:6]}"
 
 
 def inventory(package_dir: Path) -> list[InventoryItem]:
-    """Every file in the package, in path order, with its readability and document identity."""
-    declared = _declared_documents(package_dir)
+    """Every file in the package, in path order, with its readability and document identity.
+
+    The package's own `manifest.json` is untrusted input (PLAN D-51, closing D-08): it cannot set the
+    document id, type, revision or page count. Identity comes from the bytes (hash), the type from the
+    filename as a suggestion that the officer confirms, and the page count from the PDF itself. The
+    declared values are not read here at all, so they cannot leak in through a gap.
+    """
     items: list[InventoryItem] = []
     files = [path for path in package_dir.rglob("*") if path.is_file()]
     for path in sorted(files, key=lambda item: item.relative_to(package_dir).as_posix()):
         relative = path.relative_to(package_dir).as_posix()
         status, reason = classify(relative)
         digest = sha256_of(path)
-        entry = declared.get(relative)
         doc_id: str | None = None
         doc_type: str | None = None
         revision = "unknown"
         measured = _pdf_pages(path) if status == READABLE and path.suffix.lower() == ".pdf" else None
-        pages = measured if measured is not None else _declared_pages(entry)
+        pages = measured
         if status != PACKAGE_MANIFEST:
-            doc_id = str(entry["id"]) if entry and entry.get("id") else _doc_id(relative, digest)
+            doc_id = _doc_id(relative, digest)
         if status == READABLE:
-            doc_type = _declared_type(entry) if entry else document_type(relative).value
-            revision = str(entry.get("revision", "unknown")) if entry else "unknown"
+            doc_type = document_type(relative).value
         items.append(
             InventoryItem(
                 path=relative,
@@ -134,16 +125,6 @@ def _pdf_pages(path: Path) -> int | None:
             return len(pdf.pages)
     except Exception:
         return None
-
-
-def _declared_pages(entry: dict[str, Any] | None) -> int | None:
-    value = entry.get("pages") if entry else None
-    return value if isinstance(value, int) and not isinstance(value, bool) else None
-
-
-def _declared_type(entry: dict[str, Any] | None) -> str:
-    value = entry.get("type") if entry else None
-    return value if isinstance(value, str) and value in _DOC_TYPES else DocType.OTHER.value
 
 
 def package_manifest(

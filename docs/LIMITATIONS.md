@@ -26,11 +26,14 @@ Machine output in this product is marked MACHINE-GENERATED — FOR OFFICER REVIE
 ## 4. Reading the documents
 
 - **Bare chainage forms abstain** (`12.480`, `Km 12/480`, `12/480`) when the cell has no chainage header. Only a chainage header lets them parse (P2-30). The `km.metres` group must be exactly three digits; `12.5` abstains (`tests/ledger/test_chainage_context.py`).
-- **No OCR.** Only text layers are read (`roadster/ledger/confidence.py`). A scanned page with no text layer is not read. Whether coverage names each such page is not verified.
+- **No OCR.** Only text layers are read (`roadster/ledger/confidence.py`). A scanned page with no text layer is not read, and coverage names each such page (asserted by `tests/extract/test_pdf.py` and the per-page extraction records).
 - **KMZ and PPTX are read in a limited way.** KMZ placemarks and PPTX slide text become claims (`roadster/pipeline/extract.py`). The KMZ spacing engine uses a geometric helper outside Decimal (`roadster/engines/kmz/engine.py`), and its rule is ADVISORY in the policy. Slides are read as text only. The tests build their inputs in code (`tests/pipeline/test_structured_formats.py`).
-- **Table anchors may carry default confidence.** PLAN §2.2 (P-6) records a default of 0.0 for table anchors, so finding confidence is weakly measured. Not re-checked.
+- **Table anchors may carry default confidence.** PLAN §2.2 (P-6) recorded a default of 0.0 for table anchors. The adapter now uses the measured `table_confidence` (P2-26, closed). The workbook and flat-text paths are unchanged.
+- **A page is classified but not routed.** The page map (`roadster/pagemap/map.py`) labels every page as digital text, scan, hybrid, drawing, broken font or blank, and the label is in `pagemap.json`. Nothing acts on it yet: every page is still read the same way, there is no OCR fallback for the scan/hybrid/broken-font classes and no drawing parser for the drawing classes (`TODO` U-2-01, U-7-01).
+- **`PHOTO`, `ENCRYPTED` and `NOT_READ` are defined page classes that no page currently receives.** A photograph cannot be told from a scan without reading the pixels; an encrypted document has no pages to map; nothing is routed away from reading, so nothing is `NOT_READ`.
 - **Evidence cells are empty for workspaces** (PLAN P-15). Not re-checked.
-- **The package's own `manifest.json` can still set document type, id and revision** (`roadster/workspace/packages.py`). Decision D-08 says it cannot. A file whose type is not confirmed takes its type from the filename rule. Open.
+- **A page or document that was not read is recorded, not skipped.** Unreadable pages are named per document and per rule. What is still missing is a per-page-class certificate (which pages are drawings, scans or charts) — the page map records it, the certificate does not yet serve it (`TODO` U-1-04).
+- **The package's own `manifest.json` cannot set document type, id, revision or page count** (closed 12 Dec, PLAN D-51). A file whose type is not confirmed takes its type from the filename rule; an unconfirmed type is `OTHER` and is not compared.
 - **The third public schedule is typed OTHER**, and OTHER documents are not compared (`roadster/pipeline/run.py` notes). Its type decision is open (P3-19).
 
 ## 5. Cross-document keys
@@ -58,3 +61,30 @@ Machine output in this product is marked MACHINE-GENERATED — FOR OFFICER REVIE
 - The residual-defect estimate from `docs/Idea.md` §6.10.
 - Completeness rules keyed to the DPR checklist (`docs/Idea.md` §6.11).
 - A consultant-level quality rollup.
+
+## 9. The target architecture and its not-read list
+
+The forward design is `docs/ARCHITECTURE-TARGET.md` (PLAN D-46, items in `TODO.md` P9). It is a target, not a description of this build. This section records, topic by topic, what the current code does not read or cannot check, so that a reader of the target design does not mistake it for the shipped product.
+
+| Topic | Not read or not checked today |
+|---|---|
+| Package formats | Nested archives and encrypted archives are not unpacked. There are no compression-ratio or nesting-depth limits on a zip (S0 is partial: entry count, unpacked size and ratio limits exist in `roadster/workspace/limits.py`; nesting depth does not). |
+| File formats | XLS, DOC, ODT, RTF, CSV, JPG, PNG, TIFF and DXF are not read. There is no format converter. Only PDF, XLSX, KMZ and PPTX are read. |
+| Document types | The type is a filename suggestion plus the officer's confirmation. A file typed OTHER is not compared, and the count of findings it blocks is not shown on the coverage page. |
+| Text | Reading order is the text layer's order; there is no XY-cut, no header/footer stripping, no watermark removal, no printed-versus-physical page number mapping and no section tree. |
+| Tables | No multi-page stitching and no borderless-table extraction. A ruled table is read by pdfplumber's lattice and stream modes only. |
+| Drawings | Drawings are not read at all: no title block, notes, callouts, dimensions, legends or drawing-embedded tables. |
+| Drawing elements | Nothing. There is no drawing parser and no symbol dictionary. |
+| Scanned documents | No OCR. A page with no text layer is recorded as unreadable and appears in coverage with its page number. |
+| Charts and graphs | Not detected as a class and not read. Values on a plot are never extracted. |
+| Maps and geospatial | KMZ placemarks only. No KML lines, GeoJSON or shapefiles, no CRS handling, no linear referencing against an alignment, and no geometry-versus-chainage comparison. |
+| Photographs and media | Not catalogued. No EXIF GPS or date, no thumbnail, no caption link to the chainage spine. |
+| PDF variants | Encrypted or corrupt PDFs make the whole document UNREADABLE; there is no per-page recovery from that state. Hybrid pages are not distinguished from text pages. |
+| Equations | Excel formulas are read as text, never evaluated. No unit layer, no recomputation of a shown calculation as a finding family. |
+| Data inconsistencies | Only the rule families in `policy/severity.yaml`. No revision-mismatch, unit-mismatch, formula-versus-cached-value, hidden-row, cross-reference or geometric-chainage families. |
+| Revisions and versions | The revision comes from the officer's confirmation or the filename, with no title block or footer read. There is no page lineage and no unchanged-page reuse. |
+| Metadata and cross-references | File metadata is not read as a revision hint, and there is no cross-reference graph: a dangling "see Table 5.3" is not detected. |
+
+Measured behaviour of the current build, for contrast: 236 public pages, 3,863 claims, 145 s, 0 findings (`docs/STATUS.md`).
+
+Built since that run, and described in `docs/ARCHITECTURE.md` §11: the page map (every page classified and recorded), the content-addressed page store, and the page-level cache with per-chunk failure isolation. On a 45-page public document the second read of the same bytes fell from 27.5 s to 2.6 s because no page was re-parsed. Routing, OCR, the two-read rule, the link layer and page lineage are not built; the items are open in `TODO.md` P9.

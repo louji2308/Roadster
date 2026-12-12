@@ -1,5 +1,11 @@
-"""Extract anchored text from locally supplied digital PDFs."""
+"""Extract anchored text from locally supplied digital PDFs.
 
+Each page also carries the cheap features the page map needs (size, font sizes, image area, line and
+rectangle counts). They cost nothing extra: pdfplumber already has them while the page is open, and
+re-opening a page later is the expensive part.
+"""
+
+from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -12,6 +18,7 @@ class Word:
     text: str
     page: int
     bbox: tuple[float, float, float, float]
+    size: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -36,6 +43,14 @@ class Page:
     kind: str
     tables: tuple[Table, ...]
     characters: tuple[Word, ...]
+    width: float = 0.0
+    height: float = 0.0
+    rotation: int = 0
+    font_sizes: tuple[float, ...] = ()
+    image_area: float = 0.0
+    line_count: int = 0
+    rect_count: int = 0
+    failed: bool = False
 
 
 @dataclass(frozen=True)
@@ -45,7 +60,13 @@ class PdfResult:
     error: str | None = None
 
 
-def extract_pdf(path: Path) -> PdfResult:
+def extract_pdf(path: Path, page_numbers: Iterable[int] | None = None) -> PdfResult:
+    """Read a PDF, or only the 1-based page numbers given.
+
+    A selective read is how the page-level cache avoids work: pages already in the page store are
+    never re-read, and the caller assembles the document from the store plus this read.
+    """
+    wanted = None if page_numbers is None else {int(number) for number in page_numbers}
     pages: list[Page] = []
     unreadable: list[int] = []
     try:
@@ -60,6 +81,8 @@ def extract_pdf(path: Path) -> PdfResult:
         )
     with pdf:
         for number, page in enumerate(pdf.pages, 1):
+            if wanted is not None and number not in wanted:
+                continue
             try:
                 pages.append(_extract_page(page, number))
                 if pages[-1].kind != "text":
@@ -67,7 +90,16 @@ def extract_pdf(path: Path) -> PdfResult:
             except Exception:
                 unreadable.append(number)
                 pages.append(
-                    Page(number=number, words=(), kind="unreadable", tables=(), characters=())
+                    Page(
+                        number=number,
+                        words=(),
+                        kind="unreadable",
+                        tables=(),
+                        characters=(),
+                        width=float(getattr(page, "width", 0.0) or 0.0),
+                        height=float(getattr(page, "height", 0.0) or 0.0),
+                        failed=True,
+                    )
                 )
     return PdfResult(
         pages=tuple(pages),
@@ -88,6 +120,7 @@ def _extract_page(page, number: int) -> Page:
             text=char["text"],
             page=number,
             bbox=(char["x0"], char["top"], char["x1"], char["bottom"]),
+            size=float(char.get("size", 0.0) or 0.0),
         )
         for char in page.chars
     )
@@ -120,4 +153,24 @@ def _extract_page(page, number: int) -> Page:
                         )
                     )
         tables.append(Table(cells=tuple(cells)))
-    return Page(number=number, words=words, kind=kind, tables=tuple(tables), characters=characters)
+    width = float(getattr(page, "width", 0.0) or 0.0)
+    height = float(getattr(page, "height", 0.0) or 0.0)
+    image_area = sum(
+        max(0.0, float(image.get("x1", 0.0)) - float(image.get("x0", 0.0)))
+        * max(0.0, float(image.get("bottom", 0.0)) - float(image.get("top", 0.0)))
+        for image in page.images
+    )
+    return Page(
+        number=number,
+        words=words,
+        kind=kind,
+        tables=tuple(tables),
+        characters=characters,
+        width=width,
+        height=height,
+        rotation=int(getattr(page, "rotation", 0) or 0),
+        font_sizes=tuple(char.size for char in characters if char.size > 0),
+        image_area=image_area,
+        line_count=len(page.lines),
+        rect_count=len(page.rects),
+    )

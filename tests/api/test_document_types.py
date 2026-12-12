@@ -76,7 +76,7 @@ def test_a_confirmed_type_is_the_type_the_next_run_stages(
     manifest = _with_package(client)
     staged: dict[str, str] = {}
 
-    def fake_pipeline(*, package: Path, out: Path, progress=None):
+    def fake_pipeline(*, package: Path, out: Path, progress=None, page_store=None):
         documents = read_json(package / "manifest.json")["documents"]
         staged.update({item["sha256"]: item["type"] for item in documents})
         raise RuntimeError("stop after staging")

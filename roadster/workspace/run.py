@@ -31,6 +31,7 @@ from roadster.workspace.packages import (
 from roadster.workspace.view import build_view, write_view
 
 STAGING_DIR = ".run-staging"
+PAGE_STORE_DIR = ".page-store"
 STEP_PERCENT = {"ingest": 5.0, "extract": 20.0, "ledger": 40.0, "engines": 55.0, "skeptic": 80.0}
 STORE_PERCENT = 92.0
 Reporter = Callable[[str, float], None]
@@ -61,7 +62,12 @@ def run_workspace(workspace: Path, project: Project, report: Reporter) -> dict[s
             report(step, STEP_PERCENT.get(step, 0.0))
 
         try:
-            result = run_pipeline(package=stage, out=out, progress=on_step)
+            result = run_pipeline(
+                package=stage,
+                out=out,
+                progress=on_step,
+                page_store=workspace / PAGE_STORE_DIR,
+            )
         except Exception as exc:
             raise WorkspaceError(
                 "PIPELINE_ERROR",

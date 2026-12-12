@@ -30,6 +30,7 @@ from roadster.engines.interval.claims import claims_from_table as interval_claim
 from roadster.engines.kmz.claims import claims_from_placemarks, claims_from_structure_table
 from roadster.extract.isolation import extract_pdf_isolated
 from roadster.extract.kmz import extract_placemarks
+from roadster.extract.pages import PageReader
 from roadster.extract.prose import claims_from_prose
 from roadster.extract.slides import extract_slide_text
 from roadster.extract.workbook import WorkbookCell, extract_workbook
@@ -44,7 +45,7 @@ from roadster.match.patterns import pattern
 from roadster.pipeline.cache import read_json
 
 INGEST_VERSION = "1"
-EXTRACT_VERSION = "9"
+EXTRACT_VERSION = "10"
 LEDGER_VERSION = "1"
 TABULAR_FORMATS = frozenset({"pdf", "xlsx"})
 STRUCTURED_FORMATS = frozenset({"kmz", "pptx"})
@@ -207,9 +208,18 @@ def _tables(document: PackageDocument) -> tuple[list[LedgerTable], str]:
     return tables, extractor
 
 
-def _read_tables(document: PackageDocument) -> tuple[list[LedgerTable], str, list[ReadUnit]]:
+def _read_pdf(document: PackageDocument, reader: PageReader | None):
+    """One document read. With a reader, pages already in the page store are never re-read."""
+    if reader is not None and document.sha256:
+        return reader.read(document.path, document.sha256)
+    return extract_pdf_isolated(document.path)
+
+
+def _read_tables(
+    document: PackageDocument, reader: PageReader | None = None
+) -> tuple[list[LedgerTable], str, list[ReadUnit]]:
     if document.format == "pdf":
-        result = extract_pdf_isolated(document.path)
+        result = _read_pdf(document, reader)
         if result.error is not None:
             raise ValueError(result.error)
         units = [
@@ -261,7 +271,10 @@ def _read_placemarks_or_slides(
 
 
 def extract_document(
-    document: PackageDocument, unmapped: list[UnmappedHeader] | None = None
+    document: PackageDocument,
+    unmapped: list[UnmappedHeader] | None = None,
+    *,
+    reader: PageReader | None = None,
 ) -> tuple[list[Claim], str, list[dict[str, Any]]]:
     """Claims, status and extraction records for one document; a failure never aborts the run.
 
@@ -275,7 +288,7 @@ def extract_document(
     if document.format not in TABULAR_FORMATS:
         return [], "NOT_TABULAR", [_document_record(document, "NOT_TABULAR", 0)]
     try:
-        tables, extractor, units = _read_tables(document)
+        tables, extractor, units = _read_tables(document, reader)
     except Exception:
         return [], "UNREADABLE", [_document_record(document, "UNREADABLE", 0)]
     context = TableContext(
@@ -294,7 +307,7 @@ def extract_document(
     inconclusive: set[int] = set()
     if document.format == "pdf":
         try:
-            engine_claims, inconclusive = _pdf_engine_claims(document)
+            engine_claims, inconclusive = _pdf_engine_claims(document, reader)
         except Exception:
             return claims, "UNREADABLE", [_document_record(document, "UNREADABLE", len(claims))]
         claims.extend(engine_claims)
@@ -373,10 +386,12 @@ def _alias(claim: Claim, attribute: str, **changes: Any) -> Claim:
     return claim.model_copy(update={"id": identifier, "attribute": attribute, **changes})
 
 
-def _pdf_engine_claims(document: PackageDocument) -> tuple[list[Claim], set[int]]:
+def _pdf_engine_claims(
+    document: PackageDocument, reader: PageReader | None = None
+) -> tuple[list[Claim], set[int]]:
     """Engine claims for one PDF, and the pages holding an unmatched schedule-like table."""
 
-    result = extract_pdf_isolated(document.path)
+    result = _read_pdf(document, reader)
     if result.error is not None:
         raise ValueError(result.error)
     design_chainages = any(
@@ -604,12 +619,16 @@ def _cost_claims(
 def extract_package(
     documents: list[PackageDocument],
     unmapped: list[UnmappedHeader] | None = None,
+    *,
+    reader: PageReader | None = None,
 ) -> tuple[dict[str, str], list[Claim], list[dict[str, Any]]]:
     statuses: dict[str, str] = {}
     claims: list[Claim] = []
     records: list[dict[str, Any]] = []
     for document in documents:
-        extracted, status, document_records = extract_document(document, unmapped)
+        extracted, status, document_records = extract_document(
+            document, unmapped, reader=reader
+        )
         statuses[document.id] = status
         records.extend(document_records)
         claims.extend(_engine_claims(extracted, document.type))

@@ -4,7 +4,9 @@ Prototype; confers no right or preference in any NHAI procurement.
 
 This file describes the code in the repository on 9 Dec 2026. Every finding and export that Roadster produces is marked MACHINE-GENERATED — FOR OFFICER REVIEW. AWS is not used.
 
-File name: `ARCHITECTURE.md` is the only architecture file at the top of `docs/`. The owner file was archived to `docs/archive/Architecture.md` (PLAN D-12).
+File name: `ARCHITECTURE.md` is the as-built architecture file. The owner file was archived to `docs/archive/Architecture.md` (PLAN D-12). The forward design the owner supplied on 12 Dec is `docs/ARCHITECTURE-TARGET.md` (PLAN D-46): it is a target, not a description of the code, and a line moves from it into this file only when the item is implemented and verified. Work items are in `TODO.md` P9.
+
+Sections below describe the code as it stood on 11 Dec. Where a P9 item has since landed, the section says so.
 
 ## 1. Overview
 
@@ -105,6 +107,17 @@ Each step writes one artifact in the run folder. A step is skipped when its inpu
 
 ## 10. Open items
 
-- The package's own `manifest.json` can still set document type, document id and revision (`_declared_documents` in roadster/workspace/packages.py). Decision D-08 says it cannot. Open.
+- ~~The package's own `manifest.json` can still set document type, document id and revision.~~ **Closed 12 Dec (PLAN D-51, TODO U-5-01).** `roadster/workspace/packages.py` no longer reads the declared values at all: identity is the file hash, the type is the filename suggestion plus the officer's confirmation, the revision is `unknown` until a trusted source says otherwise, and the page count is measured from the PDF. Test: `tests/unit/test_manifest_untrusted.py`.
+- The page map and page-level cache (TODO U-1-01…U-1-04) are new on 12 Dec and are described in §11. The other P9 items are not built.
 - None for the image: it builds and serves the API (P7-03, 11 Dec 2026).
 - Further limits are in `docs/LIMITATIONS.md`.
+
+## 11. Page map and page-level cache (built 12 Dec)
+
+The design is `docs/ARCHITECTURE-TARGET.md` §S2/S4. This section records only what runs.
+
+- **Page map** (`roadster/pagemap/map.py`). Each PDF page gets one record: class, flags, size, character and word counts, font sizes, garbled ratio, image area ratio, line and rectangle counts, table count, heading, keywords, a text fingerprint and a cost estimate. Classes built: `DIGITAL_TEXT`, `SCANNED`, `HYBRID_OCR`, `VECTOR_DRAWING`, `RASTER_DRAWING`, `BROKEN_FONT`, `BLANK`, `CORRUPT`. `PHOTO`, `ENCRYPTED` and `NOT_READ` are defined but not produced: telling a photograph from a scan needs the pixels, an encrypted document has no pages to map, and nothing is routed away yet. The record is written to `pagemap.json` in the run folder (`roadster/pipeline/run.py`, `PAGE_MAP_FILE`).
+- **Page store** (`roadster/pagemap/store.py`). One JSON artifact per page, keyed by `(file_sha, page_index, extractor, version)` and addressed by content hash; writes are atomic; the document's page count is stored beside the artifacts. A corrupt or wrongly keyed artifact is a cache miss, never a crash.
+- **Page reader** (`roadster/extract/pages.py`). Reads only missing pages, in chunks of 40, each chunk in its own child process with its own timeout; a failed chunk marks only its pages `unreadable` and is recorded as a `CORRUPT` document entry in the page map. Chunks run on up to four threads. A second read of the same bytes reads no page at all. Workspace runs keep the store at `<workspace>/.page-store`, so a resubmission re-reads only changed pages.
+- **Measured on 12 Dec** (public document, 45 pages, `data/public/r18_nhai_schedules_a_to_d.pdf`): the previous path read the document twice per run (once for tables, once for engine claims) — 27.3 s + 27.5 s = 54.8 s. The new path reads it once (28.9 s, 45 pages) and reassembles the second read from the store in 2.6 s. Both reads return the same 45 page numbers. This is one document on one machine; it is not a general benchmark.
+- **What is not built:** routing (pages are still all read), OCR, the two-read rule for Critical/Major, the link layer, and page lineage. See `TODO.md` U-2-01…U-8-01.

@@ -241,6 +241,90 @@ Single doc set (D-12). Every number comes from `docs/STATUS.md` or a run record.
 
 ---
 
+## P9 — Upgraded architecture (target design, recorded 12 Dec)
+
+Source: `docs/ARCHITECTURE-TARGET.md` (PLAN D-46). The target file is the design; this phase is the
+work. Items follow the target file's §17 order. Nothing in this phase may be marked `[x]` on the
+strength of the design text: each item needs its own evidence line.
+
+### Phase 1 — page map, page-level cache, per-page failure isolation
+
+- [x] U-1-01 Page map (S2) — done when: every page of every PDF in a run has a record with class,
+  features, keywords and heading, written to `pagemap.json`; classes cover DIGITAL_TEXT, SCANNED,
+  HYBRID_OCR, VECTOR_DRAWING, RASTER_DRAWING, BROKEN_FONT, PHOTO, BLANK, CORRUPT; a classification test
+  builds each class from a PDF rendered in code (no shipped fixture).
+  - Evidence: `roadster/pagemap/map.py`, written by `roadster/pipeline/run.py` (`PAGE_MAP_FILE`).
+    `uv run pytest tests/pagemap tests/pipeline/test_page_map_run.py -q` 22 passed. PHOTO, ENCRYPTED and
+    NOT_READ are defined but not produced (a photograph needs the pixels); recorded in
+    `docs/LIMITATIONS.md` §9.
+- [x] U-1-02 Content-addressed page store and page-level cache — done when: a page artifact is keyed
+  `(file_sha, page_index, extractor, version)`; a second run on identical bytes reads no page from the
+  PDF; a changed page is the only page re-read.
+  - Evidence: `roadster/pagemap/store.py`, `roadster/extract/pages.py`; tests
+    `tests/pagemap/test_page_store.py`, `tests/pagemap/test_page_reader.py`
+    (`test_a_second_read_opens_no_page_of_the_pdf`, `test_only_the_missing_page_is_read_again`).
+    Measured on the 45-page public document: second read 27.5 s → 2.6 s, 0 pages parsed.
+- [x] U-1-03 Per-page failure isolation — done when: a PDF is read in page chunks, each chunk in a child
+  process with its own timeout, and a chunk that fails or times out marks only its pages UNREADABLE
+  while the other chunks still produce claims.
+  - Evidence: `roadster/extract/pages.py` (`_read_chunks`, 40-page chunks, per-chunk child process); test
+    `tests/pagemap/test_page_reader.py::test_a_failed_chunk_marks_only_its_own_page_unreadable`. The chunk
+    is one child process with its own timeout, not one process per page: that is a cut against the target
+    text, recorded in the change log.
+- [ ] U-1-04 Page-keyed certificate — done when: the coverage certificate reports, per page class,
+  pages processed, unreadable and not requested, with the reason for each unassessed page.
+  - Progress: the page map gives the class counts (`pagemap.json`); the certificate does not serve them
+    yet, and `not_requested` cannot occur until a router exists (target §S3, not in the phase 1 list).
+    Open.
+
+### Phase 2 — OCR and the two-read rule
+
+- [ ] U-2-01 Local OCR fallback — done when: an OCR engine runs locally in the sandboxed worker, a
+  garbled-font page and a hybrid page are routed to it, and the text layer is kept as the first read.
+- [ ] U-2-02 Two agreeing reads for Critical or Major (D-52) — done when: a CRITICAL or MAJOR finding
+  whose value has only one read is downgraded with a recorded reason, and a test covers both outcomes.
+
+### Phase 3 — safe unpack and format normalisation
+
+- [ ] U-3-01 Archive limits and path guards (S0) — done when: a zip bomb, a path-traversal entry and a
+  symlink entry are each refused with a named reason, and the refusal is in the certificate.
+- [ ] U-3-02 Converter for DOCX/XLS/ODS/CSV (S1) — done when: each converts in a network-disabled child
+  process with a timeout, the converted file cites its original, and an unsupported format appears in
+  the certificate as `unsupported_format`.
+
+### Phase 4 — tables
+
+- [ ] U-4-01 Multi-page table stitching and borderless tables — done when: the metamorphic test (split
+  one table across two pages, then merge) yields the same claims as the unsplit table.
+
+### Phase 5 — link layer
+
+- [x] U-5-01 Manifest is untrusted (D-51, closes D-08) — done when: a package whose `manifest.json`
+  declares a type, id, revision or page count no longer has any of those values used by the run, and a
+  test asserts the declared values are ignored.
+  - Evidence: `roadster/workspace/packages.py` (the `_declared_*` readers are deleted, not bypassed);
+    `tests/unit/test_manifest_untrusted.py`; the API test that asserted the old behaviour now asserts
+    the opposite (`tests/api/test_package_list.py::test_a_page_count_declared_inside_the_package_is_ignored`).
+- [ ] U-5-02 Cross-reference graph — done when: dangling references are detected on a seeded package
+  with hard negatives clean, and the certificate names the unresolved target.
+- [ ] U-5-03 Revision lineage — done when: two revisions of one document are reported as a revision
+  change, not as an inconsistency, and unchanged pages reuse their cached extraction.
+
+### Phases 6–8
+
+- [ ] U-6-01 Blocked comparison with an interval index — done when: comparison cost grows near-linearly
+  on a scaled package, measured, and a unit-mismatch family is seeded and reported.
+- [ ] U-7-01 Geospatial linear referencing and drawing title block (S4-D, S4-G) — done when: alignment
+  length and structure chainage are checked on a package with an alignment file, and title-block fields
+  are extracted from a drawing rendered in code.
+- [ ] U-8-01 Optional vision, DWG converter, officer search — done when: a vision-proposed value is
+  accepted only with OCR corroboration (tested); DWG either has a licensed converter or stays
+  `unsupported_format`.
+
+**Phase P9 exit:** U-1-01…U-8-01 are `[x]` or are logged as cuts with a reason in the change log below.
+
+---
+
 ## Continuous rules (apply to every session)
 
 - [ ] C-01 Read `AGENTS.md`, `PLAN.md` and `TODO.md` in full at the start of every session and after any context compaction, before any action. Then continue from the first item that is `[~]`, or else the first `[ ]`.
@@ -259,6 +343,9 @@ Single doc set (D-12). Every number comes from `docs/STATUS.md` or a run record.
 | Date | Change | Reason |
 |---|---|---|
 | 8 Dec 2026 | Initial TODO written from PLAN v2.0. | Final plan. |
+| 12 Dec 2026 | P9 added (U-1-01…U-8-01) from the owner's upgraded architecture (`docs/ARCHITECTURE-TARGET.md`, PLAN D-46). The rest of P0–P8 is untouched; P9 does not replace any open item. | The owner supplied a target design on 12 Dec and asked for it to be stored, planned and implemented. Splitting it from the as-built phase list keeps the freeze checks in P7 valid. |
+| 12 Dec 2026 | U-1-01, U-1-02, U-1-03 and U-5-01 completed; U-1-04 partly (page map only). Cut within U-1-03: a chunk is one child process with its own timeout, not one child per page, so a crash loses up to 40 pages rather than one. | One process per page reopens the PDF per page and measured slower on the public set; the target's own acceptance ("loses only its page") is not met by this cut and the item says so. |
+| 12 Dec 2026 | Two existing tests changed with the manifest fix: `test_the_page_count_is_served_when_the_package_declares_it` became `test_a_page_count_declared_inside_the_package_is_ignored`, and the fake pipeline in `tests/api/test_document_types.py` gained the new `page_store` argument. | They asserted the bypass that D-51 closes; keeping them would have kept the defect green. |
 
 - [x] P1-32 Retire the deployed-mode synthetic policy — done when: roadster/api/deploy.py no longer requires ROADSTER_MODE=SYNTHETIC (its test test_deployed_config_requires_synthetic_mode is rewritten to the new policy), and the deployed build serves only REAL, read-only data. Found 8 Dec: the check still encodes the synthetic policy.
 - [x] P1-33 Re-add privacy-guard tests — done when: tests/api/test_deploy.py has a test that roadster.privacy.guard_path refuses a path under ROADSTER_PRIVATE and under Demo/NH*, replacing the removed seed-fixture assertion (removed 8 Dec with the seed fixtures).

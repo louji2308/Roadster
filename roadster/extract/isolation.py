@@ -28,7 +28,9 @@ def _unreadable() -> PdfResult:
 
 
 def _word(raw: dict) -> Word:
-    return Word(text=raw["text"], page=raw["page"], bbox=tuple(raw["bbox"]))
+    return Word(
+        text=raw["text"], page=raw["page"], bbox=tuple(raw["bbox"]), size=float(raw.get("size", 0.0))
+    )
 
 
 def _cell(raw: dict) -> Cell:
@@ -42,13 +44,16 @@ def _cell(raw: dict) -> Cell:
     )
 
 
-def _request(path: Path, kind: str) -> dict[str, Any]:
+def _request(path: Path, kind: str, pages: list[int] | None = None) -> dict[str, Any]:
     timeout = float(os.environ.get("ROADSTER_PARSE_TIMEOUT", "900"))
     if not 0 < timeout < float("inf"):
         raise ValueError("invalid parser timeout")
+    request: dict[str, Any] = {"path": str(path), "kind": kind}
+    if pages is not None:
+        request["pages"] = list(pages)
     process = subprocess.run(
         [sys.executable, "-m", "roadster.extract.worker"],
-        input=json.dumps({"path": str(path), "kind": kind}),
+        input=json.dumps(request),
         capture_output=True,
         text=True,
         timeout=timeout,
@@ -63,25 +68,32 @@ def _request(path: Path, kind: str) -> dict[str, Any]:
     return payload
 
 
-def extract_pdf_isolated(path: Path) -> PdfResult:
+def page_from_payload(raw: dict[str, Any]) -> Page:
+    """Rebuild one page from its stored or transported artifact."""
+    return Page(
+        number=raw["number"],
+        kind=raw["kind"],
+        words=tuple(_word(word) for word in raw["words"]),
+        characters=tuple(_word(char) for char in raw["characters"]),
+        tables=tuple(
+            Table(cells=tuple(_cell(cell) for cell in table["cells"])) for table in raw["tables"]
+        ),
+        width=float(raw.get("width", 0.0)),
+        height=float(raw.get("height", 0.0)),
+        rotation=int(raw.get("rotation", 0)),
+        font_sizes=tuple(float(size) for size in raw.get("font_sizes", ())),
+        image_area=float(raw.get("image_area", 0.0)),
+        line_count=int(raw.get("line_count", 0)),
+        rect_count=int(raw.get("rect_count", 0)),
+        failed=bool(raw.get("failed", False)),
+    )
+
+
+def extract_pdf_isolated(path: Path, pages: list[int] | None = None) -> PdfResult:
     try:
-        payload = _request(path, "pdf")
-        pages = []
-        for page in payload["pages"]:
-            pages.append(
-                Page(
-                    number=page["number"],
-                    kind=page["kind"],
-                    words=tuple(_word(word) for word in page["words"]),
-                    characters=tuple(_word(char) for char in page["characters"]),
-                    tables=tuple(
-                        Table(cells=tuple(_cell(cell) for cell in table["cells"]))
-                        for table in page["tables"]
-                    ),
-                )
-            )
+        payload = _request(path, "pdf", pages)
         return PdfResult(
-            pages=tuple(pages),
+            pages=tuple(page_from_payload(page) for page in payload["pages"]),
             coverage=CoverageRecord.model_validate(payload["coverage"]),
             error=payload["error"],
         )

@@ -88,7 +88,8 @@ def test_the_stored_package_lists_each_file_with_its_sha256_and_size(tmp_path: P
     assert _file(payload, "dpr/schedule_b.pdf")["document_type"] == "SCHEDULE_B"
 
 
-def test_the_page_count_is_served_when_the_package_declares_it(tmp_path: Path) -> None:
+def test_a_page_count_declared_inside_the_package_is_ignored(tmp_path: Path) -> None:
+    """PLAN D-51: the package's own manifest cannot set a page count; the PDF is measured."""
     client = _client(tmp_path)
     declared = {"documents": [{"path": "dpr/notes.pdf", "pages": 3}]}
     _upload(
@@ -97,7 +98,7 @@ def test_the_page_count_is_served_when_the_package_declares_it(tmp_path: Path) -
     )
 
     payload = client.get(f"/api/projects/{PROJECT}/package").json()
-    assert _file(payload, "dpr/notes.pdf")["page_count"] == 3
+    assert _file(payload, "dpr/notes.pdf")["page_count"] is None
     assert _file(payload, "manifest.json")["status"] == "PACKAGE_MANIFEST"
 
 

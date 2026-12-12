@@ -30,7 +30,9 @@ def main() -> int:
         if kind == "pdf":
             from roadster.extract.pdf import extract_pdf
 
-            result = extract_pdf(path)
+            requested = request.get("pages")
+            numbers = None if requested is None else [int(number) for number in requested]
+            result = extract_pdf(path, numbers)
             payload = {
                 "pages": [asdict(page) for page in result.pages],
                 "coverage": result.coverage.model_dump(mode="json"),
