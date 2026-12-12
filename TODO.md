@@ -453,3 +453,5 @@ oadster run accepts confirmed types (a --types file) so a CLI run does not drop 
 - Unmapped: 25 headers at a time with a 'Show more' control.
 - Rules: the restore button no longer wraps (rg-restore nowrap, width 150). Rule titles are still truncated with a tooltip because the template layout is absolute; full text is on hover.
 - Evidence: make verify exit 0 (829 Python tests, 2 xfail; both end-to-end specs pass); tsc 0; vite build 0; design_lint clean (70 files).
+- Design pass (12 Dec, from the owner's template review): display titles use Happy Monkey (template title face); Bowlby One kept for the template-derived workbench sheets and for the wordmark. Landing title 48px. Accuracy figure uses the template's dashboard-number style (IBM Plex Mono 39px). Kit page and its route removed (design reference only). Evidence: make verify exit 0 (829 Python tests; both end-to-end specs); tsc 0; vite build 0; design_lint clean.
+- Open design items: Workbench numbers come from the template's fixed-position sheets (not yet restyled). ui/src/assets holds four unused .webp files; the owner is adding a new image there, to be used on Home once the filename is given.

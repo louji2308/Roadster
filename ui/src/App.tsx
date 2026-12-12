@@ -1,7 +1,6 @@
 import { Navigate, Route, Routes, useParams } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { PillNav } from './components/kit';
-import { Kit } from './pages/Kit';
 import { LandingPage } from './pages/landing/LandingPage';
 import { FindingsWorkbenchPage } from './pages/workbench/FindingsWorkbenchPage';
 import { FindingDetailPage } from './pages/workbench/FindingDetailPage';
@@ -72,7 +71,6 @@ export function App() {
           <Route path="/exports" element={<ExportsPage />} />
           <Route path="/exports/letter" element={<DraftLetterPage />} />
           <Route path="/exports/workbook" element={<WorkbookPreviewPage />} />
-          <Route path="/kit" element={<Kit />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>

@@ -50,7 +50,7 @@
   --verdict-verified: var(--sticker-mint);
 
   /* Typography - substitute faces, bundled locally via @fontsource */
-  --font-display: 'Bowlby One', sans-serif;
+  --font-display: 'Happy Monkey', sans-serif;
   --font-body: 'Hanken Grotesk', Arial, sans-serif;
   --font-mono: 'IBM Plex Mono', monospace;
   --font-hand: 'Happy Monkey', sans-serif;
