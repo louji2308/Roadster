@@ -92,3 +92,28 @@ Candidates carry no verdict or severity; those are set on the findings.
 | MAJOR | 0 |
 | MINOR | 0 |
 | ADVISORY | 0 |
+
+### Test coverage by directory (12 Dec 2026, P1-34)
+
+Collected test functions per directory (`uv run pytest tests/<dir> --collect-only -q`):
+
+| Directory | Tests |
+|---|---|
+| tests/engines | 64 |
+| tests/known_answers | 62 |
+| tests/unit | 26 |
+| tests/extract | 36 |
+| tests/pipeline | 23 |
+| tests/ledger | 366 |
+| tests/api | 84 |
+| tests/contract | 3 |
+| tests/export | 9 |
+| tests/skeptic | 73 |
+| tests/match | 36 |
+| tests/registry | 79 |
+| tests/metrics | 37 |
+| tests/pagemap | 26 |
+| **Total** | **924** |
+
+The arithmetic, unit and cost-word tests deleted on 8 Dec are restored in
+`tests/known_answers/test_arithmetic_units_words.py` (10 cases, all inputs inline).
