@@ -49,6 +49,7 @@ class RunContext:
     project_code: str = ""
     bid_date: date | None = None
     document_types: dict[str, str] = field(default_factory=dict)
+    document_lineage: dict[str, str] = field(default_factory=dict)
     mode: Mode = Mode.REAL
 
 

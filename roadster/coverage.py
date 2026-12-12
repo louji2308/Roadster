@@ -86,6 +86,14 @@ RULE_INPUTS: dict[str, RuleInput] = {
     "PREC-AMBIGUOUS": RuleInput(
         attributes=CHAINAGE_ATTRIBUTES | {COUNT_ATTRIBUTE, EDITION_ATTRIBUTE}
     ),
+    "XREF-DANGLING": RuleInput(
+        attributes=frozenset(
+            {"cross_reference", "table_caption", "drawing_number", "section_heading", "schedule_caption"}
+        )
+    ),
+    "REVISION-CHANGE": RuleInput(),
+    "UNIT-MISMATCH": RuleInput(),
+    "ALIGNMENT-LENGTH": RuleInput(attributes=frozenset({"alignment_length_m", "chainage_span_m"})),
 }
 
 

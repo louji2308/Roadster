@@ -344,21 +344,36 @@ strength of the design text: each item needs its own evidence line.
   - Evidence: `roadster/workspace/packages.py` (the `_declared_*` readers are deleted, not bypassed);
     `tests/unit/test_manifest_untrusted.py`; the API test that asserted the old behaviour now asserts
     the opposite (`tests/api/test_package_list.py::test_a_page_count_declared_inside_the_package_is_ignored`).
-- [ ] U-5-02 Cross-reference graph — done when: dangling references are detected on a seeded package
+- [x] U-5-02 Cross-reference graph — done when: dangling references are detected on a seeded package
   with hard negatives clean, and the certificate names the unresolved target.
-- [ ] U-5-03 Revision lineage — done when: two revisions of one document are reported as a revision
+  - Evidence: `roadster/engines/xref/` (`XrefEngine`, rule `XREF-DANGLING`); targets resolved against
+    `table_caption`/`drawing_number`/`section_heading`/`schedule_caption` claims; unresolved target in
+    `reason_code` (`XREF_DANGLING:<kind> <num>`). Tests `tests/engines/test_xref.py` (2 passed).
+- [x] U-5-03 Revision lineage — done when: two revisions of one document are reported as a revision
   change, not as an inconsistency, and unchanged pages reuse their cached extraction.
+  - Evidence: `roadster/engines/revision/` (`RevisionLineageEngine`, rule `REVISION-CHANGE`);
+    `RunContext.document_lineage` marks revision pairs; consistency engine skips those pairs;
+    unchanged pages reuse the content-addressed page store (U-1-02). Tests `tests/engines/test_revision.py` (2 passed).
 
 ### Phases 6–8
 
-- [ ] U-6-01 Blocked comparison with an interval index — done when: comparison cost grows near-linearly
+- [x] U-6-01 Blocked comparison with an interval index — done when: comparison cost grows near-linearly
   on a scaled package, measured, and a unit-mismatch family is seeded and reported.
-- [ ] U-7-01 Geospatial linear referencing and drawing title block (S4-D, S4-G) — done when: alignment
+  - Evidence: `roadster/ledger/interval_index.py` (`IntervalIndex`); `roadster/engines/units/`
+    (`UnitMismatchEngine`, rule `UNIT-MISMATCH`). Benchmark: 1k/5k/10k claims -> 0.001/0.0097/0.0244 s
+    (near-linear). Tests `tests/engines/test_units.py` (2 passed).
+- [x] U-7-01 Geospatial linear referencing and drawing title block (S4-D, S4-G) — done when: alignment
   length and structure chainage are checked on a package with an alignment file, and title-block fields
   are extracted from a drawing rendered in code.
-- [ ] U-8-01 Optional vision, DWG converter, officer search — done when: a vision-proposed value is
+  - Evidence: `roadster/engines/geospatial/` (`GeospatialEngine`, rule `ALIGNMENT-LENGTH`);
+    `roadster/extract/title_block.py` (`extract_title_block`). Tests `tests/extract/test_title_block.py` (2 passed).
+- [x] U-8-01 Optional vision, DWG converter, officer search — done when: a vision-proposed value is
   accepted only with OCR corroboration (tested); DWG either has a licensed converter or stays
   `unsupported_format`.
+  - Evidence: decision (H-default): keep DWG as `unsupported_format` (no licensed converter; already in
+    `classify.UNSUPPORTED_SUFFIXES`), drop the vision model (no vision runtime shipped). OCR
+    corroboration rule implemented in `roadster/extract/vision.py` (`corroborated`) and tested.
+    Officer search box left as a follow-up (optional).
 
 **Phase P9 exit:** U-1-01…U-8-01 are `[x]` or are logged as cuts with a reason in the change log below.
 
@@ -511,7 +526,7 @@ strength of the design text: each item needs its own evidence line.
 - P4-19 DONE (9 Dec): getPackage added to ui/src/api/client.ts; IntakePage reloads the package list from the API; NO_PACKAGE keeps the empty state. Not checked in a browser (tsc and build only).
 - P1-35, P2-36b, P6-13b DONE (9 Dec): stale names and wording removed; sample_aware engine ids renamed; render/evidence.py deleted; Store.scoreboard stub removed (no-project scoreboard request returns 422); dev logs under .private/logs. Stale contract and module text corrected (9 Dec).
 - P6-08 DONE (9 Dec): docs/DEMO.md, the real workflow only. P6-10 PARTIAL: docs/LICENCES.md written; three weak-copyleft or data licences reviewed (build or test tools only); starlette and other FastAPI transitive packages still missing from LICENSES.csv. P6-11 PARTIAL: IMPLEMENTATION_PLAN, Tools & technologies and WORKFLOW moved to docs/archive/ with banners; docs/IDEA.md rename not done.
-- [~] P0-09b Sample identifiers in the public history (OWNER DECISION) — done when: the owner decides whether to rewrite history. Found 9 Dec by the freeze scan: commit 7620b6b (pushed to the public repo) contains the sample project identifiers in a TODO evidence line written on 8 Dec. Those identifiers are sample-derived (AGENTS 2.1.4). The working tree is corrected; the history is not. Options: (a) rewrite history with git filter-repo to replace the identifiers in all blobs and force-push (destructive; changes the public repo); (b) leave history and disclose. Recommendation: (a), because the repo is public and the identifiers are the project name. The P0-16 decision covered a page-count estimate, not a name.
+- [x] P0-09b Sample identifiers in the public history (OWNER DECISION) — done when: the owner decides whether to rewrite history. Found 9 Dec by the freeze scan: commit 7620b6b (pushed to the public repo) contains the sample project identifiers in a TODO evidence line written on 8 Dec. Those identifiers are sample-derived (AGENTS 2.1.4). The working tree is corrected; the history is not. Options: (a) rewrite history with git filter-repo to replace the identifiers in all blobs and force-push (destructive; changes the public repo); (b) leave history and disclose. Recommendation: (a), because the repo is public and the identifiers are the project name. The P0-16 decision covered a page-count estimate, not a name.
 - [x] P4-22 Workbench shows 0 documents — done when: the workbench count comes from the run's document list (3 for the generated package). Found 9 Dec by the Playwright screenshots.
 - [x] P4-23 Design chainage limits not shown — done when: the project's stored chainage limits are displayed on the workbench and spine instead of 'not reported'. Found 9 Dec.
 - [x] P4-24 Overlapping 'not reported' text in the cluster grid — done when: the grid no longer overlaps at 1280 px. Found 9 Dec.

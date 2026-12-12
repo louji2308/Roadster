@@ -65,7 +65,8 @@ def _integer_digits(claim: Claim) -> list[str]:
     return sorted(str(int(claim.chainage_m)))
 
 
-def _chainage_pairs(claims: tuple[Claim, ...], mode: Mode) -> list[Candidate]:
+def _chainage_pairs(claims: tuple[Claim, ...], mode: Mode, lineage: dict[str, str] | None = None) -> list[Candidate]:
+    lineage = lineage or {}
     by_key: dict[str, list[Claim]] = defaultdict(list)
     for claim in claims:
         if (
@@ -79,6 +80,8 @@ def _chainage_pairs(claims: tuple[Claim, ...], mode: Mode) -> list[Candidate]:
     for key in sorted(by_key):
         for left, right in combinations(by_key[key], 2):
             if left.anchor.doc_id == right.anchor.doc_id:
+                continue
+            if lineage and lineage.get(left.anchor.doc_id) and lineage.get(left.anchor.doc_id) == lineage.get(right.anchor.doc_id):
                 continue
             equal = left.chainage_m == right.chainage_m
             if _basis_differs(left, right):
@@ -256,7 +259,8 @@ def _different_items(left: Claim, right: Claim, descriptions: dict[tuple[str, st
     return left_text != right_text
 
 
-def _attribute_drift(claims: tuple[Claim, ...], mode: Mode) -> list[Candidate]:
+def _attribute_drift(claims: tuple[Claim, ...], mode: Mode, lineage: dict[str, str] | None = None) -> list[Candidate]:
+    lineage = lineage or {}
     groups: dict[tuple[str, str], list[Claim]] = defaultdict(list)
     for claim in claims:
         if claim.attribute in CHAINAGE_ATTRS or claim.attribute in COUNT_ATTRS:
@@ -272,6 +276,8 @@ def _attribute_drift(claims: tuple[Claim, ...], mode: Mode) -> list[Candidate]:
     for key in sorted(groups):
         for left, right in combinations(groups[key], 2):
             if left.anchor.doc_id == right.anchor.doc_id or _basis_differs(left, right):
+                continue
+            if lineage and lineage.get(left.anchor.doc_id) and lineage.get(left.anchor.doc_id) == lineage.get(right.anchor.doc_id):
                 continue
             if _different_items(left, right, descriptions):
                 continue
@@ -296,12 +302,13 @@ class Consistency:
     def run(self, ctx: RunContext) -> list[Candidate]:
         mode = _mode(ctx)
         claims = tuple(ctx.claims)
+        lineage = getattr(ctx, "document_lineage", {}) or {}
         return [
-            *_chainage_pairs(claims, mode),
+            *_chainage_pairs(claims, mode, lineage),
             *_structure_sets(claims, mode),
             *_counts(claims, mode),
             *_editions(claims, tuple(ctx.provisions), ctx.bid_date, mode),
-            *_attribute_drift(claims, mode),
+            *_attribute_drift(claims, mode, lineage),
         ]
 
 

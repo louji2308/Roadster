@@ -39,6 +39,10 @@ rules:
   KMZ-SPACING: {base_severity: ADVISORY, max_without_provenance: MINOR}
   DERIVATION: {base_severity: MINOR, max_without_provenance: MINOR}
   PREC-AMBIGUOUS: {base_severity: MINOR, max_without_provenance: MINOR}
+  XREF-DANGLING: {base_severity: MINOR, max_without_provenance: MINOR}
+  REVISION-CHANGE: {base_severity: MINOR, max_without_provenance: MINOR}
+  UNIT-MISMATCH: {base_severity: MINOR, max_without_provenance: MINOR}
+  ALIGNMENT-LENGTH: {base_severity: MINOR, max_without_provenance: MINOR}
 
 # Reason codes used by the skeptic (mapped to the same scale).
 reason_codes:
