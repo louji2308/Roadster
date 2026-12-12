@@ -108,8 +108,22 @@ def check_definition(candidate: Candidate, claims: Sequence[Claim], ctx: Skeptic
 
 def check_read(candidate: Candidate, claims: Sequence[Claim], ctx: SkepticContext) -> Check:
     unreadable = [c.id for c in claims if c.empty_state is EmptyState.UNREADABLE]
-    note = "unreadable reads: " + ", ".join(unreadable) if unreadable else "all reads readable"
-    return Check(RefutationTest.READ, bool(claims), bool(unreadable), False, note)
+    # Count independent agreeing reads of the same value (D-52): a Critical or Major
+    # finding needs two. Record the count so a single-read downgrade is never silent.
+    from decimal import ROUND_HALF_UP, Decimal
+
+    tally: dict[tuple[str, str, str], set[tuple[str, str]]] = {}
+    for claim in claims:
+        if claim.value_decimal is None:
+            continue
+        value = claim.value_decimal.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        key = (claim.entity_key, claim.attribute, str(value))
+        tally.setdefault(key, set()).add((claim.anchor.doc_id, claim.anchor.extractor))
+    reads = max((len(v) for v in tally.values()), default=0)
+    base_note = "unreadable reads: " + ", ".join(unreadable) if unreadable else "all reads readable"
+    if reads < 2:
+        base_note = base_note + f"; single read ({reads} agreeing reads; 2 required for Critical/Major)"
+    return Check(RefutationTest.READ, bool(claims), bool(unreadable), False, base_note)
 
 
 def check_provision(candidate: Candidate, claims: Sequence[Claim], ctx: SkepticContext) -> Check:

@@ -94,6 +94,15 @@ def test_critical_demoted_with_single_read() -> None:
     assert finding.severity is Severity.MAJOR
 
 
+
+def test_major_demoted_to_minor_with_single_read() -> None:
+    claims = [claim("a1", "10.00", extractor="ext-a"), claim("b", "12.00", extractor="ext-c")]
+    ctx = SkepticContext(provenance={"SYN-RULE-W": Provenance.A})
+    policy = _policy({"SYN-FAMILY-W": Severity.MAJOR})
+    [finding] = _run([candidate("a1", "b")], claims, ctx=ctx, policy=policy)
+    assert finding.severity is Severity.MINOR
+
+
 def test_provenance_c_caps_severity_at_advisory() -> None:
     claims = [
         claim("a1", "10.00", extractor="ext-a"),

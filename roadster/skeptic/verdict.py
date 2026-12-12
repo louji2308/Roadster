@@ -97,4 +97,17 @@ def assign_severity(
     severity = policy.order[max(policy.rank(base), policy.rank(cap))]
     if severity is Severity.CRITICAL and not critical_allowed(checks, provenance, reads, policy):
         severity = Severity.MAJOR
+    # U-2-02 (D-52): a finding whose rule is MAJOR and whose value has only one
+    # independent read is downgraded to MINOR, because MAJOR needs two agreeing reads.
+    # A rule whose base is CRITICAL is already handled above (CRITICAL -> MAJOR).
+    rule = policy.rules.get(candidate.family)
+    base = rule.base_severity if rule is not None else policy.default_max_without_provenance
+    if (
+        severity is Severity.MAJOR
+        and base is Severity.MAJOR
+        and reads < policy.critical_min_reads
+        and provenance is not None
+        and provenance in policy.critical_provenance
+    ):
+        severity = Severity.MINOR
     return severity
