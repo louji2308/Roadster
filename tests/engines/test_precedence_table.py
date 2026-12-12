@@ -54,6 +54,55 @@ def test_row_two_sources_without_a_governing_schedule_are_precedence_ambiguous()
     assert candidate.claim_ids == ["p1", "p2"]
 
 
+def test_row_one_source_with_no_contractual_precedence_is_reported_as_such() -> None:
+    """Neither claim concerns an issue the agreement orders: no source can govern it."""
+
+    first = _entity(
+        claim("n1", "10.00", doc_id="SYN-DOC-A", entity="SYN-X", attribute="note_value"),
+        "asset",
+    )
+    second = _entity(
+        claim("n2", "12.00", doc_id="SYN-DOC-B", entity="SYN-X", attribute="note_value"),
+        "asset",
+    )
+
+    [candidate] = PrecedenceEngine().run(_Ctx((first, second), {}))
+
+    assert candidate.reason_code == "PRECEDENCE AMBIGUOUS: NO SINGLE GOVERNING SOURCE"
+    assert candidate.claim_ids == ["n1", "n2"]
+
+
+def test_row_two_documents_of_the_same_governing_type_are_ambiguous() -> None:
+    first = claim("a1", "10.00", doc_id="SYN-DOC-A", entity="SYN-DEV", attribute="speed")
+    second = claim("a2", "12.00", doc_id="SYN-DOC-B", entity="SYN-DEV", attribute="speed")
+    types = {"SYN-DOC-A": "SCHEDULE_B", "SYN-DOC-B": "SCHEDULE_B"}
+
+    [candidate] = PrecedenceEngine().run(
+        _Ctx((_entity(first, "PROJECT"), _entity(second, "PROJECT")), types)
+    )
+
+    assert candidate.reason_code == ("PRECEDENCE AMBIGUOUS: two documents of type SCHEDULE_B")
+
+
+def test_row_a_missing_governing_schedule_is_named() -> None:
+    first = _entity(
+        claim("m1", "10.00", doc_id="SYN-DOC-A", entity="SYN-FAC", attribute="facility_area"),
+        "FACILITY",
+    )
+    second = _entity(
+        claim("m2", "12.00", doc_id="SYN-DOC-B", entity="SYN-FAC", attribute="facility_area"),
+        "FACILITY",
+    )
+
+    [candidate] = PrecedenceEngine().run(
+        _Ctx((first, second), {"SYN-DOC-A": "OTHER", "SYN-DOC-B": "OTHER"})
+    )
+
+    assert candidate.reason_code == (
+        "PRECEDENCE AMBIGUOUS: governing source missing, no document of type SCHEDULE_C"
+    )
+
+
 def test_row_specifications_over_drawing_note_schedule_d_governs() -> None:
     drawing = _entity(
         claim("d1", "80.00", doc_id="SYN-DOC-DRAW", entity="SYN-DEV-001", attribute="speed"),
