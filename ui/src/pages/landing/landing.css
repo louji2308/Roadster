@@ -1,17 +1,37 @@
+.home-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: 48px;
+  align-items: center;
+  margin-top: 24px;
+}
+
+.home-copy {
+  min-width: 0;
+}
+
 .home-title {
   font-family: var(--font-display);
   font-size: 48px;
   line-height: var(--leading-tight);
   color: var(--ink);
-  margin: 24px 0 12px;
+  margin: 0 0 12px;
 }
 
 .home-lede {
-  max-width: 760px;
   font-size: 18px;
   line-height: 1.6;
   color: var(--muted);
   margin: 0 0 12px;
+}
+
+.home-hero {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+  border: 1px solid var(--ink);
+  border-radius: 12px;
 }
 
 .home-section {
@@ -19,17 +39,7 @@
   font-size: 28px;
   line-height: var(--leading-tight);
   color: var(--ink);
-  margin: 40px 0 16px;
-}
-
-.home-hero {
-  display: block;
-  width: 100%;
-  max-width: 1000px;
-  height: auto;
-  margin: 28px 0 0;
-  border: 1px solid var(--ink);
-  border-radius: 12px;
+  margin: 48px 0 16px;
 }
 
 .home-cards {
@@ -59,4 +69,11 @@
   margin: 8px 0 0;
   color: var(--muted);
   line-height: 1.5;
+}
+
+@media (max-width: 900px) {
+  .home-top {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
 }

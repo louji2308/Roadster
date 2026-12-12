@@ -24,22 +24,26 @@ export function LandingPage() {
       <StampBand />
       {meta.status === 'error' && <StatePanel kind="error" title="API unreachable" text={meta.message} />}
       <div className="page__inner home">
-        <h1 className="home-title">Roadster</h1>
-        <p className="home-lede">
-          A local workbench for officer review of highway DPR packages. It reads the package, checks the
-          schedules against the rules, and shows the evidence for every result. Every result is
-          machine-generated and needs an officer's decision.
-        </p>
-        <p className="muted">Data mode: {mode}</p>
-        <div className="intake-actions">
-          <Link className="btn btn--filled" to="/intake">New workspace</Link>
-          <Link className="btn btn--ghost" to="/workbench">Open workbench</Link>
+        <div className="home-top">
+          <div className="home-copy">
+            <h1 className="home-title">Roadster</h1>
+            <p className="home-lede">
+              A local workbench for officer review of highway DPR packages. It reads the package, checks the
+              schedules against the rules, and shows the evidence for every result. Every result is
+              machine-generated and needs an officer's decision.
+            </p>
+            <p className="muted">Data mode: {mode}</p>
+            <div className="intake-actions">
+              <Link className="btn btn--filled" to="/intake">New workspace</Link>
+              <Link className="btn btn--ghost" to="/workbench">Open workbench</Link>
+            </div>
+          </div>
+          <img
+            className="home-hero"
+            src={pipeline}
+            alt="Diagram of the Roadster review pipeline: upload, extract, claim ledger, rule engines, refutation, findings, evidence review and export."
+          />
         </div>
-        <img
-          className="home-hero"
-          src={pipeline}
-          alt="Diagram of the Roadster review pipeline: upload, extract, claim ledger, rule engines, refutation, findings, evidence review and export."
-        />
         <h2 className="home-section">How the review works</h2>
         <ol className="home-cards">
           {STEPS.map((step) => (
