@@ -16,6 +16,25 @@ Notes:
 - Template copy is never shown as product data (D-03, P-16). Unbound fields read "not reported".
 - Dashes in aria-labels are shown as em dashes.
 
+## Typography (P4-03, G-9)
+
+The template names **seven** families. The product self-hosts **six**, all bundled locally with no
+network request at run time (D-02):
+
+| Family | Used for | Bundled as |
+|---|---|---|
+| Bowlby One | display headings, sheet titles | `@fontsource/bowlby-one` |
+| Hanken Grotesk | body, buttons, table text | `@fontsource/hanken-grotesk` (400/600/700) |
+| IBM Plex Mono | chainages, values, citations | `@fontsource/ibm-plex-mono` (400/500) |
+| Happy Monkey | margin notes, captions | `@fontsource/happy-monkey` |
+| Lilita One | stamp and label lettering in the sheet canvas | `ui/src/design/fonts/LilitaOne-Regular.ttf` |
+| Inter | interface body fallback | `@fontsource/inter` (400/600/700) |
+
+Not adopted: **Abril Fatface** and **Caladea**, named in the template but used nowhere in the
+workbench. That is the whole difference between the template's seven and the product's six.
+Mixing rule kept: at most three families on one screen (display or stamp, interface, figures);
+the note face never carries data. Imports live in `ui/src/design/fonts.ts`.
+
 ## ADD: needed screens and states with no template sheet
 
 | ID | Screen or state | Bound to | Reason |
