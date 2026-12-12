@@ -13,6 +13,8 @@ from decimal import ROUND_HALF_UP, Decimal
 from contracts.models import Candidate, Claim, Mode
 from contracts.protocols import RunContext, register_engine
 
+from roadster.pipeline.engines import record_abstention
+
 LIMIT = "project_limit"
 STATED = "stated_length"
 KM_PLACES = Decimal("0.001")
@@ -38,6 +40,12 @@ class DerivationChainEngine:
             (pair["start_m"].value_decimal, pair["end_m"].value_decimal) for pair in pairs.values()
         }
         if len(distinct) != 1:
+            # Two limit pairs are two different references: the implied length is ambiguous.
+            record_abstention(
+                "DERIVATION",
+                "more than one pair of chainage limits; the implied length is ambiguous",
+                [claim.id for pair in pairs.values() for claim in pair.values()],
+            )
             return []
         limits = next(iter(pairs.values()))
         start_claim, end_claim = limits["start_m"], limits["end_m"]

@@ -153,7 +153,13 @@ def _counts(claims: tuple[Claim, ...], mode: Mode) -> list[Candidate]:
     ranked = Counter(_count_value(c) for c in items).most_common()
     top_count = ranked[0][1]
     if sum(1 for _, n in ranked if n == top_count) > 1:
-        return out  # no majority: abstain and let precedence decide
+        # No majority: abstain and let precedence decide, but say so rather than skip silently.
+        record_abstention(
+            RULE_COUNT,
+            "structure counts tie; no majority count to compare against",
+            [claim.id for claim in items],
+        )
+        return out
     majority = ranked[0][0]
     anchor = next(c for c in items if _count_value(c) == majority)
     for claim in items:

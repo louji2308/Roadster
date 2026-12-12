@@ -9,6 +9,7 @@ from contracts.models import Candidate, Claim
 from roadster.coverage import RULE_INPUTS, RuleSpec, build_coverage, rule_coverage_records
 from roadster.engines.compliance.engine import ABSTAIN_NO_BID_DATE
 from roadster.engines.consistency import engine as consistency
+from roadster.engines.derivation import engine as derivation
 from roadster.pipeline.engines import Abstention, DiscoveredEngine, RunContext, run_engines
 
 from tests.known_answers.builders import (
@@ -90,6 +91,40 @@ def test_consistency_without_provision_in_force_abstains_with_the_missing_years(
             ("ED-SCHED", "ED-DPR"),
         )
     ]
+
+
+def test_a_tie_in_structure_counts_is_recorded_as_an_abstention() -> None:
+    schedule = claim(
+        "CNT-SCHED", "structure_count", number="4", entity="STRUCTURES", doc=SYN_DOC_A
+    )
+    dpr = claim("CNT-DPR", "structure_count", number="5", entity="STRUCTURES", doc=SYN_DOC_B)
+
+    candidates, abstentions = _run(consistency, ctx(schedule, dpr))
+
+    assert candidates == []
+    assert len(abstentions) == 1
+    assert abstentions[0].rule_id == "COUNT-MISMATCH"
+    assert "tie" in abstentions[0].reason
+    assert abstentions[0].claim_ids == ("CNT-SCHED", "CNT-DPR")
+
+
+def test_two_limit_pairs_are_recorded_as_an_ambiguous_derivation() -> None:
+    first = [
+        claim("L1-START", "start_m", number="0", entity="PL", entity_type="project_limit", doc=SYN_DOC_A),
+        claim("L1-END", "end_m", number="12500", entity="PL", entity_type="project_limit", doc=SYN_DOC_A),
+    ]
+    second = [
+        claim("L2-START", "start_m", number="0", entity="PL", entity_type="project_limit", doc=SYN_DOC_B),
+        claim("L2-END", "end_m", number="10000", entity="PL", entity_type="project_limit", doc=SYN_DOC_B),
+    ]
+
+    candidates, abstentions = _run(derivation, ctx(*first, *second))
+
+    assert candidates == []
+    assert len(abstentions) == 1
+    assert abstentions[0].rule_id == "DERIVATION"
+    assert "ambiguous" in abstentions[0].reason
+    assert set(abstentions[0].claim_ids) == {"L1-START", "L1-END", "L2-START", "L2-END"}
 
 
 def test_coverage_record_for_edition_cite_carries_the_abstained_reason() -> None:
