@@ -57,6 +57,7 @@ from roadster.pipeline.extract import (
     unmapped_rows,
     write_ledger,
 )
+from roadster.pipeline.preflight import drop_cross_document, package_refusal
 from roadster.registry.loader import LoadedRegistry, RegistryError, load_registry
 from roadster.skeptic.refutations import SkepticContext
 
@@ -186,6 +187,12 @@ def run_pipeline(
         document_types={document.id: document.type.value for document in documents},
         mode=Mode(manifest["mode"]),
     )
+    refusal = package_refusal(claims)
+    if refusal is not None:
+        notes.append(
+            f"package: {refusal} — the documents name more than one project, so "
+            "cross-document checks were skipped"
+        )
     candidates_path = out / "candidates.json"
     abstentions_path = out / ABSTENTIONS_FILE
     engines_key = key_for("engines", ENGINES_VERSION, extract_key, engine_sources)
@@ -202,6 +209,10 @@ def run_pipeline(
         notes_before_engines = len(notes)
         candidates = run_engines(discovery.engines, ctx, notes, abstentions)
         engines_failed = len(notes) != notes_before_engines
+        if refusal is not None:
+            candidates, dropped = drop_cross_document(candidates, claims)
+            notes.append(f"package: {dropped} cross-document candidate(s) dropped ({refusal})")
+            abstentions.append(Abstention("PACKAGE", refusal))
         write_json(candidates_path, [item.model_dump(mode="json") for item in candidates])
         write_json(abstentions_path, [asdict(item) for item in abstentions])
         if not engines_failed:
@@ -261,7 +272,9 @@ def _document_rows(documents: list[PackageDocument]) -> list[Document]:
     ]
 
 
-def _run_skeptic(candidates: list[Candidate], ctx: RunContext, registry: LoadedRegistry) -> list[Finding]:
+def _run_skeptic(
+    candidates: list[Candidate], ctx: RunContext, registry: LoadedRegistry
+) -> list[Finding]:
     module = importlib.import_module(SKEPTIC_MODULE)
     provenance = {card.id: card.provenance for card in registry.cards}
     for candidate in candidates:
