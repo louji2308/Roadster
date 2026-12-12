@@ -116,7 +116,8 @@ Do not delete items. If an item becomes impossible, change it to a logged decisi
 - [x] P2-16 Check each Skeptic test has a positive and a negative case — done when: `tests/skeptic/` has one positive and one negative test for each of the seven tests (basis, revision, definition, read, provision, subtotal, rounding).
 - [ ] P2-17 Precedence engine — done when: the table in `docs/IDEA.md` §6.2 is mirrored one row to one test; "precedence ambiguous" and "no contractual precedence" both occur in tests; the prediction flag is set on every finding that depends on the Clause 1.4 ladder.
 - [ ] P2-18 Arithmetic with Clause 1.3 — done when: every recomputed total uses `Decimal` with round-half-up to two places, the rounding stage is in the evidence, and a grep for `float(` in `roadster/engines/` and `roadster/ledger/` shows no quantity or chainage use (fix the KMZ engine's float per AGENTS §2.2).
-- [ ] P2-19 Chainage parsing as property tests — done when: `12+480`, `12.480`, `Km 12/480`, `12/480`, `Ch. 12+480.500`, and ranges with "to" or "–" parse to the same metres in a hypothesis test across 1,000 random values.
+- [x] P2-19 Chainage parsing as property tests — done when: `12+480`, `12.480`, `Km 12/480`, `12/480`, `Ch. 12+480.500`, and ranges with "to" or "–" parse to the same metres in a hypothesis test across 1,000 random values.
+  - Evidence: `tests/ledger/test_chainage_property.py`, 4 tests × 1,000 examples (4 passed). The three bare forms are read through `read_chainage_in_context(..., header_is_chainage=True)` and the same test asserts they still abstain without that header, which is the P2-30 decision: bare `12.480` is ambiguous, so context is the only evidence allowed.
 
 ### P2-D API and store
 - [x] P2-20 Bind the store to real workspaces only — done when: `roadster/api/store.py` lists only user-created workspaces; `GET /api/projects` on a fresh install returns `[]`.

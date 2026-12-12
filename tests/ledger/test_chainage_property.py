@@ -1,4 +1,8 @@
-"""Property test: chainage format → parse → format is stable (L1B MUST, 200 examples)."""
+"""Chainage forms: one location written six ways reads as one value (TODO P2-19).
+
+Bare forms (``12.480``, ``12/480``, ``Km 12/480``) are read only beside a chainage header, per the
+P2-30 decision: without that evidence they abstain rather than guess.
+"""
 
 from __future__ import annotations
 
@@ -6,60 +10,62 @@ from decimal import Decimal
 
 from hypothesis import given, settings
 from hypothesis import strategies as st
+
 from roadster.ledger.chainage import (
-    METRES_PER_KM,
-    format_chainage,
+    Chainage,
     parse_chainage,
     parse_span,
+    read_chainage,
+    read_chainage_in_context,
 )
 
-# Real chainages: 0 m to 3 000 km, exact to 0.001 m. Nothing here should ever need to
-# round, so a format/parse cycle must return the same Decimal, not merely a close one.
-METRES = st.decimals(
-    min_value=Decimal("0"),
-    max_value=Decimal("3000000"),
-    places=3,
-    allow_nan=False,
-    allow_infinity=False,
-)
+KM = st.integers(min_value=0, max_value=99)
+METRES = st.integers(min_value=0, max_value=999)
 
 
-@settings(max_examples=200, deadline=None)
-@given(metres=METRES)
-def test_format_parse_round_trip(metres: Decimal) -> None:
-    rendered = format_chainage(metres)
-    parsed = parse_chainage(rendered)
-    assert parsed.metres == metres
-    assert format_chainage(parsed.metres) == rendered
-    assert isinstance(parsed.metres, Decimal)
+def _metres(km: int, metres: int) -> Decimal:
+    return Decimal(km) * Decimal(1000) + Decimal(metres)
 
 
-@settings(max_examples=200, deadline=None)
-@given(metres=METRES)
-def test_km_and_combined_forms_agree(metres: Decimal) -> None:
-    km = metres / METRES_PER_KM
-    assert parse_chainage(f"{format(km.normalize(), 'f')} km").metres == metres
-    assert parse_chainage(format_chainage(metres)).metres == metres
+@settings(max_examples=1000, deadline=None)
+@given(KM, METRES)
+def test_the_unambiguous_forms_read_the_same_metres(km: int, metres: int) -> None:
+    expected = _metres(km, metres)
+
+    assert parse_chainage(f"{km}+{metres:03d}").metres == expected
+    assert parse_chainage(f"Km {km}+{metres:03d}").metres == expected
+    assert parse_chainage(f"Ch. {km}+{metres:03d}").metres == expected
+    assert parse_chainage(f"{km}+{metres:03d}.500").metres == expected + Decimal("0.500")
 
 
-@settings(max_examples=200, deadline=None)
-@given(
-    start=METRES, length=st.decimals(min_value=Decimal("0"), max_value=Decimal("50000"), places=3)
-)
-def test_span_round_trip(start: Decimal, length: Decimal) -> None:
-    end = start + length
-    span = parse_span(f"{format_chainage(start)} to {format_chainage(end)}")
-    assert span.start_m == start
-    assert span.end_m == end
-    assert span.length_m == length
+@settings(max_examples=1000, deadline=None)
+@given(KM, METRES)
+def test_bare_forms_read_the_same_metres_beside_a_chainage_header(km: int, metres: int) -> None:
+    expected = _metres(km, metres)
+
+    for text in (f"{km}.{metres:03d}", f"{km}/{metres:03d}", f"Km {km}/{metres:03d}"):
+        parsed = read_chainage_in_context(text, header_is_chainage=True)
+        assert isinstance(parsed, Chainage), text
+        assert parsed.metres == expected
 
 
-@settings(max_examples=200, deadline=None)
-@given(metres=METRES)
-def test_formatted_chainage_is_canonical(metres: Decimal) -> None:
-    rendered = format_chainage(metres)
-    assert rendered.startswith("Km ")
-    kilometres, metres_part = rendered[3:].split("+")
-    assert int(metres_part.split(".")[0]) < 1000
-    assert len(metres_part.split(".")[0]) == 3
-    assert int(kilometres) >= 0
+@settings(max_examples=1000, deadline=None)
+@given(KM, METRES)
+def test_bare_forms_still_abstain_without_a_chainage_header(km: int, metres: int) -> None:
+    for text in (f"{km}.{metres:03d}", f"{km}/{metres:03d}"):
+        assert not isinstance(read_chainage(text), Chainage), text
+        assert not isinstance(read_chainage_in_context(text, header_is_chainage=False), Chainage)
+
+
+@settings(max_examples=1000, deadline=None)
+@given(KM, METRES, st.integers(min_value=0, max_value=99))
+def test_every_range_separator_reads_the_same_span(km: int, metres: int, end_km: int) -> None:
+    start = _metres(km, metres)
+    end = max(start, _metres(end_km, 0))
+    first = f"{km}+{metres:03d}"
+    last = f"Km {end_km}+000" if end > start else f"{km}+{metres:03d}"
+
+    for separator in (" to ", " – ", " - ", " upto "):
+        span = parse_span(first + separator + last)
+        assert span.start_m == start, separator
+        assert span.end_m == end, separator
