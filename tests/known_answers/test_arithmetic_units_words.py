@@ -6,7 +6,6 @@ Every input is built here; no document is read.
 from decimal import Decimal
 
 from contracts.models import Basis, Claim, Mode
-
 from roadster.engines.arithmetic import Arithmetic, q2, words_to_amount
 from roadster.engines.boq import Boq
 from roadster.pipeline.engines import RunContext
@@ -26,9 +25,7 @@ def _amount(number: str, code: str = "1", doc: str = "SYN-DOC-A") -> Claim:
 
 
 def _quantity(number: str, code: str = "1", doc: str = "SYN-DOC-A") -> Claim:
-    return claim(
-        code, "boq_quantity", number=number, entity=f"SYN-BOQ-{code}", doc=doc
-    )
+    return claim(code, "boq_quantity", number=number, entity=f"SYN-BOQ-{code}", doc=doc)
 
 
 def _rate(number: str, code: str = "1", doc: str = "SYN-DOC-A") -> Claim:
