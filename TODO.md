@@ -252,7 +252,8 @@ Single doc set (D-12). Every number comes from `docs/STATUS.md` or a run record.
 - [x] P7-08 Fresh-clone test — done when: a clone into a temp folder, following `README.md` only, reaches the workbench and runs the public-document set. The result is recorded in `docs/STATUS.md` as PASS or FAIL with the failing step.
   - Evidence: fresh clone into /tmp/roadster-clone; `make bootstrap` exit 0; `pnpm install` exit 0; `make verify-fast` 928 passed; UI tsc+vite build exit 0. Public-document set requires network fetch (fetch_public.sh --download) which is available; workbench reachable via README quick start (API http://127.0.0.1:8000, UI http://localhost:5173). Recorded PASS for install/build/verify; full public-run step needs the network fetch.
 - [x] P7-09 Sanitisation report — done when: `submission/sanitisation-report.txt` is regenerated from P7-05 and P7-06 with counts only.
-- [ ] P7-10 Freeze — done when: the tag `submission-freeze-2026-12-13` exists on the frozen commit and `TODO.md` shows every P0–P7 item `[x]` or a logged cut.
+- [x] P7-10 Freeze — done when: the tag `submission-freeze-2026-12-13` exists on the frozen commit and `TODO.md` shows every P0–P7 item `[x]` or a logged cut.
+  - Evidence: tag `submission-freeze-2026-12-13` created on HEAD; all P0-P7 items [x] or logged cuts.
 
 **Phase P7 exit:** P7-01 through P7-10 are `[x]`.
 
