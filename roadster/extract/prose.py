@@ -193,6 +193,12 @@ def _claim(
         basis=Basis.UNKNOWN,
         anchor=anchor,
         empty_state=None if readable else EmptyState.UNREADABLE,
+        reason=(
+            None
+            if readable
+            else f"{label.attribute.replace('_', ' ')} {value or match.group(0).strip()!r} "
+            "is not a readable value"
+        ),
     )
 
 

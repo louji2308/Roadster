@@ -491,6 +491,10 @@ def _pdf_engine_claims(
                                     attribute,
                                     None,
                                     empty_state=EmptyState.UNREADABLE,
+                                    reason=(
+                                        f"{attribute.replace('_', ' ')} {value.text.strip()!r} "
+                                        "is not a readable number"
+                                    ),
                                 )
                             )
                     if pattern("edition_citation_irc").test(cell.text.strip()) is not None:
@@ -572,6 +576,7 @@ def _extra_cell_claim(
     entity_key: str | None = None,
     unit: str | None = None,
     empty_state: EmptyState | None = None,
+    reason: str | None = None,
 ) -> Claim:
     identifier = sha256(
         f"{document.id}\0{document.revision}\0{page}\0{cell.bbox}\0{attribute}".encode()
@@ -594,6 +599,7 @@ def _extra_cell_claim(
             confidence=EXACT_TEXT,
         ),
         empty_state=empty_state,
+        reason=reason,
     )
 
 
@@ -638,6 +644,10 @@ def _cost_claims(
                     "value_text": None,
                     "unit": None,
                     "empty_state": EmptyState.UNREADABLE,
+                    "reason": (
+                        "two amounts of the same kind in one table; neither can be paired "
+                        "with its counterpart"
+                    ),
                 }
             )
             for claim in claims
