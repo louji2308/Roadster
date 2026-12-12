@@ -26,11 +26,16 @@ class DocumentInput(Protocol):
 class RunContext(Protocol):
     """Read-only data provided to rule engines."""
 
-    claims: tuple[Claim, ...]
-    provisions: tuple[Provision, ...]
-    project_code: str
-    bid_date: date | None
-    mode: Mode
+    @property
+    def claims(self) -> tuple[Claim, ...]: ...
+    @property
+    def provisions(self) -> tuple[Provision, ...]: ...
+    @property
+    def project_code(self) -> str: ...
+    @property
+    def bid_date(self) -> date | None: ...
+    @property
+    def mode(self) -> Mode: ...
 
 
 class Extractor(Protocol):

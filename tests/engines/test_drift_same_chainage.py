@@ -1,6 +1,8 @@
 """P3-23: a chainage key must not fuse two different items at one location."""
 
-from contracts.models import Basis
+from typing import Any
+
+from contracts.models import Basis, Claim
 from roadster.engines.consistency import Consistency
 from roadster.ledger.claims import Table, TableContext, table_to_claims
 from roadster.pipeline.engines import RunContext
@@ -8,15 +10,15 @@ from roadster.pipeline.engines import RunContext
 from tests.known_answers.builders import claim
 
 
-def _row(doc: str, description: str, width: str) -> list[object]:
-    shared = {"entity": "Km 12+340", "doc": doc, "basis": Basis.DESIGN}
+def _row(doc: str, description: str, width: str) -> list[Claim]:
+    shared: dict[str, Any] = {"entity": "Km 12+340", "doc": doc, "basis": Basis.DESIGN}
     return [
         claim(f"{doc}-desc", "description", text=description, chainage="12340", **shared),
         claim(f"{doc}-width", "carriageway_width_m", number=width, **shared),
     ]
 
 
-def _run(*claims: object):
+def _run(*claims: Claim):
     return Consistency().run(RunContext(claims=tuple(claims)))
 
 

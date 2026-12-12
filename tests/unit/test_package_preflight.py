@@ -2,7 +2,7 @@
 
 from decimal import Decimal
 
-from contracts.models import Candidate, Mode
+from contracts.models import Candidate, Claim, Mode
 from roadster.pipeline.preflight import (
     DISJOINT_CHAINAGE,
     MULTIPLE_PROJECTS,
@@ -16,7 +16,7 @@ from roadster.pipeline.preflight import (
 from tests.known_answers.builders import claim
 
 
-def _code(doc: str, value: str, entity: str = "REPORT") -> object:
+def _code(doc: str, value: str, entity: str = "REPORT") -> Claim:
     return claim(
         f"{doc}-code",
         "project_code",
@@ -27,7 +27,7 @@ def _code(doc: str, value: str, entity: str = "REPORT") -> object:
     )
 
 
-def _limits(doc: str, span: str) -> object:
+def _limits(doc: str, span: str) -> Claim:
     return claim(f"{doc}-limits", "chainage_limits", text=span, doc=doc)
 
 
