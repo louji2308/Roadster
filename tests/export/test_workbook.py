@@ -37,6 +37,8 @@ def test_findings_sheet_reads_back_one_row_with_machine_label() -> None:
     assert first[7] == "10.00 m / 12.00 m"
     assert first[8] == items[0].observation_text
     assert first[13] == "NOT_REVIEWED"
+    assert rows[HEADER_ROW - 1][14] == "Rounding"
+    assert first[14] == "not determined"
 
 
 def test_every_finding_row_carries_the_machine_label() -> None:

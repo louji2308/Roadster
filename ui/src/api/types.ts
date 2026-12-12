@@ -46,6 +46,7 @@ export interface Finding {
   };
   observation_text: string;
   mode: "REAL";
+  rounding?: Rounding | null;
 }
 
 export interface Review {
@@ -324,4 +325,10 @@ export interface Refutation {
   test: "BASIS" | "REVISION" | "DEFINITION" | "READ" | "PROVISION" | "SUBTOTAL" | "ROUNDING";
   outcome: "CLEARED" | "DOWNGRADED" | "RECLASSIFIED" | "NOT_APPLICABLE";
   note: string;
+}
+
+export interface Rounding {
+  stage: string;
+  decimal_places: number;
+  mode: "ROUND_HALF_UP";
 }

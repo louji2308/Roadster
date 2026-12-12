@@ -36,6 +36,7 @@ class ExportRow:
     evidence_a: str
     evidence_b: str
     review_status: str
+    rounding: str
 
 
 @dataclass(frozen=True)
@@ -107,6 +108,12 @@ def _row(finding: Finding, review_status: str) -> ExportRow:
         evidence_a=evidence[0] if evidence else "not provided",
         evidence_b=evidence[1] if len(evidence) > 1 else "not provided",
         review_status=review_status,
+        rounding=(
+            f"{finding.rounding.stage}: {finding.rounding.decimal_places} dp, "
+            f"{finding.rounding.mode}"
+            if finding.rounding is not None
+            else NOT_DETERMINED
+        ),
     )
 
 

@@ -115,7 +115,17 @@
         "provision_ref": { "type": ["string", "null"] },
         "suggested_action": { "type": "string" }, "refutations": { "type": "array", "items": { "$ref": "#/$defs/Refutation" } },
         "model_stamp": { "type": "object", "required": ["rule_version", "engine_version"], "properties": { "rule_version": { "type": "string" }, "engine_version": { "type": "string" }, "model_version": { "type": ["string", "null"] } }, "additionalProperties": false },
-        "observation_text": { "type": "string" }, "mode": { "enum": ["REAL"] }
+        "observation_text": { "type": "string" }, "mode": { "enum": ["REAL"] },
+        "rounding": { "oneOf": [{ "$ref": "#/$defs/Rounding" }, { "type": "null" }] }
+      }
+    },
+    "Rounding": {
+      "type": "object", "additionalProperties": false,
+      "required": ["stage", "decimal_places", "mode"],
+      "properties": {
+        "stage": { "type": "string", "minLength": 1 },
+        "decimal_places": { "type": "integer", "minimum": 0, "maximum": 6 },
+        "mode": { "enum": ["ROUND_HALF_UP"] }
       }
     },
     "Review": {

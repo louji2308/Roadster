@@ -204,6 +204,14 @@ class ModelStamp(ContractModel):
     model_version: str | None = None
 
 
+class Rounding(ContractModel):
+    """The rounding a recomputation used, so the evidence can state it (Clause 1.3, P2-18)."""
+
+    stage: str
+    decimal_places: int
+    mode: Literal["ROUND_HALF_UP"]
+
+
 class Finding(ContractModel):
     id: str
     rule_id: str
@@ -221,6 +229,7 @@ class Finding(ContractModel):
     model_stamp: ModelStamp
     observation_text: str
     mode: Mode
+    rounding: Rounding | None = None
 
 
 class Review(ContractModel):

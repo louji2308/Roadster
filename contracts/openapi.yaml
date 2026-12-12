@@ -1,9 +1,11 @@
 openapi: 3.1.0
 info:
   title: Roadster API
-  version: 2.1.0
+  version: 2.2.0
   description: >-
     Local-only officer review API. All findings are machine-generated for officer review.
+    Contract 2.2.0 adds Finding.rounding (stage, decimal places, half-up mode) so a recomputed
+    total states the rounding its evidence used (additive: PLAN D-58).
     Contract 2.1.0 adds the page-class certificate (CoverageResponse.pages, CoverageResponse.unassessed_pages;
     additive: PLAN D-56).
     Contract 2.0.0 removes the SYNTHETIC mode value (breaking: PLAN D-41, D-45). Contract 1.2.0 adds Finding.prediction_at_dpr_stage, Claim.reason, the rule-card source

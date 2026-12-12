@@ -78,6 +78,7 @@ def build_letter_pdf(context: ExportContext) -> bytes:
                 [_para("Evidence A", styles["label"]), _para(row.evidence_a, cell)],
                 [_para("Evidence B", styles["label"]), _para(row.evidence_b, cell)],
                 [_para("Governing source", styles["label"]), _para(row.governing_source, cell)],
+                [_para("Rounding", styles["label"]), _para(row.rounding, cell)],
                 [_para("Suggested action", styles["label"]), _para(row.suggested_action, cell)],
                 [
                     _para("Confidence (categorical level, not a probability)", styles["label"]),

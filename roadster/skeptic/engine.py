@@ -14,6 +14,7 @@ from contracts.models import (
     ModelStamp,
     Provision,
     Refutation,
+    Rounding,
     Verdict,
 )
 
@@ -30,6 +31,9 @@ from roadster.skeptic.verdict import (
 
 ENGINE_VERSION = "skeptic-1"
 LADDER_RULES = frozenset({"PREC-AMBIGUOUS"})
+# Rules whose evidence is a recomputation or a comparison made under Clause 1.3.
+ROUNDING_RULES = frozenset({"ARITH-TOTAL", "NUM-WORDS", "DERIVATION", "BOQ-QTY-LENGTH"})
+ROUNDING_STAGE = "clause 1.3 recomputation and comparison at two decimal places"
 SUGGESTED_ACTION: dict[Verdict, str] = {
     Verdict.CONFLICT: "Officer to confirm the governing value and correct the document that disagrees.",
     Verdict.NON_COMPLIANT: "Officer to confirm the provision and whether the stated value meets it.",
@@ -143,6 +147,11 @@ def challenge(
         ],
         governing_source=provision.citation if provision else None,
         prediction_at_dpr_stage=candidate.rule_id in LADDER_RULES,
+        rounding=(
+            Rounding(stage=ROUNDING_STAGE, decimal_places=2, mode="ROUND_HALF_UP")
+            if candidate.rule_id in ROUNDING_RULES
+            else None
+        ),
         provision_ref=provision.id if provision else None,
         suggested_action=SUGGESTED_ACTION[verdict],
         refutations=[Refutation(test=c.test, outcome=c.outcome, note=c.note) for c in checks],

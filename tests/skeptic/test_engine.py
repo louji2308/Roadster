@@ -40,6 +40,22 @@ def test_a_precedence_ambiguity_finding_is_a_prediction_at_dpr_stage() -> None:
     assert finding.prediction_at_dpr_stage is True
 
 
+def test_a_recomputation_finding_carries_the_rounding_stage() -> None:
+    [finding] = _run(
+        [candidate("a", "b", family="ARITH-TOTAL", rule="ARITH-TOTAL")], _two_claims()
+    )
+
+    assert finding.rounding is not None
+    assert finding.rounding.decimal_places == 2
+    assert finding.rounding.mode == "ROUND_HALF_UP"
+    assert "two decimal places" in finding.rounding.stage
+
+
+def test_an_ordinary_finding_carries_no_rounding_stage() -> None:
+    [finding] = _run([candidate("a", "b")], _two_claims())
+    assert finding.rounding is None
+
+
 def test_an_ordinary_finding_is_not_a_prediction_at_dpr_stage() -> None:
     [finding] = _run([candidate("a", "b")], _two_claims())
     assert finding.prediction_at_dpr_stage is False
