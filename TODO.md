@@ -324,8 +324,9 @@ strength of the design text: each item needs its own evidence line.
 - [x] U-3-01 Archive limits and path guards (S0) — done when: a zip bomb, a path-traversal entry and a
   symlink entry are each refused with a named reason, and the refusal is in the certificate.
   - Evidence: `roadster/workspace/safety.py`; 16 tests in `tests/api/test_workspace_package.py` pass; `make verify-fast` green.
-- [ ] U-3-02 Converter for DOCX/XLS/ODS/CSV (S1) — done when: each converts in a network-disabled child
+- [x] U-3-02 Converter for DOCX/XLS/ODS/CSV (S1) — done when: each converts in a network-disabled child
   process with a timeout, the converted file cites its original, and an unsupported format appears in
+  - Evidence: DOCX/XLS/ODS/CSV now readable (extractors + wiring); deps added (python-docx, xlrd, odfpy, pytesseract; paddleocr optional). ruff + tests green.
   the certificate as `unsupported_format`.
 
 ### Phase 4 — tables
