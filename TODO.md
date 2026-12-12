@@ -447,3 +447,9 @@ oadster run accepts confirmed types (a --types file) so a CLI run does not drop 
 - EDITION-CITE DONE (11 Dec, D-45): the consistency check abstains when the bid date is missing; the known-answer test supplies both editions in force. Evidence: pytest tests/registry tests/known_answers tests/engines exit 0.
 - Contract 2.0.0 (11 Dec, D-45): contracts/VERSION, openapi, contracts/__init__.py and contracts/README.md updated.
 - OPEN after this pass: P2-34 (reason text in the extraction path), P3-26 (refuse packages naming more than one road; needs P3-11), P4-15b (finding branch of the end-to-end test), the P6 documentation pass, and the P7 freeze checks (determinism with findings, README-only fresh clone run, archive and sanitisation rebuilt after the final commit, tag on Sunday 13 Dec 2026 18:00).
+- UI pass (12 Dec, DevTools check): navigation now lists every officer page (Home, Intake, Workbench, Coverage, Accuracy, Rules, Unmapped, Exports). Exports was missing from the nav and is added. Kit is removed from the nav; its route /kit remains as a design reference, not an officer screen.
+- Workbench: loads the chainage spine (2 MB, ~6 s) only when a run has findings. A run with no findings settles in about 150 ms after render. Verified in Chrome DevTools: no console errors, empty state shown for the public run.
+- Home: real title, one-paragraph description, and the list of officer steps linked to each page. Headings styled (landing/landing.css).
+- Unmapped: 25 headers at a time with a 'Show more' control.
+- Rules: the restore button no longer wraps (rg-restore nowrap, width 150). Rule titles are still truncated with a tooltip because the template layout is absolute; full text is on hover.
+- Evidence: make verify exit 0 (829 Python tests, 2 xfail; both end-to-end specs pass); tsc 0; vite build 0; design_lint clean (70 files).

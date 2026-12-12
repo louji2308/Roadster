@@ -127,7 +127,7 @@ export function RulesPage() {
               <button
                 type="button"
                 className="rg-restore"
-                style={{ left: 1160, top: top + 8, width: 120, height: 34 }}
+                style={{ left: 1160, top: top + 8, width: 150, height: 34 }}
                 disabled={busy !== null}
                 onClick={() => void restore(rule.id)}
               >

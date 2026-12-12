@@ -1,0 +1,20 @@
+.home-title {
+  font-family: var(--font-display);
+  font-size: 56px;
+  line-height: var(--leading-tight);
+  color: var(--ink);
+  margin: 24px 0 12px;
+}
+
+.home-section {
+  font-family: var(--font-display);
+  font-size: 28px;
+  line-height: var(--leading-tight);
+  color: var(--ink);
+  margin: 32px 0 12px;
+}
+
+.home-steps {
+  padding-left: 1.25em;
+  line-height: 1.7;
+}

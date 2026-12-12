@@ -11,6 +11,7 @@ export const CANONICAL_FIELDS = ['chainage_from', 'chainage_to', 'quantity', 'un
 const rowKey = (header: UnmappedHeader) => `${header.doc_id}\u0000${header.observed_header}`;
 
 export function UnmappedPage() {
+  const [shown, setShown] = useState(25);
   const [resource, retry] = useProjectResource(getUnmappedHeaders);
   const [choices, setChoices] = useState<Record<string, string>>({});
   const [staged, setStaged] = useState<string[]>([]);
@@ -74,7 +75,7 @@ export function UnmappedPage() {
               </tr>
             </thead>
             <tbody>
-              {items.map((header) => {
+              {items.slice(0, shown).map((header) => {
                 const key = rowKey(header);
                 return (
                   <tr key={key}>
@@ -105,6 +106,11 @@ export function UnmappedPage() {
               })}
             </tbody>
           </table>
+          {items.length > shown && (
+            <Button size="sm" variant="ghost" onClick={() => setShown((n) => n + 25)}>
+              Show {Math.min(25, items.length - shown)} more ({items.length - shown} left)
+            </Button>
+          )}
         </Card>
       )}
       {staged.length > 0 && (

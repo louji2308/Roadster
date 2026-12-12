@@ -1,7 +1,18 @@
 import { Link } from 'react-router-dom';
-import { StatePanel } from '../../components/kit';
+import { StampBand, StatePanel } from '../../components/kit';
 import { modeLabel } from './template/chrome';
+import './landing.css';
 import { useServerMeta } from './template/serverState';
+
+const STEPS: { to: string; label: string; text: string }[] = [
+  { to: '/intake', label: 'Intake', text: 'Create a workspace, add the DPR package, and confirm each file type.' },
+  { to: '/workbench', label: 'Workbench', text: 'Review the findings, each with its evidence side by side.' },
+  { to: '/coverage', label: 'Coverage', text: 'See what was checked, what was unreadable, and what was left unassessed.' },
+  { to: '/accuracy', label: 'Accuracy', text: 'Officer-verified precision only. Recall is stated as the server states it.' },
+  { to: '/rules', label: 'Rules', text: 'The rule registry, with the source and grade of each provision.' },
+  { to: '/unmapped', label: 'Unmapped', text: 'Headers the normaliser could not map, for an officer to choose a field.' },
+  { to: '/exports', label: 'Exports', text: 'The draft review letter and the review workbook, marked for officer review.' },
+];
 
 export function LandingPage() {
   const meta = useServerMeta();
@@ -14,15 +25,30 @@ export function LandingPage() {
           <StatePanel kind="error" title="API unreachable" text={meta.message} />
         </div>
       )}
-      <section className="page band--white" aria-label="Home">
+      <main className="page" aria-label="Home">
+        <StampBand />
         <div className="page__inner">
+          <h1 className="home-title">Roadster</h1>
+          <p>
+            A local workbench that reviews a highway DPR package for officer review. It reads the package,
+            checks the schedules against the rules, and shows the evidence for each result. Every result is
+            machine-generated and needs an officer's decision.
+          </p>
           <p className="muted">Data mode: {mode}</p>
           <div className="intake-actions">
             <Link className="btn btn--filled" to="/intake">New workspace</Link>
             <Link className="btn btn--ghost" to="/workbench">Open workbench</Link>
           </div>
+          <h2 className="home-section">What you can do here</h2>
+          <ol className="home-steps">
+            {STEPS.map((step) => (
+              <li key={step.to}>
+                <Link to={step.to}>{step.label}</Link>: {step.text}
+              </li>
+            ))}
+          </ol>
         </div>
-      </section>
+      </main>
     </>
   );
 }

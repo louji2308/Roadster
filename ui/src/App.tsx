@@ -19,7 +19,7 @@ const NAV_ITEMS = [
   { to: '/accuracy', label: 'Accuracy' },
   { to: '/rules', label: 'Rules' },
   { to: '/unmapped', label: 'Unmapped' },
-  { to: '/kit', label: 'Kit' },
+  { to: '/exports', label: 'Exports' },
 ];
 
 function FindingRoute() {

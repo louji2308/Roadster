@@ -87,15 +87,15 @@ async function loadPackageFiles(projectId: string): Promise<PackageFile[]> {
 export async function loadWorkbench(filter: FindingFilter): Promise<WorkbenchData | null> {
   const project = await loadProject();
   if (!project) return null;
-  const [all, items, statusById, coverage, spine, headers, files] = await Promise.all([
+  const [all, items, statusById, coverage, headers, files] = await Promise.all([
     listFindings(project.id),
     listFindings(project.id, filter),
     loadStatuses(project.id),
     getCoverage(project.id),
-    getChainageSpine(project.id),
     getUnmappedHeaders(project.id),
     loadPackageFiles(project.id),
   ]);
+  const spine = all.items.length === 0 ? { claims: [] } : await getChainageSpine(project.id);
   return {
     project,
     mode: all.mode,
