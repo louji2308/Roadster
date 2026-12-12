@@ -47,23 +47,72 @@ def _serve(host: str, port: int) -> int:
     return 0
 
 
+def _confirmed_types(path: Path) -> dict[str, str] | None:
+    """Read a confirmed-type file: a JSON object of package path to document type.
+
+    Returns None when the file cannot be read or a type is not in the contract, so a bad file is
+    refused instead of silently running on guessed types (P3-20).
+    """
+    import json
+
+    from contracts.models import DocType
+
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError) as exc:
+        print(f"run: cannot read {path}: {exc}", file=sys.stderr)
+        return None
+    if not isinstance(payload, dict):
+        print(f"run: {path} must hold an object of path to type", file=sys.stderr)
+        return None
+    types: dict[str, str] = {}
+    for relative, value in payload.items():
+        try:
+            types[str(relative)] = DocType(value).value
+        except ValueError:
+            allowed = ", ".join(member.value for member in DocType)
+            print(f"run: {relative} has unknown type {value!r}; allowed: {allowed}", file=sys.stderr)
+            return None
+    return types
+
+
 def _run(args: argparse.Namespace) -> int:
     """Stage a folder as a workspace package and run the pipeline on it, as the API does."""
     from contracts.models import Mode, Project
 
+    from roadster.pipeline.cache import write_json
     from roadster.workspace.errors import WorkspaceError
     from roadster.workspace.limits import limits_from_env
-    from roadster.workspace.packages import store_folder
+    from roadster.workspace.packages import PACKAGE_TYPES_FILE, store_folder
     from roadster.workspace.run import run_workspace
 
     source = Path(args.package).expanduser().resolve()
     if not source.is_dir():
         print(f"run: {source} is not a folder", file=sys.stderr)
         return 2
+    types = None
+    if args.types:
+        types = _confirmed_types(Path(args.types).expanduser().resolve())
+        if types is None:
+            return 2
     workspace = Path(args.workspace).expanduser().resolve() / args.project
     project = Project(id=args.project, code=args.project, mode=Mode.REAL)
     try:
-        store_folder(workspace, source, args.project, limits_from_env(), source_kind="LOCAL_FOLDER")
+        manifest = store_folder(
+            workspace, source, args.project, limits_from_env(), source_kind="LOCAL_FOLDER"
+        )
+        if types is not None:
+            known = {item.path for item in manifest.files}
+            for relative in types:
+                if relative not in known:
+                    print(
+                        f"run: {relative} is not a file in the package; its type was ignored",
+                        file=sys.stderr,
+                    )
+            write_json(
+                workspace / PACKAGE_TYPES_FILE,
+                {key: value for key, value in sorted(types.items()) if key in known},
+            )
         counts = run_workspace(
             workspace, project, lambda step, percent: print(f"  {step} {percent:.0f}%")
         )
@@ -93,6 +142,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--workspace",
         default=str(DEFAULT_WORKSPACE),
         help="folder that holds the workspaces (default: .private/cli-workspaces)",
+    )
+    run.add_argument(
+        "--types",
+        help="JSON file of officer-confirmed types, {package path: TYPE}; without it a CLI run uses "
+        "the filename suggestion only",
     )
 
     add_sample_commands(sub)
