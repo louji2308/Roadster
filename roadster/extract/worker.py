@@ -38,10 +38,13 @@ def main() -> int:
                 "coverage": result.coverage.model_dump(mode="json"),
                 "error": result.error,
             }
-        elif kind == "xlsx":
-            from roadster.extract.workbook import extract_workbook
-
-            payload = {"items": [asdict(cell) for cell in extract_workbook(path)]}
+        elif kind in ("xlsx", "csv"):
+            if kind == "csv":
+                from roadster.extract.workbook import extract_csv
+                payload = {"items": [asdict(cell) for cell in extract_csv(path)]}
+            else:
+                from roadster.extract.workbook import extract_workbook
+                payload = {"items": [asdict(cell) for cell in extract_workbook(path)]}
         elif kind == "kmz":
             from roadster.extract.kmz import extract_placemarks
 

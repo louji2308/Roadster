@@ -27,6 +27,12 @@ def inspect_structure(path: Path) -> dict[str, int]:
                         counts["errors"] += int(cell.data_type == "e")
         finally:
             book.close()
+    elif path.suffix.lower() == ".csv":
+        import csv
+        with path.open("r", encoding="utf-8-sig", newline="") as handle:
+            counts["sheets"] += 1
+            for row in csv.reader(handle):
+                pass
     else:
         raise ValueError("unsupported document")
     return counts

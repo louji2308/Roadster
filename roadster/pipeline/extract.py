@@ -54,7 +54,7 @@ from roadster.pipeline.cache import read_json
 INGEST_VERSION = "1"
 EXTRACT_VERSION = "10"
 LEDGER_VERSION = "1"
-TABULAR_FORMATS = frozenset({"pdf", "xlsx"})
+TABULAR_FORMATS = frozenset({"pdf", "xlsx", "csv"})
 STRUCTURED_FORMATS = frozenset({"kmz", "pptx"})
 _CELL = re.compile(r"^([A-Z]+)([0-9]+)$")
 CHECKED_PAGE_KIND = "text"
@@ -251,7 +251,11 @@ def _read_tables(
             for index, table in enumerate(page.tables)
         ]
         return tables, "pdfplumber", units, ()
-    cells = extract_workbook(document.path)
+    if document.format == "csv":
+        from roadster.extract.workbook import extract_csv
+        cells = extract_csv(document.path)
+    else:
+        cells = extract_workbook(document.path)
     sheets = sorted({item.sheet for item in cells})
     units = [ReadUnit(kind="sheet", ref=sheet, read=True, reason=None) for sheet in sheets]
     return _sheet_tables(cells), "openpyxl", units, cells
