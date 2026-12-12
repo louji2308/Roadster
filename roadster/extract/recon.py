@@ -31,7 +31,7 @@ def inspect_structure(path: Path) -> dict[str, int]:
         import csv
         with path.open("r", encoding="utf-8-sig", newline="") as handle:
             counts["sheets"] += 1
-            for row in csv.reader(handle):
+            for _row in csv.reader(handle):
                 pass
     else:
         raise ValueError("unsupported document")

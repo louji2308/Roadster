@@ -1,8 +1,8 @@
 """Read workbook cells without evaluating formulas or running macros."""
 
+import csv
 from dataclasses import dataclass
 from pathlib import Path
-import csv
 from typing import Any
 
 from openpyxl import load_workbook
