@@ -10,7 +10,6 @@ from decimal import Decimal
 
 from hypothesis import given, settings
 from hypothesis import strategies as st
-
 from roadster.ledger.chainage import (
     Chainage,
     parse_chainage,
@@ -65,7 +64,7 @@ def test_every_range_separator_reads_the_same_span(km: int, metres: int, end_km:
     first = f"{km}+{metres:03d}"
     last = f"Km {end_km}+000" if end > start else f"{km}+{metres:03d}"
 
-    for separator in (" to ", " – ", " - ", " upto "):
+    for separator in (" to ", " – ", " - ", " upto "):  # noqa: RUF001 - the en dash is real text
         span = parse_span(first + separator + last)
         assert span.start_m == start, separator
         assert span.end_m == end, separator
