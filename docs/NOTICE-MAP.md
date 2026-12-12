@@ -18,7 +18,7 @@ Machine outputs are marked MACHINE-GENERATED — FOR OFFICER REVIEW. This map sh
 
 | Criterion | Marks | Files that answer it | What the files show |
 |---|---|---|---|
-| Innovation level | 30 | [CONCEPT-NOTE.md](CONCEPT-NOTE.md) §3; [VALIDATION.md](VALIDATION.md) §5 | Claim ledger; contract precedence rows; the Skeptic; categorical confidence |
+| Innovation level | 30 | [CONCEPT-NOTE.md](CONCEPT-NOTE.md) §3; [VALIDATION.md](VALIDATION.md) §5 | Claim ledger; the contract's precedence ladder (Clause 1.4); the Skeptic; categorical confidence |
 | Feasibility | 30 | [STATUS.md](STATUS.md); [ACCURACY.md](ACCURACY.md) §6; [ARCHITECTURE.md](ARCHITECTURE.md) §5 | The public run completes end to end; 50 known-answer tests pass and 2 are xfail; the stack runs locally |
 | Scalability and sustainability | 20 | [ARCHITECTURE.md](ARCHITECTURE.md) §6 and §9; [LIMITATIONS.md](LIMITATIONS.md) §8 | Rules, precedence and severity are data files (registry/, policy/); one local Docker service, build not verified; roadmap and limits named |
 | Presentation and documentation | 20 | This file; [DATA-HANDLING.md](DATA-HANDLING.md); [LIMITATIONS.md](LIMITATIONS.md) | One document per topic; limits and open items are stated; demonstration recording is open (H-09) |
