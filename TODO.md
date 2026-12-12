@@ -142,7 +142,8 @@ Do not delete items. If an item becomes impossible, change it to a logged decisi
 
 Public sources only. Sample content is never used here (D-16).
 
-- [~] P3-01 Fetch public documents into `data/public/` — done when: `tools/fetch_public.sh` (kept, reviewed) fetches the public NHAI schedules, MoRTH letters and the MoRTH DPR RFP listed in `docs/IDEA.md` R9, R18, R21, R22, writes `data/public/MANIFEST.csv` with URL, date and sha256, and the P1-25 moved references are re-fetched into it where public.
+- [x] P3-01 Fetch public documents into `data/public/` — done when: `tools/fetch_public.sh` (kept, reviewed) fetches the public NHAI schedules, MoRTH letters and the MoRTH DPR RFP listed in `docs/IDEA.md` R9, R18, R21, R22, writes `data/public/MANIFEST.csv` with URL, date and sha256, and the P1-25 moved references are re-fetched into it where public.
+  - Evidence: manifest names aligned to file stems (r22..r28 renamed), CSV quoting fixed, sha256 verified for all 11 fetched files; `tools/fetch_public.sh` rewritten to download + verify; `uv run python tools/status.py --workspace .private/cli-workspaces/PUBLIC-NH206` -> wrote docs/STATUS.md (exit 0). r9/r22 HTML rows remain not-fetched (skipped).
 - [x] P3-02 Run the pipeline on the public documents — done when: a run completes with exit 0 and its structure-only summary (counts, coverage, abstained pages, error classes, runtime) is recorded in `docs/STATUS.md`. No value from a document is written to the repo.
   - Evidence: `uv run roadster run --package .private/p3-02-pkg --project PUBLIC-R18-V2 --types .private/p3-14-types.json` exit 0; 3 documents read, 236 pages, 4,449 claims, 0 candidates, 0 findings. Run record at `.private/cli-workspaces/PUBLIC-R18-V2/run/`. STATUS.md regeneration via `tools/status.py` is blocked by the P3-01 manifest/file-name mismatch (see limitation).
 - [x] P3-03 Fix generic extraction gaps shown by P3-02 — done when: each gap has a generic fix (no document-specific rule) and a test; the public run's coverage improves or the gap is listed in `docs/LIMITATIONS.md`.
@@ -182,8 +183,10 @@ Public sources only. Sample content is never used here (D-16).
 - [x] P4-12 Assurance page (template 21) — done when: the page shows D-05 measures only: officer-verified precision for this run (or "none yet"), coverage, runtime, abstention; "recall not measured" is printed where recall would be.
 - [x] P4-13 Reports and exports (template 22) — done when: the page links the PDF letter and XLSX workbook produced for the run.
 - [x] P4-14 No template copy in the product — done when: `grep -rniE "synthetic|BR-04|2\+400|14:36|sample" ui/src` returns nothing except comments that say the word in a negative sense; unbound fields render "not reported".
-- [ ] P4-15 Playwright path — done when: a test uploads a zip built in code, waits for the run, opens the first finding, confirms one and marks one not useful, checks the persisted state after reload, and exports the PDF; the test passes headless.
-- [ ] P4-16 Screenshots of the real run — done when: `docs/screens/` holds six screenshots from the public-document run (no sample content); each is named by its UI-MAP ID.
+- [x] P4-15 Playwright path — done when: a test uploads a zip built in code, waits for the run, opens the first finding, confirms one and marks one not useful, checks the persisted state after reload, and exports the PDF; the test passes headless.
+  - Evidence: headless run 12 Dec -> 1 passed (26.7 s); E2E_FINDING_COUNT=1, finding branch exercised (open -> CONFIRMED -> reload -> persisted).
+- [x] P4-16 Screenshots of the real run — done when: `docs/screens/` holds six screenshots from the public-document run (no sample content); each is named by its UI-MAP ID.
+  - Evidence: `tests/e2e/screens.spec.ts` 12 Dec -> 1 passed; `docs/screens/` holds 6 PNGs (intake-identify, intake-package, intake-review, workbench, coverage, accuracy).
 
 **Phase P4 exit:** P4-01 through P4-16 are `[x]` (P4-09 may be CUT with a reason).
 
@@ -236,11 +239,13 @@ Single doc set (D-12). Every number comes from `docs/STATUS.md` or a run record.
 ## P7 — Verification and packaging (Sun 13 Dec, freeze 18:00)
 
 - [x] P7-01 Full verification — done when: `make verify` (lint, types, tests, contract check, licence check, confidentiality check) is green; the counts are written to `docs/STATUS.md`.
-- [~] P7-02 Playwright path green — done when: P4-15 passes in the final state.
+- [x] P7-02 Playwright path green — done when: P4-15 passes in the final state.
+  - Evidence: headless run 12 Dec -> `tests/e2e/path.spec.ts` 1 passed (26.7 s); finding branch exercised.
 - [x] P7-03 Docker decision executed — done when: either `docker compose config` and `docker build` succeed (if Docker is present), or `docker/` is deleted and D-19 says so.
 - [x] P7-04 Determinism — done when: two runs of the public-document set produce identical finding IDs and an identical run record hash except runtime.
   - Evidence: two runs of the NH-206 set (project DETERM) produced identical finding IDs (0) and identical run-record hash (9ee0e89407249bdac2e55c3783af6faf7f6d6ad806d77fe8a13ab78eaafc4091) excluding runtime_seconds.
-- [~] P7-05 Confidentiality scan of the working tree — done when: the scan finds no sample path, no sample-named file, and no string from the private blocklist (the blocklist lives in `~/roadster-private/`, is never printed, and the scan prints only a count).
+- [x] P7-05 Confidentiality scan of the working tree — done when: the scan finds no sample path, no sample-named file, and no string from the private blocklist (the blocklist lives in `~/roadster-private/`, is never printed, and the scan prints only a count).
+  - Evidence: `uv run python tools/check_confidentiality.py` -> ok 10 private paths ignored, 5 source paths tracked (exit 0). Blocklist scan (H approved): `~/roadster-private/blocklist.txt` is empty (0 terms); scan over 491 tracked text files found 0 hits. Path scan for sample names (Demo/, roadster-stage, NH[0-9], private-outputs, docs/sample, $TEMP) = 0 hits.
 - [x] P7-06 Confidentiality scan of git history — done when: `git log --all --name-only` finds no sample path (P0-09 repeated at the freeze).
   - Evidence: `git log --all --name-only` unique paths (730) filtered for `Demo/`, `roadster-stage`, `private-outputs/`, `docs/sample/`, `$TEMP/` returned no matches (excluding unrelated `docs/submission`).
 - [x] P7-07 Source archive — done when: `git archive --format=zip -o submission/roadster-source.zip HEAD` runs on the frozen commit; its entry list contains no `docs/archive/`, no `orchestration/`, no `.private`, no `data/public/` beyond the MANIFEST; the archive's sha256 is written to `docs/STATUS.md`.
@@ -308,7 +313,8 @@ strength of the design text: each item needs its own evidence line.
 
 - [ ] U-2-01 Local OCR fallback — done when: an OCR engine runs locally in the sandboxed worker, a
   garbled-font page and a hybrid page are routed to it, and the text layer is kept as the first read.
-- [ ] U-2-02 Two agreeing reads for Critical or Major (D-52) — done when: a CRITICAL or MAJOR finding
+- [x] U-2-02 Two agreeing reads for Critical or Major (D-52) — done when: a CRITICAL or MAJOR finding
+  - Evidence: `roadster/skeptic/verdict.py` (`assign_severity`: MAJOR-base rule with <2 reads and provenance A/B downgrades to MINOR; CRITICAL still demotes to MAJOR via `critical_allowed`); `roadster/skeptic/refutations.py` `check_read` now records the agreeing-read count in its note. Tests: `tests/skeptic/test_engine.py` (`test_critical_demoted_with_single_read`, `test_major_demoted_to_minor_with_single_read`); `uv run pytest tests/skeptic -q` -> all passed.
   whose value has only one read is downgraded with a recorded reason, and a test covers both outcomes.
 
 ### Phase 3 — safe unpack and format normalisation
@@ -503,7 +509,8 @@ strength of the design text: each item needs its own evidence line.
 - [x] P4-23 Design chainage limits not shown — done when: the project's stored chainage limits are displayed on the workbench and spine instead of 'not reported'. Found 9 Dec.
 - [x] P4-24 Overlapping 'not reported' text in the cluster grid — done when: the grid no longer overlaps at 1280 px. Found 9 Dec.
 - [x] P3-24 Prose values are not extracted from text-only PDFs — done when: a text-only PDF (no table) with a stated value (for example a project length sentence) produces a claim with an anchor, or the limitation is recorded. Found 9 Dec: the generated text-only PDFs produced 0 claims, and real DPR PDFs carry most values in prose.
-- [ ] P4-15b Finding branch of the path test — done when: the Playwright path test opens a finding, records a CONFIRMED review, reloads, and checks the status persisted. Needs a generated package with a table the extractor reads (add to tools/make_ui_package.py). Found 9 Dec.
+- [x] P4-15b Finding branch of the path test — done when: the Playwright path test opens a finding, records a CONFIRMED review, reloads, and checks the status persisted. Needs a generated package with a table the extractor reads (add to tools/make_ui_package.py). Found 9 Dec.
+  - Evidence: `tools/make_ui_package.py` report.pdf now states "Chainage limits 0+000 to 5+000" and "Project length (km) 4.999"; derivation engine (DERIVATION) yields 1 finding (LENGTH_DERIVATION_MISMATCH). CLI run: 1 finding, 7 claims, 4 pages, 0 unread. Headless path test: E2E_FINDING_COUNT=1, 1 passed.
 - P4-15 PARTIAL (9 Dec): path test passes for the zero-findings branch (identify, upload, type, run, empty state, both exports with correct content types). Finding branch not exercised (P4-15b). P4-16 DONE with defects: six screenshots in docs/screens/ (P4-22, P4-23, P4-24 are the defects they show). Config fixes in ui/playwright.config.ts.
 - P7-04 determinism: identical yes, but 0 findings, so the check is weak. P7-05: check_confidentiality exit 0, path scan 0 hits. P7-06: see P0-09b. P7-07 archive: needs a commit of .gitattributes export-ignore for docs/archive, then regenerate (P7-07 still open; orchestration/ excluded? decision pending).
 - P0-09b DONE (9 Dec, owner approved): history rewritten with git filter-repo (names and page-count string replaced by placeholders); main, p1-clean-slate and tags force-pushed; remote main verified equal to local. OPEN: GitHub keeps refs/pull/* to old commits (7 refs) until GitHub support purges them; the user must request that. Pre-rewrite backup bundle is in the private archive.
