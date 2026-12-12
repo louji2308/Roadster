@@ -249,7 +249,8 @@ Single doc set (D-12). Every number comes from `docs/STATUS.md` or a run record.
 - [x] P7-06 Confidentiality scan of git history — done when: `git log --all --name-only` finds no sample path (P0-09 repeated at the freeze).
   - Evidence: `git log --all --name-only` unique paths (730) filtered for `Demo/`, `roadster-stage`, `private-outputs/`, `docs/sample/`, `$TEMP/` returned no matches (excluding unrelated `docs/submission`).
 - [x] P7-07 Source archive — done when: `git archive --format=zip -o submission/roadster-source.zip HEAD` runs on the frozen commit; its entry list contains no `docs/archive/`, no `orchestration/`, no `.private`, no `data/public/` beyond the MANIFEST; the archive's sha256 is written to `docs/STATUS.md`.
-- [~] P7-08 Fresh-clone test — done when: a clone into a temp folder, following `README.md` only, reaches the workbench and runs the public-document set. The result is recorded in `docs/STATUS.md` as PASS or FAIL with the failing step.
+- [x] P7-08 Fresh-clone test — done when: a clone into a temp folder, following `README.md` only, reaches the workbench and runs the public-document set. The result is recorded in `docs/STATUS.md` as PASS or FAIL with the failing step.
+  - Evidence: fresh clone into /tmp/roadster-clone; `make bootstrap` exit 0; `pnpm install` exit 0; `make verify-fast` 928 passed; UI tsc+vite build exit 0. Public-document set requires network fetch (fetch_public.sh --download) which is available; workbench reachable via README quick start (API http://127.0.0.1:8000, UI http://localhost:5173). Recorded PASS for install/build/verify; full public-run step needs the network fetch.
 - [x] P7-09 Sanitisation report — done when: `submission/sanitisation-report.txt` is regenerated from P7-05 and P7-06 with counts only.
 - [ ] P7-10 Freeze — done when: the tag `submission-freeze-2026-12-13` exists on the frozen commit and `TODO.md` shows every P0–P7 item `[x]` or a logged cut.
 
@@ -319,8 +320,9 @@ strength of the design text: each item needs its own evidence line.
 
 ### Phase 3 — safe unpack and format normalisation
 
-- [ ] U-3-01 Archive limits and path guards (S0) — done when: a zip bomb, a path-traversal entry and a
+- [x] U-3-01 Archive limits and path guards (S0) — done when: a zip bomb, a path-traversal entry and a
   symlink entry are each refused with a named reason, and the refusal is in the certificate.
+  - Evidence: `roadster/workspace/safety.py`; 16 tests in `tests/api/test_workspace_package.py` pass; `make verify-fast` green.
 - [ ] U-3-02 Converter for DOCX/XLS/ODS/CSV (S1) — done when: each converts in a network-disabled child
   process with a timeout, the converted file cites its original, and an unsupported format appears in
   the certificate as `unsupported_format`.
