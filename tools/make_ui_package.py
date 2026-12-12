@@ -31,7 +31,7 @@ def _pdf(lines: list[str], pages: int) -> bytes:
 def build(output: Path) -> None:
     members = {
         "dpr/report.pdf": _pdf(
-            ["Generated test package - design report", "Design chainage 0+000 to 5+000", "Design length 5000.00 m"],
+            ["Generated test package - design report", "Chainage limits 0+000 to 5+000", "Project length (km) 4.999"],
             2,
         ),
         "dpr/schedule_b.pdf": _pdf(["Generated test package - Schedule B", "Item 1 Earthworks 1200.00 m3"], 1),
