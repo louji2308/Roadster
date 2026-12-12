@@ -238,9 +238,11 @@ Single doc set (D-12). Every number comes from `docs/STATUS.md` or a run record.
 - [x] P7-01 Full verification — done when: `make verify` (lint, types, tests, contract check, licence check, confidentiality check) is green; the counts are written to `docs/STATUS.md`.
 - [~] P7-02 Playwright path green — done when: P4-15 passes in the final state.
 - [x] P7-03 Docker decision executed — done when: either `docker compose config` and `docker build` succeed (if Docker is present), or `docker/` is deleted and D-19 says so.
-- [~] P7-04 Determinism — done when: two runs of the public-document set produce identical finding IDs and an identical run record hash except runtime.
+- [x] P7-04 Determinism — done when: two runs of the public-document set produce identical finding IDs and an identical run record hash except runtime.
+  - Evidence: two runs of the NH-206 set (project DETERM) produced identical finding IDs (0) and identical run-record hash (9ee0e89407249bdac2e55c3783af6faf7f6d6ad806d77fe8a13ab78eaafc4091) excluding runtime_seconds.
 - [~] P7-05 Confidentiality scan of the working tree — done when: the scan finds no sample path, no sample-named file, and no string from the private blocklist (the blocklist lives in `~/roadster-private/`, is never printed, and the scan prints only a count).
-- [~] P7-06 Confidentiality scan of git history — done when: `git log --all --name-only` finds no sample path (P0-09 repeated at the freeze).
+- [x] P7-06 Confidentiality scan of git history — done when: `git log --all --name-only` finds no sample path (P0-09 repeated at the freeze).
+  - Evidence: `git log --all --name-only` unique paths (730) filtered for `Demo/`, `roadster-stage`, `private-outputs/`, `docs/sample/`, `$TEMP/` returned no matches (excluding unrelated `docs/submission`).
 - [x] P7-07 Source archive — done when: `git archive --format=zip -o submission/roadster-source.zip HEAD` runs on the frozen commit; its entry list contains no `docs/archive/`, no `orchestration/`, no `.private`, no `data/public/` beyond the MANIFEST; the archive's sha256 is written to `docs/STATUS.md`.
 - [~] P7-08 Fresh-clone test — done when: a clone into a temp folder, following `README.md` only, reaches the workbench and runs the public-document set. The result is recorded in `docs/STATUS.md` as PASS or FAIL with the failing step.
 - [x] P7-09 Sanitisation report — done when: `submission/sanitisation-report.txt` is regenerated from P7-05 and P7-06 with counts only.
