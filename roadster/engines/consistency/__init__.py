@@ -196,7 +196,9 @@ def _editions(
             and match_left["year"] != match_right["year"]
         ):
             if bid_date is None:
-                record_abstention(RULE_EDITION, "no bid date; edition citation not compared", [left.id, right.id])
+                record_abstention(
+                    RULE_EDITION, "no bid date; edition citation not compared", [left.id, right.id]
+                )
                 continue
             if in_force is not None:
                 # Both editions must have been in force at the bid date; otherwise the
@@ -219,6 +221,35 @@ def _editions(
     return out
 
 
+def _descriptions(claims: tuple[Claim, ...]) -> dict[tuple[str, str], str]:
+    """The row description a chainage-keyed entity carries in one document (P3-23)."""
+
+    written: dict[tuple[str, str], str] = {}
+    for claim in claims:
+        if claim.attribute != "description":
+            continue
+        text = claim.value_text if claim.value_text is not None else claim.literal
+        text = " ".join(str(text).split()).lower()
+        if text:
+            written.setdefault((claim.anchor.doc_id, claim.entity_key), text)
+    return written
+
+
+def _different_items(left: Claim, right: Claim, descriptions: dict[tuple[str, str], str]) -> bool:
+    """True when both documents describe the same key, and the descriptions disagree.
+
+    A chainage key says two rows at one location are the same entity. Two rows at one chainage
+    in different documents can still be different items (a culvert and a bridge); their
+    descriptions then differ and no drift is reported.
+    """
+
+    left_text = descriptions.get((left.anchor.doc_id, left.entity_key))
+    right_text = descriptions.get((right.anchor.doc_id, right.entity_key))
+    if left_text is None or right_text is None:
+        return False
+    return left_text != right_text
+
+
 def _attribute_drift(claims: tuple[Claim, ...], mode: Mode) -> list[Candidate]:
     groups: dict[tuple[str, str], list[Claim]] = defaultdict(list)
     for claim in claims:
@@ -230,10 +261,13 @@ def _attribute_drift(claims: tuple[Claim, ...], mode: Mode) -> list[Candidate]:
             continue
         groups[(claim.entity_key, claim.attribute)].append(claim)
 
+    descriptions = _descriptions(claims)
     out: list[Candidate] = []
     for key in sorted(groups):
         for left, right in combinations(groups[key], 2):
             if left.anchor.doc_id == right.anchor.doc_id or _basis_differs(left, right):
+                continue
+            if _different_items(left, right, descriptions):
                 continue
             if _value(left) != _value(right):
                 out.append(
