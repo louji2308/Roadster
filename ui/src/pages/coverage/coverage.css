@@ -125,6 +125,17 @@
   color: #50605a;
 }
 
+.coverage-page-list {
+  margin: 12px 0 0;
+  padding-left: 20px;
+  font-size: 14px;
+  color: #50605a;
+}
+
+.coverage-page-list li {
+  margin-bottom: 6px;
+}
+
 .coverage-links {
   display: flex;
   gap: 24px;

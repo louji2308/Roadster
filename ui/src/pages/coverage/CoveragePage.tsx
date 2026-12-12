@@ -84,6 +84,41 @@ function CoverageRecordView({ data }: { data: CoverageResponse }) {
         </tbody>
       </table>
 
+      <h3 className="coverage-section">Pages</h3>
+      {(data.pages ?? []).length > 0 ? (
+        <table className="coverage-table">
+          <thead>
+            <tr>
+              <th scope="col">Page class</th>
+              <th scope="col" className="coverage-num">Processed</th>
+              <th scope="col" className="coverage-num">Unreadable</th>
+              <th scope="col" className="coverage-num">Not requested</th>
+            </tr>
+          </thead>
+          <tbody>
+            {(data.pages ?? []).map((row) => (
+              <tr key={row.page_class} data-page-class={row.page_class}>
+                <td className="coverage-doc">{row.page_class}</td>
+                <td className="coverage-num">{row.processed}</td>
+                <td className="coverage-num">{row.unreadable}</td>
+                <td className="coverage-num">{row.not_requested}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ) : (
+        <p className="coverage-note">The run recorded no page map, so pages are not classified.</p>
+      )}
+      {(data.unassessed_pages ?? []).length > 0 && (
+        <ul className="coverage-page-list">
+          {(data.unassessed_pages ?? []).map((page) => (
+            <li key={`${page.doc_id}-${page.page}`}>
+              <span className="coverage-doc">{page.doc_id}</span> page {page.page} ({page.page_class}): {page.reason}
+            </li>
+          ))}
+        </ul>
+      )}
+
       <h3 className="coverage-section">Document</h3>
       {documents.length > 0 ? (
         <table className="coverage-table">

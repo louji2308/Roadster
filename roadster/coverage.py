@@ -25,7 +25,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from typing import Any
 
-from contracts.models import Claim, CoverageRecord
+from contracts.models import Claim, CoveragePageClass, CoverageRecord, UnassessedPage
 
 from roadster.pipeline.engines import Abstention
 from roadster.registry.loader import load_bindings, load_rule_cards
@@ -35,6 +35,7 @@ NOT_RUN = "not run"
 SCORED = "scored"
 READ = "read"
 ABSTAINED = "abstained"
+NOT_REQUESTED_REASON = "the reader did not request this page in this run"
 CODE_LIMIT = "CODE-LIMIT"
 CHAINAGE_ATTRIBUTES = frozenset({"chainage", "kmz_marker", "tcs_from", "tcs_to"})
 COUNT_ATTRIBUTE = "structure_count"
@@ -117,8 +118,16 @@ def build_coverage(
     failed_families: frozenset[str] = frozenset(),
     specs: Mapping[str, RuleSpec] | None = None,
     abstentions: Iterable[Abstention] = (),
+    page_map: Mapping[str, Any] | None = None,
+    document_shas: Mapping[str, str] | None = None,
 ) -> dict[str, Any]:
-    """Build the coverage payload. `extraction=None` means no extraction was recorded."""
+    """Build the coverage payload. `extraction=None` means no extraction was recorded.
+
+    `page_map` is the run's `pagemap.json` and `document_shas` maps a document id to its file hash.
+    Together they add the per-page-class certificate (``pages``) and the unassessed pages with their
+    reason (``unassessed_pages``), which the document and rule records cannot show because they do
+    not know how a page was read (TODO U-1-04).
+    """
     if extraction is None:
         return {
             "mode": mode,
@@ -127,6 +136,8 @@ def build_coverage(
             "rules": [],
             "totals": None,
             "abstained": [],
+            "pages": [],
+            "unassessed_pages": [],
         }
     recorded = list(abstentions)
 
@@ -169,6 +180,7 @@ def build_coverage(
     totals = {
         key: sum(doc[key] for doc in documents) for key in ("eligible", "checked", "unassessed")
     }
+    page_classes, unassessed_pages = _page_classes(page_map or {}, document_shas or {}, grouped)
     return {
         "mode": mode,
         "status": SCORED,
@@ -176,7 +188,58 @@ def build_coverage(
         "rules": rules,
         "totals": totals,
         "abstained": _abstained_groups(recorded),
+        "pages": [row.model_dump(mode="json") for row in page_classes],
+        "unassessed_pages": [row.model_dump(mode="json") for row in unassessed_pages],
     }
+
+
+def _page_classes(
+    page_map: Mapping[str, Any],
+    document_shas: Mapping[str, str],
+    grouped: Mapping[str, list[dict[str, Any]]],
+) -> tuple[list[CoveragePageClass], list[UnassessedPage]]:
+    """Per page class: processed, unreadable, not requested; plus each unassessed page's reason."""
+    entries = page_map.get("pages") or []
+    by_sha = {digest: doc_id for doc_id, digest in document_shas.items() if digest}
+    units: dict[tuple[str, int], dict[str, Any]] = {}
+    for doc_id, records in grouped.items():
+        for record in records:
+            if record.get("unit") == "page":
+                units[(doc_id, int(record["ref"]))] = record
+    counts: dict[str, dict[str, int]] = {}
+    unassessed: list[UnassessedPage] = []
+    for entry in entries:
+        page_class = str(entry.get("class") or "UNKNOWN")
+        row = counts.setdefault(page_class, {"processed": 0, "unreadable": 0, "not_requested": 0})
+        owner: str | None = by_sha.get(str(entry.get("file_sha") or ""))
+        page = int(entry.get("page_index") or 0)
+        unit = units.get((owner, page)) if owner is not None else None
+        if unit is None:
+            row["not_requested"] += 1
+            unassessed.append(
+                UnassessedPage(
+                    doc_id=owner or "unknown",
+                    page=page,
+                    page_class=page_class,
+                    reason=NOT_REQUESTED_REASON,
+                )
+            )
+        elif unit.get("status") == READ:
+            row["processed"] += 1
+        else:
+            row["unreadable"] += 1
+            unassessed.append(
+                UnassessedPage(
+                    doc_id=str(owner),
+                    page=page,
+                    page_class=page_class,
+                    reason=str(unit.get("reason") or f"page class {page_class} could not be read"),
+                )
+            )
+    classes = [
+        CoveragePageClass(page_class=name, **values) for name, values in sorted(counts.items())
+    ]
+    return classes, unassessed
 
 
 def _abstained_groups(recorded: list[Abstention]) -> list[dict[str, Any]]:

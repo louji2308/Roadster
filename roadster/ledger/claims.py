@@ -73,7 +73,7 @@ class Table:
         index: int = 0,
         sheet: str | None = None,
     ) -> Table:
-        """Build a bbox-less table from plain text rows (the synthetic fixture shape)."""
+        """Build a bbox-less table from plain text rows (the shape tests build in code)."""
 
         cells = tuple(
             TableCell(row=row_index, column=column, text=str(value))
@@ -329,7 +329,7 @@ def rows_to_claims(
     sheet: str | None = None,
     vocabulary: CanonicalVocabulary | None = None,
 ) -> ClaimBatch:
-    """Convenience wrapper for plain text rows (tests, synthetic fixtures)."""
+    """Convenience wrapper for plain text rows (tests build their inputs this way)."""
 
     return table_to_claims(
         Table.from_rows(rows, page=page, index=index, sheet=sheet),

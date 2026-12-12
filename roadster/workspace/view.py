@@ -18,6 +18,7 @@ from contracts.models import (
     Asset,
     Candidate,
     Claim,
+    CoveragePageClass,
     CoverageRecord,
     CoverageUnit,
     DocType,
@@ -25,6 +26,7 @@ from contracts.models import (
     Finding,
     Mode,
     Project,
+    UnassessedPage,
     UnmappedHeader,
 )
 from roadster.coverage import build_coverage
@@ -73,6 +75,8 @@ class WorkspaceView:
     run_record: dict[str, Any] = field(default_factory=dict)
     runtime_seconds: float | None = None
     document_coverage: list[DocumentCoverageRecord] = field(default_factory=list)
+    page_classes: list[CoveragePageClass] = field(default_factory=list)
+    unassessed_pages: list[UnassessedPage] = field(default_factory=list)
 
 
 def _scope_token(project_id: str) -> str:
@@ -284,6 +288,8 @@ def build_view(
         for claim in raw_claims
     ]
     extraction = read_json(out / "extraction.json")
+    page_map_path = out / "pagemap.json"
+    page_map = read_json(page_map_path) if page_map_path.is_file() else None
     abstentions_file = out / "abstentions.json"
     abstentions = (
         [
@@ -299,6 +305,8 @@ def build_view(
         claims=raw_claims,
         failed_families=_failed_families(notes),
         abstentions=abstentions,
+        page_map=page_map,
+        document_shas={item.doc_id: item.sha256 for item in items if item.doc_id},
     )
     blocked = _blocked_by_document(out, raw_claims)
     document_rows, units = _coverage_rows(coverage, items, blocked)
@@ -351,6 +359,8 @@ def build_view(
             "records": record_dicts,
             "documents": [record.model_dump(mode="json") for record in document_records],
             "units": units,
+            "pages": coverage["pages"],
+            "unassessed_pages": coverage["unassessed_pages"],
         },
         "unmapped_headers": [item.model_dump(mode="json") for item in unmapped],
         "assurance": assurance,
@@ -389,6 +399,10 @@ def load_view(run_dir: Path) -> WorkspaceView:
         assets=[Asset.model_validate(item) for item in payload["assets"]],
         coverage=[CoverageRecord.model_validate(item) for item in coverage["records"]],
         units=[CoverageUnit.model_validate(item) for item in coverage["units"]],
+        page_classes=[CoveragePageClass.model_validate(item) for item in coverage.get("pages", [])],
+        unassessed_pages=[
+            UnassessedPage.model_validate(item) for item in coverage.get("unassessed_pages", [])
+        ],
         unmapped=[UnmappedHeader.model_validate(item) for item in payload["unmapped_headers"]],
         assurance=dict(payload["assurance"]),
         documents={str(key): str(value) for key, value in payload.get("documents", {}).items()},

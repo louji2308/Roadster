@@ -1,9 +1,11 @@
 openapi: 3.1.0
 info:
   title: Roadster API
-  version: 2.0.0
+  version: 2.1.0
   description: >-
     Local-only officer review API. All findings are machine-generated for officer review.
+    Contract 2.1.0 adds the page-class certificate (CoverageResponse.pages, CoverageResponse.unassessed_pages;
+    additive: PLAN D-56).
     Contract 2.0.0 removes the SYNTHETIC mode value (breaking: PLAN D-41, D-45). Contract 1.2.0 adds Finding.prediction_at_dpr_stage, Claim.reason, the rule-card source
     fields (source_url, citation, retrieved_on) and RuleCard.demotion_reason, PackageFile.page_count,
     CoverageRecord.abstained, CoverageResponse.documents and the DocType value SCHEDULE_SET.
@@ -15,21 +17,19 @@ info:
     ScoreboardResponse.runtime_seconds, and documents the error codes below. It also makes evidence crops real (GET /api/evidence/{claim_id}/crop
     renders the cited PDF page at 150 dpi, or refuses with a reason), makes the officer exports
     real (GET /api/projects/{project_id}/export returns a PDF letter or an XLSX workbook built
-    from the workspace's findings), and makes the demo's import and run answer FAILED with
-    DEMO_IMPORT_NOT_BUILT or DEMO_RUN_NOT_BUILT instead of a timed stub. Every other 1.0.0 path
-    and field is unchanged.
+    from the workspace's findings). Every other 1.0.0 path and field is unchanged.
     A crop that cannot be drawn is refused with 422 EVIDENCE_PAGE_UNAVAILABLE and the reason in
     message (a workbook cell, a missing document, a page outside the PDF, an empty region, or an
     unreadable PDF). 404 UNKNOWN_CLAIM when the claim is not known.
     Error codes: NOT_RUN (409, no run exists for the workspace), RUN_FAILED (409, the last run
-    failed; the message gives the reason), RUN_IN_PROGRESS (409), DEMO_WORKSPACE (409, the demo
-    keeps its recorded run), DEPLOY_READ_ONLY (403, deployed mode accepts no uploads, imports or
+    failed; the message gives the reason), RUN_IN_PROGRESS (409), DEPLOY_READ_ONLY (403, deployed
+    mode accepts no uploads, imports or
     runs), PATH_NOT_FOUND and PATH_REFUSED (422, local folder missing or refused), NOT_A_ZIP,
     UPLOAD_TOO_LARGE (413), ZIP_* and PACKAGE_* (422, refused package content, see
     PackageManifest). Job error codes (JobResponse.error.code): NO_PACKAGE, NO_READABLE_DOCUMENTS,
     PACKAGE_EMPTY, PACKAGE_UNSAFE_PATH, PACKAGE_TOO_LARGE, PACKAGE_TOO_MANY_ENTRIES,
-    FOLDER_SYMLINK, SEED_NOT_FOUND, PIPELINE_ERROR, RUN_FAILED, IMPORT_FAILED, DEMO_IMPORT_NOT_BUILT,
-    DEMO_RUN_NOT_BUILT.
+    FOLDER_SYMLINK, PIPELINE_ERROR, RUN_FAILED, IMPORT_FAILED. (The demo and seeded-run codes that
+    this list carried in 1.0.0 are removed: no code path can produce them since P1-10 and P1-11.)
 servers:
   - url: http://127.0.0.1:8000
 paths:
@@ -522,6 +522,32 @@ components:
           description: Added in 1.1.0. One row per page, sheet or document the run attempted, with the reason for each unread unit.
           type: array
           items: { $ref: '#/components/schemas/CoverageUnit' }
+        pages:
+          description: Added in 2.1.0. One row per page class from the run's page map (digital text, scanned, hybrid, drawings and the rest), with the pages processed, unreadable and not requested (TODO U-1-04).
+          type: array
+          items: { $ref: '#/components/schemas/CoveragePageClass' }
+        unassessed_pages:
+          description: Added in 2.1.0. Each page the certificate cannot count as processed, with its class and the reason it was not read. Empty when every page was read.
+          type: array
+          items: { $ref: '#/components/schemas/UnassessedPage' }
+    CoveragePageClass:
+      type: object
+      additionalProperties: false
+      required: [page_class, processed, unreadable, not_requested]
+      properties:
+        page_class: { type: string }
+        processed: { type: integer, minimum: 0 }
+        unreadable: { type: integer, minimum: 0 }
+        not_requested: { type: integer, minimum: 0 }
+    UnassessedPage:
+      type: object
+      additionalProperties: false
+      required: [doc_id, page, page_class, reason]
+      properties:
+        doc_id: { type: string }
+        page: { type: integer, minimum: 1 }
+        page_class: { type: string }
+        reason: { type: string }
     CoverageUnit:
       type: object
       additionalProperties: false

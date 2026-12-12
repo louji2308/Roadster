@@ -396,11 +396,31 @@ class CoverageUnit(ContractModel):
     reason: str | None = None
 
 
+class CoveragePageClass(ContractModel):
+    """How the pages of one class were handled in this run (TODO U-1-04)."""
+
+    page_class: str
+    processed: int = Field(ge=0)
+    unreadable: int = Field(ge=0)
+    not_requested: int = Field(ge=0)
+
+
+class UnassessedPage(ContractModel):
+    """One page that no rule could be checked on, with the reason it was not read."""
+
+    doc_id: str
+    page: int = Field(ge=1)
+    page_class: str
+    reason: str
+
+
 class CoverageResponse(ContractModel):
     mode: Mode
     records: list[CoverageRecord]
     documents: list[DocumentCoverageRecord] = Field(default_factory=list)
     units: list[CoverageUnit] = Field(default_factory=list)
+    pages: list[CoveragePageClass] = Field(default_factory=list)
+    unassessed_pages: list[UnassessedPage] = Field(default_factory=list)
 
 
 class ChainageSpineResponse(ContractModel):

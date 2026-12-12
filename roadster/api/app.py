@@ -479,6 +479,8 @@ def create_app(
                 records=records,
                 documents=view.document_coverage,
                 units=view.units,
+                pages=view.page_classes,
+                unassessed_pages=view.unassessed_pages,
             ),
             view.mode,
         )

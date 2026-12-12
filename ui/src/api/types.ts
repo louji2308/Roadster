@@ -118,6 +118,22 @@ export interface CoverageResponse {
   records: CoverageRecord[];
   documents?: DocumentCoverageRecord[];
   units?: CoverageUnit[];
+  pages?: CoveragePageClass[];
+  unassessed_pages?: UnassessedPage[];
+}
+
+export interface CoveragePageClass {
+  page_class: string;
+  processed: number;
+  unreadable: number;
+  not_requested: number;
+}
+
+export interface UnassessedPage {
+  doc_id: string;
+  page: number;
+  page_class: string;
+  reason: string;
 }
 
 export interface CoverageUnit {

@@ -271,11 +271,14 @@ strength of the design text: each item needs its own evidence line.
     `tests/pagemap/test_page_reader.py::test_a_failed_chunk_marks_only_its_own_page_unreadable`. The chunk
     is one child process with its own timeout, not one process per page: that is a cut against the target
     text, recorded in the change log.
-- [ ] U-1-04 Page-keyed certificate — done when: the coverage certificate reports, per page class,
+- [x] U-1-04 Page-keyed certificate — done when: the coverage certificate reports, per page class,
   pages processed, unreadable and not requested, with the reason for each unassessed page.
-  - Progress: the page map gives the class counts (`pagemap.json`); the certificate does not serve them
-    yet, and `not_requested` cannot occur until a router exists (target §S3, not in the phase 1 list).
-    Open.
+  - Evidence: `roadster/coverage.py` (`_page_classes`, `pages`, `unassessed_pages`),
+    `contracts/models.py` (`CoveragePageClass`, `UnassessedPage`, `CoverageResponse.pages`),
+    `roadster/workspace/view.py`, `roadster/api/app.py`, `contracts/openapi.yaml` 2.1.0 (PLAN D-56),
+    and the coverage page (`ui/src/pages/coverage/CoveragePage.tsx`). Tests:
+    `tests/unit/test_page_class_certificate.py` (6 passed). `not_requested` is produced only when a
+    page is in the map and in no extraction unit; with no router, the honest value is 0.
 
 ### Phase 2 — OCR and the two-read rule
 
@@ -387,7 +390,8 @@ strength of the design text: each item needs its own evidence line.
 - [~] P2-34 Reason text on unreadable claims — done when: the Claim (or its empty-state record) carries a free-text reason, so that an officer sees why a value was not read (for example: chainage cell blank beside code BR-01). Today the reason is discarded (ParseProblem.reason in ledger/claims.py) and the row is identified only by its entity key and anchor. This needs a contract change to contracts/models.py: owner decision recorded under PLAN D-21 style. Found 8 Dec.
 - P2-24 DONE with a gap (P2-34): silent skips now produce UNREADABLE claims; the reason text is not yet carried. P2-26 DONE: claim adapter uses the measured table confidence; grep of confidence=0 is empty.
 - [x] P2-35 Rule-card source in the API — done when: GET /api/rules returns each rule card's source (URL, page, retrieval date) taken from the bound provision. Today RuleCard has provenance but no source; the source lives on Provision (source_url, citation), which the API does not serve. Contract change; owner decision. Found 8 Dec.
-- [ ] P2-36 Stale contract text — done when: contracts/openapi.yaml no longer describes the demo workspace or the synthetic seed-0 package in the evidence cells description. Found 8 Dec.
+- [x] P2-36 Stale contract text — done when: contracts/openapi.yaml no longer describes the demo workspace or the synthetic seed-0 package in the evidence cells description. Found 8 Dec.
+  - Evidence: contracts/openapi.yaml — the demo import/run sentence and the DEMO_WORKSPACE, DEMO_IMPORT_NOT_BUILT, DEMO_RUN_NOT_BUILT and SEED_NOT_FOUND codes are removed (grep of roadster/ finds no code that produces them). tests/contract and tests/api pass.
 - P2-20 DONE (8 Dec): no seed or demo code path; deploy.py keeps a folder-name guard that refuses a folder called demo (a safety rule, not a data path). P2-21 PARTIAL: cells endpoint returns real workbook cells (roadster/api/cells.py, tests/api/test_evidence_cells.py); the rule-card source is P2-35. P2-22 PARTIAL: decision D-22 (below) keeps CONFIRMED; reason code required for NOT_USEFUL (422 REASON_REQUIRED); tests/api/test_review_actions.py covers reload.
 - P2-33 DONE (8 Dec): silent precedence resolution replaced; two governing-type documents give PREC-AMBIGUOUS naming both; none gives 'governing source missing'. Tests tests/engines/test_precedence_ambiguity.py.
 - P2-29 DONE (8 Dec): KMZ engine Decimal throughout; float only in _geodesic_metres. Tests tests/engines/test_kmz_decimal.py.
@@ -487,7 +491,8 @@ oadster run accepts confirmed types (a --types file) so a CLI run does not drop 
 - Commits (9 Dec, not pushed): b418765 P3-24, b3a9317 contract/policy/abstention, ce3634f UI. The governance commit with this file follows.
 - Contract 1.2.0 DONE (10 Dec, owner approved, D-36): contracts/VERSION, openapi.yaml, contracts/__init__.py and the fixtures set to 1.2.0; description lists the additive fields and the AccuracyMetrics change. Evidence: generate_client exit 0; contract_check 'contracts agree'; pytest tests/api tests/contract exit 0; make verify-fast exit 0.
 - P0-09b UPDATE (10 Dec, checked with gh CLI): GitHub still serves the old commit 7620b6b by SHA, and its TODO.md still contains the sample names (2 hits) and the page-count string (3 hits). The branch and PR refs no longer contain it, and gh has no purge command, so this cannot be fixed from the CLI. Action for the owner: open a GitHub Support request for louji2308/Roadster asking to purge unreachable objects, quoting commit 7620b6b and the force-push of 9 Dec. Until GitHub confirms, the names are not gone from GitHub.
-- P1-36 OPEN (10 Dec): contracts/fixtures/findings.synthetic.json holds 25 hand-written findings (20 rule IDs). AGENTS 2.3 forbids hard-coded findings. It is used by tools/contract_check.py and tests/api. Replace it with findings built in code and validated against the schema. Also reword the 'synthetic' docstrings in roadster/api/deploy.py, roadster/ledger/claims.py and roadster/workspace/packages.py.
+- P1-36 DONE (12 Dec): contracts/fixtures/ no longer exists (removed with the 2.0.0 contract work in P1-37), so no hand-written findings fixture remains to replace; the two 'synthetic fixture' docstrings in roadster/ledger/claims.py now read 'the shape tests build in code'. Evidence: grep -rni synthetic roadster/ contracts/ finds only deploy.py's 'no synthetic data is served' and the openapi version history.
+- P1-36 OLD NOTE (10 Dec): contracts/fixtures/findings.synthetic.json holds 25 hand-written findings (20 rule IDs). AGENTS 2.3 forbids hard-coded findings. It is used by tools/contract_check.py and tests/api. Replace it with findings built in code and validated against the schema. Also reword the 'synthetic' docstrings in roadster/api/deploy.py, roadster/ledger/claims.py and roadster/workspace/packages.py.
 - P7-03 OPEN (10 Dec): Docker Desktop is not installed on this machine (no 'C:\Program Files\Docker'; the docker.exe in the user profile is only a CLI). The owner installs it (steps given to the owner), then the image build is run.
 - P3-13/P3-05/P3-06 (10 Dec): data/public has only the three R18 schedules. The four rule-source documents are not in data/public or docs/public (docs/public does not exist). Owner to place them with the exact names listed in the download guide.
 - P3-25 (10 Dec): ROADSTER_PARSE_TIMEOUT (default 120 s, roadster/extract/isolation.py) limits how long one PDF may take to parse. Owner decision on the default for the demo (see the explanation in the chat).
