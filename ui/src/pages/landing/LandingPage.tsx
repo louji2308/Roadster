@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { StampBand, StatePanel } from '../../components/kit';
 import { modeLabel } from './template/chrome';
 import './landing.css';
+import pipeline from '../../assets/roadster-pipeline.webp';
 import { useServerMeta } from './template/serverState';
 
 const STEPS: { to: string; label: string; text: string }[] = [
@@ -28,6 +29,11 @@ export function LandingPage() {
       <main className="page" aria-label="Home">
         <StampBand />
         <div className="page__inner">
+          <img
+            className="home-hero"
+            src={pipeline}
+            alt="Diagram of the Roadster review pipeline: upload, extract, claim ledger, rule engines, refutation, findings, evidence review and export."
+          />
           <h1 className="home-title">Roadster</h1>
           <p>
             A local workbench that reviews a highway DPR package for officer review. It reads the package,
