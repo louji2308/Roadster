@@ -61,6 +61,20 @@ UNIT_TOKENS = frozenset(
 STOPWORDS = frozenset({"of", "the", "in", "for", "as", "per", "and", "or", "to", "from", "at"})
 
 
+# A header often names the basis before the field: "Design Chainage" is a chainage.
+# The qualifier is dropped only when the remaining words already name a field.
+BASIS_QUALIFIERS = frozenset({"design", "existing", "proposed", "new", "old"})
+
+
+def strip_basis(text: str) -> str:
+    """Drop a leading basis qualifier: ``design chainage`` -> ``chainage``; else ``""``."""
+
+    words = text.split()
+    if len(words) > 1 and words[0] in BASIS_QUALIFIERS:
+        return " ".join(words[1:])
+    return ""
+
+
 def normalise_header(text: str) -> str:
     """Casefold, strip punctuation, expand known abbreviations, collapse spaces."""
 

@@ -19,6 +19,7 @@ from roadster.match.normalise import (
     drop_stopwords,
     normalise_header,
     split_unit,
+    strip_basis,
     tokens,
 )
 
@@ -99,6 +100,11 @@ class CanonicalVocabulary:
         cored = normalise_header(core)
 
         name = self._index.get(normalised) or self._index.get(cored)
+        if name is None:
+            # "Design Chainage" names the chainage field with its basis; try without it.
+            bare = strip_basis(cored)
+            if bare:
+                name = self._index.get(bare) or self._by_tokens(tokens(bare))
         if name is None:
             name = self._by_tokens(tokens(cored))
         if name is None:
