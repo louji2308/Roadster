@@ -13,6 +13,7 @@ from roadster.ledger.confidence import EXACT_TEXT
 
 ENTITY_TYPE = "workbook_cell"
 EXTRACTOR = "openpyxl"
+ERROR_VALUES = frozenset({"#REF!", "#DIV/0!", "#VALUE!", "#NAME?", "#N/A", "#NUM!", "#NULL!"})
 
 
 def _claim(
@@ -54,6 +55,15 @@ def claims_from_workbook(doc_id: str, revision: str, cells: Iterable[WorkbookCel
             claims.append(_claim(doc_id, revision, cell, "error", text=str(cell.value)))
         elif cell.formula is not None:
             claims.append(_claim(doc_id, revision, cell, "formula", text=str(cell.formula)))
+            cached = cell.cached_value
+            if isinstance(cached, str) and cached.strip().upper() in ERROR_VALUES:
+                claims.append(_claim(doc_id, revision, cell, "error", text=cached.strip()))
+            elif isinstance(cached, bool) or cached is None:
+                continue
+            elif isinstance(cached, int | float | Decimal):
+                claims.append(_claim(doc_id, revision, cell, "cached", number=Decimal(str(cached))))
+            elif str(cached).strip():
+                claims.append(_claim(doc_id, revision, cell, "cached", text=str(cached).strip()))
         elif isinstance(cell.value, bool) or cell.value is None:
             if cell.value is not None:
                 claims.append(_claim(doc_id, revision, cell, "value", text=str(cell.value)))

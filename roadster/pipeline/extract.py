@@ -34,6 +34,7 @@ from roadster.engines.identity.claims import (
 )
 from roadster.engines.interval.claims import claims_from_table as interval_claims
 from roadster.engines.kmz.claims import claims_from_placemarks, claims_from_structure_table
+from roadster.engines.workbook.claims import claims_from_workbook as workbook_cell_claims
 from roadster.extract.isolation import extract_pdf_isolated
 from roadster.extract.kmz import extract_placemarks
 from roadster.extract.pages import PageReader
@@ -329,6 +330,7 @@ def extract_document(
         except Exception:
             return claims, "UNREADABLE", [_document_record(document, "UNREADABLE", len(claims))]
         claims.extend(engine_claims)
+    claims.extend(workbook_cell_claims(document.id, document.revision, cells))
     claims.extend(identity)
     lengths = [
         length_claim(claim, document.type.value, claim.value_decimal)
