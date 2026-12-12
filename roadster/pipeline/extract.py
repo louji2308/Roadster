@@ -25,7 +25,13 @@ from contracts.models import (
 )
 
 from roadster.engines.derivation.claims import claims_from_pages as derivation_claims
-from roadster.engines.identity.claims import claims_from_pdf_pages, claims_from_slides
+from roadster.engines.identity.claims import (
+    claims_from_kmz_names,
+    claims_from_pdf_pages,
+    claims_from_slides,
+    claims_from_workbook,
+    length_claim,
+)
 from roadster.engines.interval.claims import claims_from_table as interval_claims
 from roadster.engines.kmz.claims import claims_from_placemarks, claims_from_structure_table
 from roadster.extract.isolation import extract_pdf_isolated
@@ -204,7 +210,7 @@ class ReadUnit:
 
 
 def _tables(document: PackageDocument) -> tuple[list[LedgerTable], str]:
-    tables, extractor, _ = _read_tables(document)
+    tables, extractor, _, _ = _read_tables(document)
     return tables, extractor
 
 
@@ -217,7 +223,7 @@ def _read_pdf(document: PackageDocument, reader: PageReader | None):
 
 def _read_tables(
     document: PackageDocument, reader: PageReader | None = None
-) -> tuple[list[LedgerTable], str, list[ReadUnit]]:
+) -> tuple[list[LedgerTable], str, list[ReadUnit], tuple[WorkbookCell, ...]]:
     if document.format == "pdf":
         result = _read_pdf(document, reader)
         if result.error is not None:
@@ -243,11 +249,11 @@ def _read_tables(
             for page in result.pages
             for index, table in enumerate(page.tables)
         ]
-        return tables, "pdfplumber", units
+        return tables, "pdfplumber", units, ()
     cells = extract_workbook(document.path)
     sheets = sorted({item.sheet for item in cells})
     units = [ReadUnit(kind="sheet", ref=sheet, read=True, reason=None) for sheet in sheets]
-    return _sheet_tables(cells), "openpyxl", units
+    return _sheet_tables(cells), "openpyxl", units, cells
 
 
 def _read_placemarks_or_slides(
@@ -258,13 +264,24 @@ def _read_placemarks_or_slides(
         if document.format == "kmz":
             placemarks = extract_placemarks(document.path)
             claims = claims_from_placemarks(document.id, document.revision, placemarks)
+            claims.extend(
+                claims_from_kmz_names(
+                    document.id,
+                    document.revision,
+                    document.type.value,
+                    [document.relative, *(placemark.name for placemark in placemarks)],
+                )
+            )
             units = [ReadUnit(kind="placemarks", ref="doc.kml", read=True, reason=None)]
         else:
             slides: list[dict[str, Any]] = [
-                {"slide": number, "text": text} for number, text in extract_slide_text(document.path)
+                {"slide": number, "text": text}
+                for number, text in extract_slide_text(document.path)
             ]
             claims = claims_from_slides(document.id, document.revision, document.type.value, slides)
-            units = [ReadUnit(kind="slide", ref=item["slide"], read=True, reason=None) for item in slides]
+            units = [
+                ReadUnit(kind="slide", ref=item["slide"], read=True, reason=None) for item in slides
+            ]
     except Exception:
         return [], "UNREADABLE", [_document_record(document, "UNREADABLE", 0)]
     return claims, "OK", _unit_records(document, units, claims)
@@ -288,9 +305,10 @@ def extract_document(
     if document.format not in TABULAR_FORMATS:
         return [], "NOT_TABULAR", [_document_record(document, "NOT_TABULAR", 0)]
     try:
-        tables, extractor, units = _read_tables(document, reader)
+        tables, extractor, units, cells = _read_tables(document, reader)
     except Exception:
         return [], "UNREADABLE", [_document_record(document, "UNREADABLE", 0)]
+    identity = claims_from_workbook(document.id, document.revision, document.type.value, cells)
     context = TableContext(
         doc_id=document.id,
         revision=document.revision,
@@ -311,6 +329,13 @@ def extract_document(
         except Exception:
             return claims, "UNREADABLE", [_document_record(document, "UNREADABLE", len(claims))]
         claims.extend(engine_claims)
+    claims.extend(identity)
+    lengths = [
+        length_claim(claim, document.type.value, claim.value_decimal)
+        for claim in claims
+        if claim.attribute == "project_length_km" and claim.value_decimal is not None
+    ]
+    claims.extend(lengths)
     return claims, "OK", _unit_records(document, _mark_inconclusive(units, inconclusive), claims)
 
 
@@ -444,7 +469,9 @@ def _pdf_engine_claims(
                     attribute = _label_attribute(cell.text.strip(), _EXTRA_LABEL_ATTRIBUTES)
                     value = row.get(column + 1)
                     if value and attribute is not None:
-                        number = read_decimal(value.text) if attribute == "structure_count" else None
+                        number = (
+                            read_decimal(value.text) if attribute == "structure_count" else None
+                        )
                         if attribute == "chainage_limits" or isinstance(number, Decimal):
                             claims.append(
                                 _extra_cell_claim(
@@ -467,7 +494,9 @@ def _pdf_engine_claims(
                                 )
                             )
                     if pattern("edition_citation_irc").test(cell.text.strip()) is not None:
-                        claims.append(_extra_cell_claim(document, page.number, cell, "edition_citation", None))
+                        claims.append(
+                            _extra_cell_claim(document, page.number, cell, "edition_citation", None)
+                        )
             if document.type == DocType.TCS_SCHEDULE:
                 intervals = interval_claims(document.id, document.revision, page.number, table)
                 claims.extend(intervals)
@@ -626,9 +655,7 @@ def extract_package(
     claims: list[Claim] = []
     records: list[dict[str, Any]] = []
     for document in documents:
-        extracted, status, document_records = extract_document(
-            document, unmapped, reader=reader
-        )
+        extracted, status, document_records = extract_document(document, unmapped, reader=reader)
         statuses[document.id] = status
         records.extend(document_records)
         claims.extend(_engine_claims(extracted, document.type))

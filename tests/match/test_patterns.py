@@ -22,6 +22,8 @@ TESTED_IDS = {
     "chainage_limits_prose",
     "structure_count_prose",
     "lanes_prose",
+    "nh_number_identity",
+    "section_name_identity",
 }
 
 
@@ -36,9 +38,12 @@ def test_cost_in_words_label_matches_only_the_words_label() -> None:
 
 
 def test_design_chainage_phrase_matches_the_sentence_anywhere_in_the_page() -> None:
-    assert pattern("design_chainage_phrase").test(
-        "note: all chainages in this schedule are design chainages."
-    ) is not None
+    assert (
+        pattern("design_chainage_phrase").test(
+            "note: all chainages in this schedule are design chainages."
+        )
+        is not None
+    )
     assert pattern("design_chainage_phrase").test("chainages are existing chainages") is None
 
 

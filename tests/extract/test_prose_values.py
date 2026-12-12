@@ -132,7 +132,12 @@ def test_pipeline_reads_prose_values_from_a_text_only_pdf(tmp_path: Path) -> Non
     claims, status, _ = extract_document(document)
 
     assert status == "OK"
-    assert _single(claims, "project_length_km").value_decimal == Decimal("12.5")
+    stated = [
+        claim
+        for claim in claims
+        if claim.attribute == "project_length_km" and claim.entity_type == "PROJECT"
+    ]
+    assert [claim.value_decimal for claim in stated] == [Decimal("12.5")]
     assert _single(claims, "structure_count").value_decimal == Decimal("4")
     prose = [
         claim for claim in claims if claim.attribute in {"project_length_km", "structure_count"}
