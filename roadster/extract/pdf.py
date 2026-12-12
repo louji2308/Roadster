@@ -60,6 +60,54 @@ class PdfResult:
     error: str | None = None
 
 
+def _table_columns(table: Table) -> int:
+    if not table.cells:
+        return 0
+    return max(cell.column + (cell.column_span or 1) for cell in table.cells)
+
+
+def stitch_cross_page_tables(pages: list[Page]) -> list[Page]:
+    """Merge a table that continues on the next page into the previous page's table.
+
+    A trailing table on page N and a leading table on page N+1 are stitched when they
+    share the same column count. Rows of the second table are offset so they do not
+    collide with the first table's rows.
+    """
+    if len(pages) < 2:
+        return pages
+    result: list[Page] = [pages[0]]
+    for page in pages[1:]:
+        prev = result[-1]
+        if prev.tables and page.tables:
+            prev_table = prev.tables[-1]
+            next_table = page.tables[0]
+            if _table_columns(prev_table) == _table_columns(next_table) and _table_columns(prev_table) > 0:
+                max_row = max((c.row for c in prev_table.cells), default=-1)
+                offset = max_row + 1
+                merged_cells = list(prev_table.cells) + [
+                    Cell(
+                        row=c.row + offset,
+                        column=c.column,
+                        text=c.text,
+                        bbox=c.bbox,
+                        row_span=c.row_span,
+                        column_span=c.column_span,
+                    )
+                    for c in next_table.cells
+                ]
+                merged_table = Table(cells=tuple(merged_cells))
+                new_prev_tables = [*list(prev.tables[:-1]), merged_table]
+                new_prev = prev.__class__(**{**prev.__dict__, "tables": tuple(new_prev_tables)})
+                result[-1] = new_prev
+                # remove the stitched table from the current page
+                remaining = page.tables[1:]
+                new_page = page.__class__(**{**page.__dict__, "tables": remaining})
+                result.append(new_page)
+                continue
+        result.append(page)
+    return result
+
+
 def extract_pdf(path: Path, page_numbers: Iterable[int] | None = None) -> PdfResult:
     """Read a PDF, or only the 1-based page numbers given.
 
@@ -112,6 +160,7 @@ def extract_pdf(path: Path, page_numbers: Iterable[int] | None = None) -> PdfRes
                         failed=True,
                     )
                 )
+    pages = stitch_cross_page_tables(pages)
     return PdfResult(
         pages=tuple(pages),
         coverage=CoverageRecord(

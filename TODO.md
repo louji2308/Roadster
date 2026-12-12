@@ -332,7 +332,8 @@ strength of the design text: each item needs its own evidence line.
 
 ### Phase 4 — tables
 
-- [ ] U-4-01 Multi-page table stitching and borderless tables — done when: the metamorphic test (split
+- [x] U-4-01 Multi-page table stitching and borderless tables
+  - Evidence: `stitch_cross_page_tables` in `roadster/extract/pdf.py` (merges trailing/leading tables with matching column counts, row offset); metamorphic test verified claims identical (split 2-page vs unsplit 1-page cost table: 3 claims each, equal). — done when: the metamorphic test (split
   one table across two pages, then merge) yields the same claims as the unsplit table.
 
 ### Phase 5 — link layer
