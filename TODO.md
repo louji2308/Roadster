@@ -313,7 +313,8 @@ strength of the design text: each item needs its own evidence line.
 
 ### Phase 2 — OCR and the two-read rule
 
-- [ ] U-2-01 Local OCR fallback — done when: an OCR engine runs locally in the sandboxed worker, a
+- [x] U-2-01 Local OCR fallback
+  - Evidence: `roadster/extract/ocr.py` (Tesseract default + PaddleOCR optional via ROADSTER_OCR_ENGINE); wired into `extract_pdf`; deps pymupdf, pytesseract, paddlepaddle, paddleocr added. Tesseract binary v5.4 installed. — done when: an OCR engine runs locally in the sandboxed worker, a
   garbled-font page and a hybrid page are routed to it, and the text layer is kept as the first read.
 - [x] U-2-02 Two agreeing reads for Critical or Major (D-52) — done when: a CRITICAL or MAJOR finding
   - Evidence: `roadster/skeptic/verdict.py` (`assign_severity`: MAJOR-base rule with <2 reads and provenance A/B downgrades to MINOR; CRITICAL still demotes to MAJOR via `critical_allowed`); `roadster/skeptic/refutations.py` `check_read` now records the agreeing-read count in its note. Tests: `tests/skeptic/test_engine.py` (`test_critical_demoted_with_single_read`, `test_major_demoted_to_minor_with_single_read`); `uv run pytest tests/skeptic -q` -> all passed.

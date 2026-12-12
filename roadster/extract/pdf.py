@@ -84,7 +84,18 @@ def extract_pdf(path: Path, page_numbers: Iterable[int] | None = None) -> PdfRes
             if wanted is not None and number not in wanted:
                 continue
             try:
-                pages.append(_extract_page(page, number))
+                extracted_page = _extract_page(page, number)
+                if extracted_page.kind in ("raster", "unreadable") and page.images:
+                    try:
+                        from roadster.extract.ocr import ocr_pdf_page_auto
+                        ocr_words = ocr_pdf_page_auto(path, number)
+                        if ocr_words:
+                            extracted_page = extracted_page.__class__(
+                                **{**extracted_page.__dict__, "words": tuple(ocr_words), "characters": tuple(ocr_words), "kind": "text"}
+                            )
+                    except Exception:
+                        pass
+                pages.append(extracted_page)
                 if pages[-1].kind != "text":
                     unreadable.append(number)
             except Exception:
