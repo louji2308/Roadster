@@ -209,18 +209,25 @@ Public sources only. Sample content is never used here (D-16).
 Single doc set (D-12). Every number comes from `docs/STATUS.md` or a run record.
 
 - [x] P6-01 `README.md` — done when: a reader can run the product in three commands from a fresh clone (install, start API, start UI), the README says what it does and does not do, and it has the prototype disclaimer ("Prototype; confers no right or preference in any NHAI procurement").
-- [~] P6-02 `docs/ARCHITECTURE.md` — done when: it matches §5 of `PLAN.md`, names only local components, and mentions AWS only in the sentence "AWS is not used" (D-02).
-- [~] P6-03 `docs/VALIDATION.md` — done when: it maps each rule ID to its logic, its provenance, its severity cap and its known-answer tests (P3-08); it covers the verdicts and the Skeptic tests; it contains the precedence table of Idea §6.2.
-- [~] P6-04 `docs/ACCURACY.md` — done when: it states what was measured (P5-01, P3-08, P3-02), how, with which data split, and what was not measured (recall), and it lists misses found during the public-document run with reasons.
-- [~] P6-05 `docs/LIMITATIONS.md` — done when: it lists every CUT item, every UNREADABLE class seen in the public run, the categorical confidence, the sourcing status of each rule card, and the no-AI-at-runtime choice.
-- [~] P6-06 `docs/CONCEPT-NOTE.md` (Notice deliverable 1) — done when: it covers the problem, method, technology stack, intended application and the "no procurement right" statement; it is at most four pages.
-- [~] P6-07 `docs/DATA-HANDLING.md` (Strict Mode S) — done when: it states that the sample stays on the reviewer's machine, is never in git, is never sent to any AI or cloud service, is not used for training or tuning, and what the software does to protect it (path guards, ignore rules, no network calls).
+- [x] P6-02 `docs/ARCHITECTURE.md` — done when: it matches §5 of `PLAN.md`, names only local components, and mentions AWS only in the sentence "AWS is not used" (D-02).
+  - Evidence: `docs/ARCHITECTURE.md` (11 sections); `grep -ni aws docs/ARCHITECTURE.md` returns only the "AWS is not used" line.
+- [x] P6-03 `docs/VALIDATION.md` — done when: it maps each rule ID to its logic, its provenance, its severity cap and its known-answer tests (P3-08); it covers the verdicts and the Skeptic tests; it contains the precedence table of Idea §6.2.
+  - Evidence: `docs/VALIDATION.md` (109 lines): rule table with provenance and severity cap; verdicts section; Skeptic's seven tests; precedence rows.
+- [x] P6-04 `docs/ACCURACY.md` — done when: it states what was measured (P5-01, P3-08, P3-02), how, with which data split, and what was not measured (recall), and it lists misses found during the public-document run with reasons.
+  - Evidence: `docs/ACCURACY.md` (79 lines): measured table, precision definition, recall "not measured", misses section.
+- [x] P6-05 `docs/LIMITATIONS.md` — done when: it lists every CUT item, every UNREADABLE class seen in the public run, the categorical confidence, the sourcing status of each rule card, and the no-AI-at-runtime choice.
+  - Evidence: `docs/LIMITATIONS.md` (90 lines): unreadable classes, categorical confidence, no-AI-at-runtime, provenance C status.
+- [x] P6-06 `docs/CONCEPT-NOTE.md` (Notice deliverable 1) — done when: it covers the problem, method, technology stack, intended application and the "no procurement right" statement; it is at most four pages.
+  - Evidence: `docs/CONCEPT-NOTE.md` (65 lines): problem, method, stack, intended application, no-procurement statement.
+- [x] P6-07 `docs/DATA-HANDLING.md` (Strict Mode S) — done when: it states that the sample stays on the reviewer's machine, is never in git, is never sent to any AI or cloud service, is not used for training or tuning, and what the software does to protect it (path guards, ignore rules, no network calls).
+  - Evidence: `docs/DATA-HANDLING.md` (75 lines): confidentiality rules, path guards, ignore rules, no network calls.
 - [x] P6-08 `docs/DEMO.md` (Notice deliverable 2) — done when: it gives the eight-minute script built on the real run and the real findings, with no seeded content.
 - [x] P6-09 `docs/modules/*.md` — done when: each package in `roadster/` has one page of at most 60 lines (purpose, inputs, outputs, rules, limits); old module pages are replaced.
 - [x] P6-10 `LICENSES.csv` — done when: every runtime and dev dependency has a licence entry and `tools/licence_check.py` passes; no AGPL and no GPL-linked package.
 - [x] P6-11 Correct the owner documents — done when: `docs/IDEA.md` (renamed from `Idea.md`) keeps the problem and the decisions, with the AWS and synthetic-training text removed and a pointer to `PLAN.md`; `docs/Architecture.md`, `docs/Tools & technologies.md`, `docs/IMPLEMENTATION_PLAN.md`, `docs/WORKFLOW.md` are moved to `docs/archive/` with a banner "superseded by PLAN.md (8 Dec 2026)", or deleted if their content is in the new docs.
 - [x] P6-12 Dead-link check — done when: a script lists every relative link in the markdown files and finds none broken.
-- [~] P6-13 Notice map — done when: `docs/NOTICE-MAP.md` maps Notice deliverables 1–5 and the evaluation criteria (30/30/20/20) to the file that answers each; every row points to an existing file.
+- [x] P6-13 Notice map — done when: `docs/NOTICE-MAP.md` maps Notice deliverables 1–5 and the evaluation criteria (30/30/20/20) to the file that answers each; every row points to an existing file.
+  - Evidence: `docs/NOTICE-MAP.md` (34 lines): deliverables 1-5 and 30/30/20/20 criteria mapped to existing files.
 
 **Phase P6 exit:** P6-01 through P6-13 are `[x]`.
 
