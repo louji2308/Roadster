@@ -17,6 +17,7 @@ import type {
   RuleListResponse,
   RuleRestoreResponse,
   ScoreboardResponse,
+  StructureMatrixResponse,
   UnmappedHeadersResponse,
   HeaderMapResponse,
 } from './types';
@@ -216,6 +217,10 @@ export async function getChainageSpine(
   return request<ChainageSpineResponse>(
     `/api/projects/${encodeURIComponent(projectId)}/chainage-spine${findingClaimsOnly ? '?finding_claims_only=true' : ''}`,
   );
+}
+
+export async function getStructureMatrix(projectId: string): Promise<StructureMatrixResponse> {
+  return request<StructureMatrixResponse>(`/api/projects/${encodeURIComponent(projectId)}/structure-matrix`);
 }
 
 export async function getUnmappedHeaders(projectId: string): Promise<UnmappedHeadersResponse> {

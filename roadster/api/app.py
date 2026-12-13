@@ -71,6 +71,7 @@ from roadster.workspace.packages import (
     store_zips,
 )
 from roadster.workspace.run import run_workspace
+from roadster.workspace.structure_matrix import build_structure_matrix
 
 MODE_ENV = "ROADSTER_MODE"
 INCOMING_FILE = ".incoming.zip"
@@ -531,6 +532,14 @@ def create_app(
             ChainageSpineResponse(mode=view.mode, assets=view.assets, claims=view.claims),
             view.mode,
         )
+
+    @app.get("/api/projects/{project_id}/structure-matrix")
+    def get_structure_matrix(project_id: str) -> JSONResponse:
+        require_project(project_id)
+        if (refused := blocked(repo, registry, project_id)) is not None:
+            return refused
+        view = repo.workspace_view(project_id, all_claims=True)
+        return json_response(build_structure_matrix(view), view.mode)
 
     @app.get("/api/projects/{project_id}/unmapped-headers")
     def get_unmapped_headers(project_id: str) -> JSONResponse:

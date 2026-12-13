@@ -1,22 +1,18 @@
-// Finding data around the structure matrix (W4). Everything here groups, orders or links what the
-// server returned: no severity, verdict or count is computed or invented. The UI never states that a
-// structure is missing from a document on its own; only a STRUCT-MISSING finding adds that note.
+// Link findings to their evidence cells and order the source documents from the server's overview.
 
-import { getChainageSpine, getOverview, listFindings } from '../../api/client';
+import { getOverview, getStructureMatrix, isRouteUnavailable, listFindings } from '../../api/client';
 import type {
-  Claim,
   Finding,
   OverviewDocument,
   RunOverviewResponse,
   Severity,
+  StructureMatrixResponse,
   Verdict,
 } from '../../api/types';
 import type { MatrixRow } from './structureMatrix';
 
-export const STRUCT_MISSING_RULE = 'STRUCT-MISSING';
-
 export interface MatrixData {
-  claims: Claim[];
+  matrix: StructureMatrixResponse;
   findings: Finding[];
   overview: RunOverviewResponse;
 }
@@ -39,22 +35,23 @@ export interface FindingRef {
   verdict: Verdict;
 }
 
-export interface StructMissingNote {
-  findingId: string;
-  /** File name of the document that lists the structure (from the overview label). */
-  listedIn: string;
-}
-
 export type RowFilter = 'all' | 'finding' | 'not-reported';
 
 /** Loads the three sources for one workspace. Each comes from the server; nothing is derived here. */
 export async function loadMatrixData(projectId: string): Promise<MatrixData> {
-  const [spine, findings, overview] = await Promise.all([
-    getChainageSpine(projectId),
-    listFindings(projectId),
-    getOverview(projectId),
-  ]);
-  return { claims: spine.claims, findings: findings.items, overview };
+  try {
+    const [matrix, findings, overview] = await Promise.all([
+      getStructureMatrix(projectId),
+      listFindings(projectId),
+      getOverview(projectId),
+    ]);
+    return { matrix, findings: findings.items, overview };
+  } catch (error) {
+    if (isRouteUnavailable(error)) {
+      throw new Error('The structure comparison requires the updated local API.');
+    }
+    throw error;
+  }
 }
 
 export function findingRef(finding: Finding): FindingRef {
@@ -91,51 +88,12 @@ export function findingsForClaims(claimIds: string[], byClaim: Map<string, Findi
   return out;
 }
 
-/** Maps each matrix row key (structure entity key) to the findings that cite a claim of that row. */
-export function findingsByRow(
-  findings: Finding[],
-  claimsById: Map<string, Claim>,
-): Map<string, FindingRef[]> {
-  const map = new Map<string, FindingRef[]>();
-  for (const finding of findings) {
-    const keys = new Set<string>();
-    for (const value of finding.values) {
-      const claim = claimsById.get(value.claim_id);
-      if (claim) keys.add(claim.entity_key);
-    }
-    for (const key of keys) {
-      const list = map.get(key) ?? [];
-      list.push(findingRef(finding));
-      map.set(key, list);
-    }
-  }
-  return map;
-}
-
-/**
- * STRUCT-MISSING findings that cite a claim of this row from a document other than the column's.
- * Each note names the document that lists the structure, taken from the overview label.
- */
-export function structMissingNotes(
-  row: MatrixRow,
-  docId: string,
-  findings: Finding[],
-  claimsById: Map<string, Claim>,
-  labelFor: (docId: string) => string | null,
-): StructMissingNote[] {
-  const notes: StructMissingNote[] = [];
-  for (const finding of findings) {
-    if (finding.rule_id !== STRUCT_MISSING_RULE) continue;
-    const listing = finding.values
-      .map((value) => claimsById.get(value.claim_id))
-      .find((claim): claim is Claim => claim !== undefined && claim.entity_key === row.key && claim.anchor.doc_id !== docId);
-    if (!listing) continue;
-    notes.push({
-      findingId: finding.id,
-      listedIn: labelFor(listing.anchor.doc_id) ?? listing.anchor.doc_id,
-    });
-  }
-  return notes;
+/** Only findings cited by the cells on this exact matched or single-source row qualify. */
+export function findingsByRow(rows: MatrixRow[], byClaim: Map<string, FindingRef[]>): Map<string, FindingRef[]> {
+  return new Map(rows.map((row) => [
+    row.key,
+    findingsForClaims(Object.values(row.cells).flatMap((cell) => cell?.claimIds ?? []), byClaim),
+  ]));
 }
 
 /**

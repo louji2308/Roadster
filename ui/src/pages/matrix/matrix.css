@@ -42,13 +42,6 @@
   color: var(--muted, #50605a);
 }
 
-.matrix-note {
-  display: block;
-  margin-top: 4px;
-  font-size: 12px;
-  color: var(--muted, #50605a);
-}
-
 .matrix-flag {
   display: flex;
   flex-wrap: wrap;

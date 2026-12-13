@@ -43,6 +43,14 @@ def _inputs(view: WorkspaceView) -> dict[str, dict[str, str]]:
     return {doc_id: inputs.get(doc_id, {}) for doc_id in view.documents}
 
 
+def run_lineage(view: WorkspaceView) -> dict[str, str]:
+    inputs = _inputs(view)
+    return lineage_groups(
+        (doc_id, _base_name(path), inputs[doc_id].get("document_type", NOT_REPORTED))
+        for doc_id, path in view.documents.items()
+    )
+
+
 def build_overview(view: WorkspaceView) -> RunOverviewResponse:
     counts = view.counts
     inputs = _inputs(view)
@@ -67,10 +75,7 @@ def build_overview(view: WorkspaceView) -> RunOverviewResponse:
             pages_unread[unit.doc_id] += 1
 
     doc_ids = sorted(view.documents)
-    lineage = lineage_groups(
-        (doc_id, _base_name(view.documents[doc_id]), inputs[doc_id].get("document_type", NOT_REPORTED))
-        for doc_id in doc_ids
-    )
+    lineage = run_lineage(view)
     documents = [
         OverviewDocument(
             doc_id=doc_id,

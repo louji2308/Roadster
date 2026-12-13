@@ -202,6 +202,23 @@ test('the officer path from identify to a persisted review and the exports', asy
     await expect(page.locator('dl dt:text-is("Review status") + dd')).toBeVisible();
   });
 
+  await test.step('compare identified structures across the source documents', async () => {
+    await nav.getByRole('link', { name: 'Matrix', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Structure comparison' })).toBeVisible();
+    const match = page.getByRole('row', { name: /BR-02/ });
+    await expect(match.getByRole('rowheader')).toHaveText(/BR-02\s*Matched/);
+    await expect(match.getByRole('cell', { name: 'Km 0+500', exact: true })).toBeVisible();
+    await expect(match.getByRole('cell').filter({ hasText: /span_m: 12/ })).toHaveCount(2);
+
+    const singleSource = page.getByRole('row', { name: /BR-03/ });
+    await expect(singleSource.getByRole('rowheader')).toHaveText(/BR-03\s*Single source/);
+    await expect(singleSource.getByRole('cell', { name: 'not reported', exact: true })).toBeVisible();
+    await expect(page.getByRole('rowheader', { name: /^local:/ })).toHaveCount(0);
+    await page.getByRole('button', { name: /^Rows with a not-reported cell/ }).click();
+    await expect(singleSource).toBeVisible();
+    await expect(match).toHaveCount(0);
+  });
+
   await test.step('export the letter and the workbook', async () => {
     await page.goto('/exports');
     await expect(page.getByRole('heading', { name: 'Reports and exports' })).toBeVisible();

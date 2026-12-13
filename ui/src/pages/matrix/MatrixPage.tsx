@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react';
-import type { Claim } from '../../api/types';
 import { Link } from 'react-router-dom';
 import { Button, SeverityBadge, StampBand, StatePanel } from '../../components/kit';
 import { shortId } from '../workbench/route-b/format';
@@ -15,7 +14,6 @@ import {
   loadMatrixData,
   orderColumns,
   rowMatchesFilter,
-  structMissingNotes,
 } from './matrixFindings';
 import type { ColumnHeader, FindingRef, MatrixData, RowFilter } from './matrixFindings';
 import './matrix.css';
@@ -25,6 +23,13 @@ const FILTERS: { value: RowFilter; label: string }[] = [
   { value: 'finding', label: 'Rows with a finding' },
   { value: 'not-reported', label: 'Rows with a not-reported cell' },
 ];
+
+const MATCH_LABEL: Record<MatrixRow['status'], string> = {
+  LINKED: 'Matched',
+  REVISION: 'Revision match',
+  SINGLE_SOURCE: 'Single source',
+  UNRESOLVED: 'Match unresolved',
+};
 
 export function MatrixPage() {
   const [resource, retry] = useProjectResource(loadMatrixData);
@@ -54,19 +59,15 @@ function MatrixView({ data }: { data: MatrixData }) {
   const [filter, setFilter] = useState<RowFilter>('all');
 
   const derived = useMemo(() => {
-    const matrix = buildStructureMatrix(data.claims);
-    const claimsById = new Map<string, Claim>(data.claims.map((claim) => [claim.id, claim]));
+    const matrix = buildStructureMatrix(data.matrix);
     const columns = orderColumns(matrix.documents, data.overview.documents);
     const docIds = columns.map((column) => column.docId);
-    const labels = new Map(data.overview.documents.map((doc) => [doc.doc_id, doc.label]));
     const byClaim = findingsByClaim(data.findings);
-    const rowFindingMap = findingsByRow(data.findings, claimsById);
+    const rowFindingMap = findingsByRow(matrix.rows, byClaim);
     return {
       matrix,
       columns,
       docIds,
-      claimsById,
-      labelFor: (docId: string) => labels.get(docId) ?? null,
       byClaim,
       rowFindingMap,
       counts: filterCounts(matrix.rows, docIds, rowFindingMap),
@@ -74,7 +75,12 @@ function MatrixView({ data }: { data: MatrixData }) {
   }, [data]);
 
   if (derived.matrix.rows.length === 0) {
-    return <StatePanel kind="empty" title="No structure claims" text="The run produced no structure claims to compare." />;
+    return (
+      <>
+        <StatePanel kind="empty" title="No identified structures" text="This run has no usable structure identities for the matrix." />
+        <Link to="/coverage">Review extraction coverage</Link>
+      </>
+    );
   }
 
   const rows = derived.matrix.rows.filter((row) =>
@@ -83,6 +89,10 @@ function MatrixView({ data }: { data: MatrixData }) {
 
   return (
     <>
+      <p className="matrix-note-line">
+        Matched structures share a row. Single-source and unresolved entries have their own rows.
+        {' '}<Link to="/coverage">Review extraction coverage</Link>
+      </p>
       {data.findings.length === 0 && (
         <p className="matrix-note-line" data-testid="matrix-no-findings">
           This run recorded no findings, so no cell is marked. Rules checked: {data.overview.coverage.checked} of{' '}
@@ -105,7 +115,7 @@ function MatrixView({ data }: { data: MatrixData }) {
       {rows.length === 0 ? (
         <StatePanel kind="empty" title="No rows match this filter" text="Choose another filter to see the other rows." />
       ) : (
-        <MatrixTable rows={rows} derived={derived} data={data} />
+        <MatrixTable rows={rows} derived={derived} />
       )}
     </>
   );
@@ -113,13 +123,10 @@ function MatrixView({ data }: { data: MatrixData }) {
 
 interface DerivedMatrix {
   columns: ColumnHeader[];
-  docIds: string[];
-  claimsById: Map<string, Claim>;
-  labelFor: (docId: string) => string | null;
   byClaim: Map<string, FindingRef[]>;
 }
 
-function MatrixTable({ rows, derived, data }: { rows: MatrixRow[]; derived: DerivedMatrix; data: MatrixData }) {
+function MatrixTable({ rows, derived }: { rows: MatrixRow[]; derived: DerivedMatrix }) {
   return (
     <div className="matrix-wrap">
       <table className="matrix-table">
@@ -140,23 +147,18 @@ function MatrixTable({ rows, derived, data }: { rows: MatrixRow[]; derived: Deri
         <tbody>
           {rows.map((row) => (
             <tr key={row.key}>
-              <th scope="row">{row.key}</th>
-              <td>{row.chainage || NOT_REPORTED}</td>
+              <th scope="row">
+                <span className="matrix-col__label">{row.label}</span>
+                <span className="matrix-col__meta">{MATCH_LABEL[row.status]}</span>
+                {row.reason && <span className="matrix-col__meta">{row.reason}</span>}
+              </th>
+              <td>{row.chainage ?? NOT_REPORTED}</td>
               {derived.columns.map((column) => {
                 const cell = row.cells[column.docId];
                 if (!cell) {
-                  const notes = structMissingNotes(row, column.docId, data.findings, derived.claimsById, derived.labelFor);
                   return (
                     <td key={column.docId} className="matrix-cell matrix-cell--empty">
                       <span className="matrix-empty">{NOT_REPORTED}</span>
-                      {notes.map((note) => (
-                        <span className="matrix-note" key={note.findingId}>
-                          listed in {note.listedIn}; see finding{' '}
-                          <Link className="matrix-link" to={`/findings/${encodeURIComponent(note.findingId)}`}>
-                            {shortId(note.findingId)}
-                          </Link>
-                        </span>
-                      ))}
                     </td>
                   );
                 }

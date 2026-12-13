@@ -243,6 +243,25 @@ export interface ChainageSpineResponse {
   claims: Claim[];
 }
 
+export interface StructureMatrixResponse {
+  mode: "REAL";
+  rows: StructureMatrixRow[];
+}
+
+export interface StructureMatrixRow {
+  id: string;
+  label: string;
+  chainage?: string | null;
+  status: "LINKED" | "REVISION" | "SINGLE_SOURCE" | "UNRESOLVED";
+  reason?: string | null;
+  cells: StructureMatrixCell[];
+}
+
+export interface StructureMatrixCell {
+  doc_id: string;
+  claims: Claim[];
+}
+
 export interface UnmappedHeadersResponse {
   mode: "REAL";
   items: UnmappedHeader[];

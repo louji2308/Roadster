@@ -1,9 +1,10 @@
 openapi: 3.1.0
 info:
   title: Roadster API
-  version: 2.3.0
+  version: 2.4.0
   description: >-
     Local-only officer review API. All findings are machine-generated for officer review.
+    Contract 2.4.0 adds GET /api/projects/{project_id}/structure-matrix for matched structure rows.
     Contract 2.3.0 adds GET /api/projects/{project_id}/overview and GET /api/projects/{project_id}/abstentions
     (additive: PLAN D-64). Contract 2.2.0 adds Finding.rounding (stage, decimal places, half-up mode) so a recomputed
     total states the rounding its evidence used (additive: PLAN D-58).
@@ -328,6 +329,18 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/ChainageSpineResponse' }
+        '409': { $ref: '#/components/responses/Error' }
+  /api/projects/{project_id}/structure-matrix:
+    get:
+      operationId: getStructureMatrix
+      parameters:
+        - { name: project_id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Identified structures grouped by accepted matches, with unmatched sources kept separate
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StructureMatrixResponse' }
         '409': { $ref: '#/components/responses/Error' }
   /api/projects/{project_id}/unmapped-headers:
     get:
@@ -734,6 +747,37 @@ components:
         assets:
           type: array
           items: { $ref: './schemas/core.schema.json#/$defs/Asset' }
+        claims:
+          type: array
+          items: { $ref: './schemas/core.schema.json#/$defs/Claim' }
+    StructureMatrixResponse:
+      type: object
+      additionalProperties: false
+      required: [mode, rows]
+      properties:
+        mode: { enum: [REAL] }
+        rows:
+          type: array
+          items: { $ref: '#/components/schemas/StructureMatrixRow' }
+    StructureMatrixRow:
+      type: object
+      additionalProperties: false
+      required: [id, label, status, cells]
+      properties:
+        id: { type: string }
+        label: { type: string }
+        chainage: { type: [string, 'null'] }
+        status: { enum: [LINKED, REVISION, SINGLE_SOURCE, UNRESOLVED] }
+        reason: { type: [string, 'null'] }
+        cells:
+          type: array
+          items: { $ref: '#/components/schemas/StructureMatrixCell' }
+    StructureMatrixCell:
+      type: object
+      additionalProperties: false
+      required: [doc_id, claims]
+      properties:
+        doc_id: { type: string }
         claims:
           type: array
           items: { $ref: './schemas/core.schema.json#/$defs/Claim' }

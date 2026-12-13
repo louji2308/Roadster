@@ -518,6 +518,28 @@ class ChainageSpineResponse(ContractModel):
     claims: list[Claim]
 
 
+class StructureMatrixCell(ContractModel):
+    doc_id: str
+    claims: list[Claim]
+
+
+StructureMatrixStatus = Literal["LINKED", "REVISION", "SINGLE_SOURCE", "UNRESOLVED"]
+
+
+class StructureMatrixRow(ContractModel):
+    id: str
+    label: str
+    chainage: str | None = None
+    status: StructureMatrixStatus
+    reason: str | None = None
+    cells: list[StructureMatrixCell]
+
+
+class StructureMatrixResponse(ContractModel):
+    mode: Mode
+    rows: list[StructureMatrixRow]
+
+
 class UnmappedHeader(ContractModel):
     doc_id: str
     observed_header: str

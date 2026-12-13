@@ -461,6 +461,9 @@ its own done-criterion and evidence line. Nothing here may use sample content (D
 - [x] P10-16 Connect incomplete review inputs — done when: native PDF references and KMZ design alignments reach their checks, explicit station equations and different width definitions produce the expected decisions, and read clearances are distinguished from unavailable limits in Coverage.
   - Evidence: `python -m pytest -o addopts='' -q --disable-warnings` → 1,087 passed, including H01 and H04 and a generated PDF/KMZ package through normal intake. Ruff, mypy, contracts and the path-only confidentiality check passed. Approved span and clearance thresholds remain an officer decision.
 
+- [x] P10-17 Correct Matrix structure identity — done when: unidentifiable rows stay out of the grid, accepted matches share a row, unresolved matches stay separate, and displayed chainage comes from the normalized source value.
+  - Evidence: `tests/api/test_structure_matrix.py` covers unreadable local rows, genuine chainage zero, matching across source keys, conflicting chainages, and an identifiable structure with unreadable chainage. The targeted API and matcher suite passed 36 tests. `pnpm --dir ui run test:e2e path.spec.ts` passed the upload, comparison, single-source filter and export flow using a generated test package. The UI build and contract parity checks passed.
+
 **Phase P10 exit:** each item is `[x]` with evidence, or is cut with a logged reason in the change log.
 
 ---
@@ -571,6 +574,7 @@ Tasks 0–3 of `docs/DEMO.md` ("Implementation handoff"). Task 0 is carried by P
 | 13 Dec 2026 | P10-14 corrects public workbook comparison quality. | Make coverage reflect the check inputs and consolidate review of matching evidence. |
 | 13 Dec 2026 | P10-15 implements the structure match and severity fixes from the engine audit. | Shared keys bypassed the match result, and one corroborated value could raise severity for an entire finding. |
 | 13 Dec 2026 | P10-16 wires missing evidence producers and adds source-aware comparisons. | Intake lacked reference and alignment inputs, and the existing basis and generic width checks missed explicit definitions. |
+| 14 Dec 2026 | P10-17 builds the Matrix from the structure matcher and links findings by their exact source claims. | The Matrix admitted document-local rows and displayed unreadable literals as chainage. |
 | 13 Dec 2026 | P12-08 fixes Workbench compatibility and unread totals. | The Workbench was connected to a backend without an overview route and pooled page numbers across files. |
 | 12 Dec 2026 | P9 added (U-1-01…U-8-01) from the owner's upgraded architecture (`docs/ARCHITECTURE-TARGET.md`, PLAN D-46). The rest of P0–P8 is untouched; P9 does not replace any open item. | The owner supplied a target design on 12 Dec and asked for it to be stored, planned and implemented. Splitting it from the as-built phase list keeps the freeze checks in P7 valid. |
 | 12 Dec 2026 | P1-16 closed with `templateSheets.ts` kept (PLAN D-57). | The item was written before P4-08 chose the template geometry as the live workbench layout; its goal (no template data shown as results) is met and the file is the renderer, not data. |
