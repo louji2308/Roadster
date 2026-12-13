@@ -290,6 +290,19 @@ export interface ReviewResponse {
   mode: "REAL";
 }
 
+export interface ReviewTrailItem {
+  finding_id: string;
+  status: "OPEN" | "CONFIRMED" | "NOT_USEFUL" | "RESOLVED" | "FOLLOW_UP";
+  reason_code?: "WRONG_VALUE_READ" | "LEGIT_DIFFERENCE" | "WRONG_GOVERNING_SOURCE" | "SUPERSEDED_PROVISION" | "DUPLICATE" | "OUT_OF_SCOPE" | "OTHER" | null;
+  officer?: string | null;
+  saved_at?: string | null;
+}
+
+export interface ReviewTrailResponse {
+  mode: "REAL";
+  items: ReviewTrailItem[];
+}
+
 export interface ScoreboardResponse {
   mode: "REAL";
   run_id: string | null;

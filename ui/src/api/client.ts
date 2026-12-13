@@ -14,6 +14,7 @@ import type {
   ProjectListResponse,
   Review,
   ReviewResponse,
+  ReviewTrailResponse,
   RuleListResponse,
   RuleRestoreResponse,
   ScoreboardResponse,
@@ -204,6 +205,11 @@ export async function getCoverage(projectId: string): Promise<CoverageResponse> 
 
 export async function getOverview(projectId: string): Promise<RunOverviewResponse> {
   return request<RunOverviewResponse>(`/api/projects/${encodeURIComponent(projectId)}/overview`);
+}
+
+/** The saved reviews of the workspace's run, with the officer and time each was saved. */
+export async function getReviews(projectId: string): Promise<ReviewTrailResponse> {
+  return request<ReviewTrailResponse>(`/api/projects/${encodeURIComponent(projectId)}/reviews`);
 }
 
 export async function getAbstentions(projectId: string): Promise<AbstentionsResponse> {

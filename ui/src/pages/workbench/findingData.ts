@@ -4,6 +4,7 @@ import {
   getFinding,
   getOverview,
   getPackage,
+  getReviews,
   getUnmappedHeaders,
   listFindings,
   listProjects,
@@ -19,6 +20,7 @@ import type {
   PackageFile,
   Project,
   ReviewResponse,
+  ReviewTrailItem,
   RunOverviewResponse,
   UnmappedHeader,
 } from '../../api/types';
@@ -43,6 +45,8 @@ export interface WorkbenchData {
   /** Engine candidates in the recorded run; null when no run is recorded. */
   candidates: number | null;
   statusById: Map<string, ReviewStatus>;
+  /** Saved reviews by finding id, with the officer and time. Empty when the API has no review trail. */
+  reviews: Map<string, ReviewTrailItem>;
   claimsById: Map<string, Claim>;
   coverage: CoverageRecord[];
   /** Per-document coverage of the run; empty when the run reports none. */
@@ -65,6 +69,8 @@ export interface FindingScreenData {
   mode: DataMode;
   finding: Finding;
   status: ReviewStatus;
+  /** This finding's saved review with its officer and time; null when it has none or the API has no review trail. */
+  review: ReviewTrailItem | null;
   /** The finding followed by the next two findings in register order. */
   queue: Finding[];
   claimsById: Map<string, Claim>;
@@ -84,6 +90,15 @@ async function loadStatuses(projectId: string): Promise<Map<string, ReviewStatus
     for (const item of list.items) map.set(item.id, REVIEW_STATUSES[index]);
   });
   return map;
+}
+
+/** Saved reviews by finding id. Empty when the API cannot give the trail (an older backend); the screens then say "not recorded". */
+async function loadReviews(projectId: string): Promise<Map<string, ReviewTrailItem>> {
+  try {
+    return new Map((await getReviews(projectId)).items.map((item) => [item.finding_id, item]));
+  } catch {
+    return new Map();
+  }
 }
 
 /** The run overview, or null when the API cannot give one (an older backend, or no run). */
@@ -119,10 +134,11 @@ export async function loadWorkbench(filter: FindingFilter): Promise<WorkbenchDat
   const project = await loadProject();
   if (!project) return null;
   const allFindings = listFindings(project.id);
-  const [all, items, statusById, coverage, headers, files, overview] = await Promise.all([
+  const [all, items, statusById, reviews, coverage, headers, files, overview] = await Promise.all([
     allFindings,
     Object.values(filter).some(Boolean) ? listFindings(project.id, filter) : allFindings,
     loadStatuses(project.id),
+    loadReviews(project.id),
     getCoverage(project.id),
     getUnmappedHeaders(project.id),
     loadPackageFiles(project.id),
@@ -138,6 +154,7 @@ export async function loadWorkbench(filter: FindingFilter): Promise<WorkbenchDat
     items: items.items.filter(reviewable),
     candidates: all.candidates ?? null,
     statusById,
+    reviews,
     claimsById,
     coverage: coverage.records,
     documents: coverage.documents ?? [],
@@ -153,10 +170,11 @@ export async function loadWorkbench(filter: FindingFilter): Promise<WorkbenchDat
 export async function loadFindingScreen(id: string): Promise<FindingScreenData | null> {
   const project = await loadProject();
   if (!project) return null;
-  const [finding, all, statusById, spine, overview] = await Promise.all([
+  const [finding, all, statusById, reviews, spine, overview] = await Promise.all([
     getFinding(id),
     listFindings(project.id),
     loadStatuses(project.id),
+    loadReviews(project.id),
     getChainageSpine(project.id, true),
     loadOverview(project.id),
   ]);
@@ -174,6 +192,7 @@ export async function loadFindingScreen(id: string): Promise<FindingScreenData |
     mode: finding.mode,
     finding,
     status: statusById.get(id) ?? 'OPEN',
+    review: reviews.get(id) ?? null,
     queue,
     claimsById,
     docNames: documentNames(overview?.documents),

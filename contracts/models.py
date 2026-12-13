@@ -568,6 +568,27 @@ class ReviewResponse(ContractModel):
     mode: Mode
 
 
+class ReviewTrailItem(ContractModel):
+    """Added in 2.6.0. One saved review as the review trail reports it.
+
+    `officer` and `saved_at` are None when the saved review did not record them; nothing is invented.
+    `saved_at` is the review's own time, in UTC.
+    """
+
+    finding_id: str
+    status: ReviewStatus
+    reason_code: NotUsefulReason | None = None
+    officer: str | None = None
+    saved_at: datetime | None = None
+
+
+class ReviewTrailResponse(ContractModel):
+    """Added in 2.6.0. The saved reviews of one workspace's run, in the run's finding order."""
+
+    mode: Mode
+    items: list[ReviewTrailItem]
+
+
 class AccuracyMetrics(ContractModel):
     method: str = Field(min_length=1)
     reviewed: int = Field(ge=0)

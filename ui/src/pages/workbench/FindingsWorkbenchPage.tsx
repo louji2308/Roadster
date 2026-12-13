@@ -200,6 +200,7 @@ export function FindingsWorkbenchPage() {
             <FindingPanel
               finding={selected}
               status={selectedStatus}
+              review={data.reviews.get(selected.id) ?? null}
               claimsById={data.claimsById}
               form={review}
               showBarButtons

@@ -128,6 +128,7 @@ export function FindingDetailPage({ findingId }: FindingDetailPageProps) {
       <FindingPanel
         finding={finding}
         status={screen.status}
+        review={screen.review}
         claimsById={screen.claimsById}
         form={review}
         showBarButtons={showBarButtons}

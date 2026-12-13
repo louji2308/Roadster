@@ -1,11 +1,20 @@
-import type { Finding } from '../../api/types';
+import type { Finding, ReviewTrailItem } from '../../api/types';
 import { SkepticChips } from '../../components/kit';
 import { useReadable } from '../../api/DocNames';
 import { VERDICT_LABEL } from '../../design/tokens';
 import type { ReviewStatus } from '../../design/tokens';
-import { NOT_REPORTED, reviewLabel } from './route-b/format';
+import { formatSavedAt, NOT_REPORTED, reviewLabel, reviewOfficer } from './route-b/format';
 
-export function FindingFacts({ finding, status }: { finding: Finding; status: ReviewStatus }) {
+export function FindingFacts({
+  finding,
+  status,
+  review = null,
+}: {
+  finding: Finding;
+  status: ReviewStatus;
+  /** The finding's saved review with its officer and time; null when it has none or the API has no review trail. */
+  review?: ReviewTrailItem | null;
+}) {
   const stamp = finding.model_stamp;
   const readable = useReadable();
   return (
@@ -55,6 +64,18 @@ export function FindingFacts({ finding, status }: { finding: Finding; status: Re
           <dt>Review status</dt>
           <dd>{reviewLabel(status)}</dd>
         </div>
+        {status !== 'OPEN' && (
+          <>
+            <div>
+              <dt>Reviewed by</dt>
+              <dd>{reviewOfficer(review?.officer)}</dd>
+            </div>
+            <div>
+              <dt>Reviewed at</dt>
+              <dd>{formatSavedAt(review?.saved_at)}</dd>
+            </div>
+          </>
+        )}
         <div>
           <dt>Model stamp</dt>
           <dd>

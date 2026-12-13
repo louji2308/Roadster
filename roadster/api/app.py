@@ -31,6 +31,7 @@ from contracts.models import (
     Review,
     ReviewResponse,
     ReviewStatus,
+    ReviewTrailResponse,
     RuleListResponse,
     RuleRestoreResponse,
     ScoreboardResponse,
@@ -412,6 +413,16 @@ def create_app(
         except KeyError:
             return error_response(404, "UNKNOWN_FINDING", f"unknown finding {finding_id}")
         return json_response(ReviewResponse(review=stored, mode=repo.mode), repo.mode)
+
+    @app.get("/api/projects/{project_id}/reviews")
+    def get_reviews(project_id: str) -> JSONResponse:
+        require_project(project_id)
+        if (refused := blocked(repo, registry, project_id)) is not None:
+            return refused
+        mode = repo.mode_for(project_id)
+        return json_response(
+            ReviewTrailResponse(mode=mode, items=repo.review_trail(project_id)), mode
+        )
 
     # -- evidence --------------------------------------------------------
     @app.get("/api/evidence/{claim_id}/crop")

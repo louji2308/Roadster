@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react';
 import type { CopyMap, CutRect, Hotspot } from './TemplateSheet';
 import type { WorkbenchData } from '../findingData';
-import { docIdOf, NOT_REPORTED, shortId } from './format';
+import { docIdOf, formatSavedAt, NOT_RECORDED, NOT_REPORTED, reviewOfficer, shortId } from './format';
 import { documentName, docTypeLabel, readableText } from '../../../api/labels';
 import { STAGES } from '../../intake/intakeModel';
 import { funnelOverlay, readabilityOverlay } from './overlays';
-import type { DocumentCoverageRecord, Finding, PackageFile } from '../../../api/types';
+import type { DocumentCoverageRecord, Finding, PackageFile, ReviewTrailItem } from '../../../api/types';
 import { isTypeUnconfirmed } from '../../intake/intakeModel';
 
 export const PAGE_SIZE = 5;
@@ -159,6 +159,26 @@ export function registerSheet(
   return { copy, hotspots, cuts };
 }
 
+/**
+ * The most recently saved review of the run's findings, from the review trail. Reviews are ordered by
+ * their saved time; a review with no recorded time ranks below any that has one. Null when no finding is reviewed.
+ */
+function latestReview(d: WorkbenchData): ReviewTrailItem | null {
+  let latest: ReviewTrailItem | null = null;
+  let latestTime = Number.NEGATIVE_INFINITY;
+  for (const finding of d.all) {
+    const item = d.reviews.get(finding.id);
+    if (!item) continue;
+    const time = item.saved_at ? Date.parse(item.saved_at) : Number.NaN;
+    const rank = Number.isNaN(time) ? Number.NEGATIVE_INFINITY : time;
+    if (latest === null || rank > latestTime) {
+      latest = item;
+      latestTime = rank;
+    }
+  }
+  return latest;
+}
+
 /** Review statuses as the Workbench counts them: any saved status other than OPEN is reviewed. */
 function reviewSummary(d: WorkbenchData): string {
   const reviewed = d.all.filter((f) => d.statusById.has(f.id));
@@ -169,7 +189,19 @@ function reviewSummary(d: WorkbenchData): string {
     counts.set(status, (counts.get(status) ?? 0) + 1);
   }
   const parts = [...counts].map(([status, count]) => `${count} ${reviewStatusWord(status)}`);
-  return `${reviewed.length} of ${d.all.length} observations reviewed: ${parts.join(', ')}. The API does not return who reviewed or when.`;
+  const unrecorded = reviewed.filter((f) => {
+    const item = d.reviews.get(f.id);
+    return !item?.officer?.trim() || !item.saved_at;
+  }).length;
+  const note = unrecorded === 0 ? '' : ` The officer or time is ${NOT_RECORDED} for ${unrecorded}.`;
+  return `${reviewed.length} of ${d.all.length} observations reviewed: ${parts.join(', ')}.${note}`;
+}
+
+/** The officer and time of the latest saved review, for the cards that name it. */
+function latestReviewLine(d: WorkbenchData): string | null {
+  if (!d.all.some((f) => d.statusById.has(f.id))) return null;
+  const item = latestReview(d);
+  return `Latest saved review: ${reviewOfficer(item?.officer)} · ${formatSavedAt(item?.saved_at)}`;
 }
 
 function reviewStatusWord(status: string): string {
@@ -232,11 +264,14 @@ export function overviewSheet(d: WorkbenchData): {
     copy['781,712'] = 'Every observation has a saved review';
     copy['781,759'] = { text: `${total} of ${total} reviewed. Open the register to read them.`, width: 440 };
   }
-  copy['781,782'] = null;
-  // Review activity reads the saved statuses. The API returns no officer or time for a review, so those say so.
+  const latestLine = latestReviewLine(d);
+  copy['781,782'] = latestLine ? { text: latestLine, width: 440 } : null;
+  // Review activity reads the saved statuses, and the officer and time of the latest review from the review trail.
+  // A value the run did not keep (an older run, or an API without the trail) reads "not recorded".
   const anyReviewed = d.all.some((f) => d.statusById.has(f.id));
-  copy['102,1037'] = anyReviewed ? 'not returned' : 'none yet';
-  copy['282,1037'] = anyReviewed ? 'not returned' : 'none yet';
+  const latest = latestReview(d);
+  copy['102,1037'] = anyReviewed ? { text: formatSavedAt(latest?.saved_at), width: 176 } : 'none yet';
+  copy['282,1037'] = anyReviewed ? { text: reviewOfficer(latest?.officer), width: 216 } : 'none yet';
   copy['512,1037'] = { text: reviewSummary(d), width: 820 };
   // The timeline names the pipeline's steps; a stored run has finished all of them. Step times are not reported.
   PROCESS_LINE_KEYS.slice(1).forEach((key, index) => {

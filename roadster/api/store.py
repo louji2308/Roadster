@@ -26,6 +26,7 @@ from contracts.models import (
     Project,
     Review,
     ReviewStatus,
+    ReviewTrailItem,
     RuleCard,
     UnmappedHeader,
 )
@@ -342,6 +343,29 @@ class Store:
     def status_of(self, finding_id: str) -> ReviewStatus:
         review = self.reviews.get(finding_id)
         return review.status if review else ReviewStatus.OPEN
+
+    def review_trail(self, project_id: str) -> list[ReviewTrailItem]:
+        """The saved review of each finding of the project's run, in the run's finding order.
+
+        Read-only. An officer name that is blank, or a missing time, is reported as None rather than
+        guessed. The time is the review's own time, in UTC.
+        """
+        trail: list[ReviewTrailItem] = []
+        for finding in self.workspace_view(project_id).findings:
+            review = self.reviews.get(finding.id)
+            if review is None:
+                continue
+            officer = (review.officer or "").strip()
+            trail.append(
+                ReviewTrailItem(
+                    finding_id=finding.id,
+                    status=review.status,
+                    reason_code=review.reason_code,
+                    officer=officer or None,
+                    saved_at=_aware(review.ts).astimezone(UTC) if review.ts else None,
+                )
+            )
+        return trail
 
     def list_findings(
         self,

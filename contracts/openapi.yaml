@@ -1,9 +1,11 @@
 openapi: 3.1.0
 info:
   title: Roadster API
-  version: 2.5.0
+  version: 2.6.0
   description: >-
     Local-only officer review API. All findings are machine-generated for officer review.
+    Contract 2.6.0 adds GET /api/projects/{project_id}/reviews, the read-only trail of saved reviews
+    (finding, status, reason code, officer, saved-at time; additive).
     Contract 2.5.0 adds a one-page review dashboard to the export endpoint.
     Contract 2.4.0 adds GET /api/projects/{project_id}/structure-matrix for matched structure rows.
     Contract 2.3.0 adds GET /api/projects/{project_id}/overview and GET /api/projects/{project_id}/abstentions
@@ -246,6 +248,25 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/ReviewResponse' }
+  /api/projects/{project_id}/reviews:
+    get:
+      operationId: getReviews
+      description: >-
+        Added in 2.6.0. Read-only. One item for each finding of the workspace's stored run that has a
+        saved review, in the order the run lists its findings. officer and saved_at are null when the
+        saved review did not record them (the officer name is blank, or no time was kept). saved_at is
+        the review's own time, in UTC. The store keeps the latest review of each finding, so there is no
+        event history.
+      parameters:
+        - { name: project_id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: The saved reviews of the workspace's run
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReviewTrailResponse' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
   /api/evidence/{claim_id}/crop:
     get:
       operationId: getEvidenceCrop
@@ -820,6 +841,25 @@ components:
       properties:
         review: { $ref: '#/components/schemas/Review' }
         mode: { enum: [REAL] }
+    ReviewTrailItem:
+      type: object
+      additionalProperties: false
+      required: [finding_id, status]
+      properties:
+        finding_id: { type: string }
+        status: { enum: [OPEN, CONFIRMED, NOT_USEFUL, RESOLVED, FOLLOW_UP] }
+        reason_code: { enum: [WRONG_VALUE_READ, LEGIT_DIFFERENCE, WRONG_GOVERNING_SOURCE, SUPERSEDED_PROVISION, DUPLICATE, OUT_OF_SCOPE, OTHER, null] }
+        officer: { type: [string, 'null'], description: The officer name saved with the review; null when none was recorded. }
+        saved_at: { type: [string, 'null'], format: date-time, description: When the review was saved, in UTC; null when no time was recorded. }
+    ReviewTrailResponse:
+      type: object
+      additionalProperties: false
+      required: [mode, items]
+      properties:
+        mode: { enum: [REAL] }
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/ReviewTrailItem' }
     ScoreboardResponse:
       type: object
       description: The assurance scoreboard. For a workspace, accuracy is the officer-verified precision of its run (null when there is no run); precision counts only CONFIRMED and NOT_USEFUL reviews of that run's findings. Recall is printed as not measured unless a labelled set exists.

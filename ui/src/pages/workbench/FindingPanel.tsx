@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import type { RefObject } from 'react';
-import type { Claim, Finding } from '../../api/types';
+import type { Claim, Finding, ReviewTrailItem } from '../../api/types';
 import type { ReviewStatus } from '../../design/tokens';
 import { EvidenceCrop } from '../../components/evidence/EvidenceCrop';
 import { ReadMethodBadge } from '../../components/evidence/ReadMethodBadge';
@@ -199,6 +199,8 @@ export function ReviewControls({
 export interface FindingPanelProps {
   finding: Finding;
   status: ReviewStatus;
+  /** The finding's saved review with its officer and time; null when it has none or the API has no review trail. */
+  review?: ReviewTrailItem | null;
   claimsById: ReadonlyMap<string, Claim>;
   form: ReviewForm;
   showBarButtons: boolean;
@@ -209,7 +211,7 @@ export interface FindingPanelProps {
  * The selected finding's body: calculation (when it is one), source cards with crops fetched for
  * this finding only, facts, and the review controls. Used by the tree and by the direct finding page.
  */
-export function FindingPanel({ finding, status, claimsById, form, showBarButtons, announce = true }: FindingPanelProps) {
+export function FindingPanel({ finding, status, review = null, claimsById, form, showBarButtons, announce = true }: FindingPanelProps) {
   return (
     <>
       {isCalculation(finding) && <FindingCalculation finding={finding} claimsById={claimsById} />}
@@ -217,7 +219,7 @@ export function FindingPanel({ finding, status, claimsById, form, showBarButtons
         <h2>Evidence pages</h2>
         <EvidenceFigures finding={finding} claimsById={claimsById} />
       </section>
-      <FindingFacts finding={finding} status={status} />
+      <FindingFacts finding={finding} status={status} review={review} />
       <ReviewControls finding={finding} form={form} showBarButtons={showBarButtons} announce={announce} />
     </>
   );

@@ -9,6 +9,25 @@ export const MACHINE_GENERATED_BAND = 'MACHINE-GENERATED \u2014 FOR OFFICER REVI
 /** Shown for any field the API does not supply. Never template copy. */
 export const NOT_REPORTED = 'not reported';
 
+/** Shown for the officer or time of a saved review when the run did not keep it (an older run). */
+export const NOT_RECORDED = 'not recorded';
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** The time a review was saved, as "14 Dec 2026 10:00 UTC". An absent or unreadable time is "not recorded". */
+export function formatSavedAt(value: string | null | undefined): string {
+  if (!value) return NOT_RECORDED;
+  const moment = new Date(value);
+  if (Number.isNaN(moment.getTime())) return NOT_RECORDED;
+  const two = (n: number) => String(n).padStart(2, '0');
+  return `${moment.getUTCDate()} ${MONTHS[moment.getUTCMonth()]} ${moment.getUTCFullYear()} ${two(moment.getUTCHours())}:${two(moment.getUTCMinutes())} UTC`;
+}
+
+/** The officer who saved a review. An absent or blank name is "not recorded". */
+export function reviewOfficer(officer: string | null | undefined): string {
+  return officer?.trim() ? officer.trim() : NOT_RECORDED;
+}
+
 export const REASON_OPTIONS: { code: ReasonCode; label: string }[] = [
   { code: 'WRONG_VALUE_READ', label: 'Wrong value read' },
   { code: 'LEGIT_DIFFERENCE', label: 'Legitimate difference' },
