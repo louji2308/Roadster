@@ -139,7 +139,7 @@ export interface UnassessedPage {
 
 export interface CoverageUnit {
   doc_id: string;
-  unit: "page" | "sheet" | "document";
+  unit: "page" | "sheet" | "document" | "slide" | "placemarks";
   ref?: number | string | null;
   status: "read" | "abstained";
   claims: number;

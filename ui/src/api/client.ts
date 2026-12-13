@@ -191,9 +191,12 @@ export async function getCoverage(projectId: string): Promise<CoverageResponse> 
   return request<CoverageResponse>(`/api/projects/${encodeURIComponent(projectId)}/coverage`);
 }
 
-export async function getChainageSpine(projectId: string): Promise<ChainageSpineResponse> {
+export async function getChainageSpine(
+  projectId: string,
+  findingClaimsOnly = false,
+): Promise<ChainageSpineResponse> {
   return request<ChainageSpineResponse>(
-    `/api/projects/${encodeURIComponent(projectId)}/chainage-spine`,
+    `/api/projects/${encodeURIComponent(projectId)}/chainage-spine${findingClaimsOnly ? '?finding_claims_only=true' : ''}`,
   );
 }
 

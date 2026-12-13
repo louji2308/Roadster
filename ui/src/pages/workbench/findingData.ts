@@ -87,15 +87,16 @@ async function loadPackageFiles(projectId: string): Promise<PackageFile[]> {
 export async function loadWorkbench(filter: FindingFilter): Promise<WorkbenchData | null> {
   const project = await loadProject();
   if (!project) return null;
+  const allFindings = listFindings(project.id);
   const [all, items, statusById, coverage, headers, files] = await Promise.all([
-    listFindings(project.id),
-    listFindings(project.id, filter),
+    allFindings,
+    Object.values(filter).some(Boolean) ? listFindings(project.id, filter) : allFindings,
     loadStatuses(project.id),
     getCoverage(project.id),
     getUnmappedHeaders(project.id),
     loadPackageFiles(project.id),
   ]);
-  const spine = all.items.length === 0 ? { claims: [] } : await getChainageSpine(project.id);
+  const spine = all.items.length === 0 ? { claims: [] } : await getChainageSpine(project.id, true);
   return {
     project,
     mode: all.mode,
@@ -119,7 +120,7 @@ export async function loadFindingScreen(id: string): Promise<FindingScreenData |
     getFinding(id),
     listFindings(project.id),
     loadStatuses(project.id),
-    getChainageSpine(project.id),
+    getChainageSpine(project.id, true),
   ]);
   const index = all.items.findIndex((item) => item.id === id);
   const queue = index === -1

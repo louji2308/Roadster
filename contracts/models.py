@@ -399,7 +399,7 @@ class EvidenceCellsResponse(ContractModel):
 
 class CoverageUnit(ContractModel):
     doc_id: str
-    unit: Literal["page", "sheet", "document"]
+    unit: Literal["page", "sheet", "document", "slide", "placemarks"]
     ref: int | str | None = None
     status: Literal["read", "abstained"]
     claims: int = Field(ge=0)

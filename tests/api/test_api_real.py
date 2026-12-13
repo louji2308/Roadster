@@ -3,10 +3,15 @@
 from __future__ import annotations
 
 import pytest
+from contracts.models import SheetLocation
 from fastapi.testclient import TestClient
 from roadster.api.app import create_app
 from roadster.api.store import Store
+from roadster.pipeline.cache import read_json
 from roadster.registry.loader import load_provisions, load_rule_cards
+from roadster.workspace.view import SUMMARY_FILE, VIEW_FILE, write_view
+
+from tests.api.seeding import add_project, claim, finding, seed_run
 
 
 @pytest.fixture
@@ -46,6 +51,33 @@ def test_rules_come_from_the_registry(client: TestClient) -> None:
     assert response.status_code == 200
     items = response.json()["items"]
     assert {item["id"] for item in items} == {card.id for card in load_rule_cards()}
+
+
+@pytest.mark.parametrize("legacy", [False, True])
+def test_workbench_spine_keeps_only_cited_claims(tmp_path, legacy: bool) -> None:
+    store = Store(tmp_path)
+    add_project(store, "CHECK")
+    run = seed_run(
+        store,
+        "CHECK",
+        claims=[claim(key, SheetLocation(sheet="Sheet", cell="A1")) for key in ("a", "b", "c")],
+        findings=[finding("finding", ("a", "b"))],
+    )
+    payload = read_json(run / VIEW_FILE)
+    payload["coverage"]["units"] = [
+        {"doc_id": "doc", "unit": kind, "ref": ref, "status": "read", "claims": 0}
+        for kind, ref in (("slide", 1), ("placemarks", "doc.kml"))
+    ]
+    write_view(run, payload)
+    if legacy:
+        (run / SUMMARY_FILE).unlink()
+    client = TestClient(create_app(store=store))
+    path = "/api/projects/CHECK/chainage-spine"
+    assert [item["id"] for item in client.get(path + "?finding_claims_only=true").json()["claims"]] == ["a", "b"]
+    assert [item["id"] for item in client.get(path).json()["claims"]] == ["a", "b", "c"]
+    units = client.get("/api/projects/CHECK/coverage").json()["units"]
+    assert [item["unit"] for item in units] == ["slide", "placemarks"]
+    assert store.claim("c") is not None
 
 
 def test_rule_cards_carry_their_provenance(client: TestClient) -> None:

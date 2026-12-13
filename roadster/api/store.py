@@ -15,6 +15,7 @@ import re
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
+from threading import Lock
 from typing import Any
 
 from contracts.models import (
@@ -127,7 +128,8 @@ class Store:
         self.reviews: dict[str, Review] = {}
         self._header_map: dict[str, str] = {}
         self._rule_state: dict[str, dict[str, str | None]] = {}
-        self._views: dict[str, tuple[int, WorkspaceView]] = {}
+        self._views: dict[tuple[str, bool], tuple[int, WorkspaceView | None]] = {}
+        self._view_lock = Lock()
         self._workspace_maps: dict[str, dict[str, str]] = {}
         self._load_projects()
         self._load()
@@ -244,7 +246,7 @@ class Store:
     def workspace_dir(self, project_id: str) -> Path:
         return self.data_dir / WORKSPACES_DIR / project_id
 
-    def workspace_state(self, project_id: str) -> WorkspaceState:
+    def workspace_state(self, project_id: str, *, all_claims: bool = False) -> WorkspaceState:
         run = self.workspace_dir(project_id) / RUN_DIR
         status = _read_json(run / RUN_STATUS_FILE) if run.is_dir() else None
         if not isinstance(status, dict):
@@ -254,7 +256,7 @@ class Store:
             if not isinstance(error, dict):
                 error = {"code": "RUN_FAILED", "message": "the run failed"}
             return WorkspaceState(view=None, error={str(k): str(v) for k, v in error.items()})
-        view = self._view(project_id, run)
+        view = self._view(project_id, run, all_claims=all_claims)
         if view is None:
             return WorkspaceState(
                 view=None,
@@ -265,23 +267,34 @@ class Store:
             )
         return WorkspaceState(view=view, error=None)
 
-    def _view(self, project_id: str, run: Path) -> WorkspaceView | None:
+    def _view(self, project_id: str, run: Path, *, all_claims: bool) -> WorkspaceView | None:
         path = run / VIEW_FILE
-        if not path.is_file():
+        key = (project_id, all_claims)
+        try:
+            stamp = path.stat().st_mtime_ns
+        except OSError:
             return None
-        stamp = path.stat().st_mtime_ns
-        cached = self._views.get(project_id)
+        cached = self._views.get(key)
         if cached is not None and cached[0] == stamp:
             return cached[1]
-        try:
-            view = load_view(run)
-        except (OSError, ValueError, KeyError, TypeError):
-            return None
-        self._views[project_id] = (stamp, view)
-        return view
+        # Workbench requests arrive together. Share a cold load and bound decoding memory.
+        with self._view_lock:
+            try:
+                stamp = path.stat().st_mtime_ns
+            except OSError:
+                return None
+            cached = self._views.get(key)
+            if cached is not None and cached[0] == stamp:
+                return cached[1]
+            try:
+                view = load_view(run, all_claims=all_claims)
+            except (OSError, ValueError, KeyError, TypeError):
+                view = None
+            self._views[key] = (stamp, view)
+            return view
 
-    def workspace_view(self, project_id: str) -> WorkspaceView:
-        view = self.workspace_state(project_id).view
+    def workspace_view(self, project_id: str, *, all_claims: bool = False) -> WorkspaceView:
+        view = self.workspace_state(project_id, all_claims=all_claims).view
         if view is None:
             raise KeyError(project_id)
         return view
@@ -312,13 +325,14 @@ class Store:
         return self._claim_and_owner(claim_id)[1]
 
     def _claim_and_owner(self, claim_id: str) -> tuple[Claim | None, str | None]:
-        for project in self.projects:
-            view = self.workspace_state(project.id).view
-            if view is None:
-                continue
-            for claim in view.claims:
-                if claim.id == claim_id:
-                    return claim, project.id
+        for all_claims in (False, True):
+            for project in self.projects:
+                view = self.workspace_state(project.id, all_claims=all_claims).view
+                if view is None:
+                    continue
+                for claim in view.claims:
+                    if claim.id == claim_id:
+                        return claim, project.id
         return None, None
 
     def review_for(self, finding_id: str) -> Review | None:

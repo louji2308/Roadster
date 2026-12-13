@@ -293,6 +293,10 @@ paths:
       operationId: getChainageSpine
       parameters:
         - { name: project_id, in: path, required: true, schema: { type: string } }
+        - name: finding_claims_only
+          in: query
+          description: Include only claims cited by findings when true.
+          schema: { type: boolean, default: false }
       responses:
         '200':
           description: Chainage spine claims
@@ -556,7 +560,7 @@ components:
       required: [doc_id, unit, status, claims]
       properties:
         doc_id: { type: string }
-        unit: { enum: [page, sheet, document] }
+        unit: { enum: [page, sheet, document, slide, placemarks] }
         ref: { type: [integer, string, 'null'] }
         status: { enum: [read, abstained] }
         claims: { type: integer, minimum: 0 }

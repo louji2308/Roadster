@@ -496,11 +496,11 @@ def create_app(
         )
 
     @app.get("/api/projects/{project_id}/chainage-spine")
-    def get_chainage_spine(project_id: str) -> JSONResponse:
+    def get_chainage_spine(project_id: str, finding_claims_only: bool = False) -> JSONResponse:
         require_project(project_id)
         if (refused := blocked(repo, registry, project_id)) is not None:
             return refused
-        view = repo.workspace_view(project_id)
+        view = repo.workspace_view(project_id, all_claims=not finding_claims_only)
         return json_response(
             ChainageSpineResponse(mode=view.mode, assets=view.assets, claims=view.claims),
             view.mode,

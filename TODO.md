@@ -190,6 +190,9 @@ Public sources only. Sample content is never used here (D-16).
 
 **Phase P4 exit:** P4-01 through P4-16 are `[x]` (P4-09 may be CUT with a reason).
 
+- [x] P4-25 Keep the workbench responsive on large stored runs — done when: parallel workbench reads share one cached summary, claim lookups still work, and the public workspace endpoints respond on a cold API start.
+  - Evidence: all nine concurrent requests for the existing `public-03` workspace returned HTTP 200 on a cold API start (slowest 5.37 s) and five warm requests returned HTTP 200 in under 0.3 s. `pytest tests/api tests/contract`, the contract check and UI type check passed. Coverage now accepts slides and placemarks in stored runs.
+
 ---
 
 ## P5 — Honest assurance and exports (Sat 12 Dec)
@@ -502,6 +505,7 @@ item: the claims, records, unmapped headers and page map must be byte-identical 
 | Date | Change | Reason |
 |---|---|---|
 | 8 Dec 2026 | Initial TODO written from PLAN v2.0. | Final plan. |
+| 13 Dec 2026 | P4-25 handled after the officer reported that Workbench could not load a completed upload. | Fix a rejected coverage record and repeated decoding of the full run during the initial request burst. |
 | 12 Dec 2026 | P9 added (U-1-01…U-8-01) from the owner's upgraded architecture (`docs/ARCHITECTURE-TARGET.md`, PLAN D-46). The rest of P0–P8 is untouched; P9 does not replace any open item. | The owner supplied a target design on 12 Dec and asked for it to be stored, planned and implemented. Splitting it from the as-built phase list keeps the freeze checks in P7 valid. |
 | 12 Dec 2026 | P1-16 closed with `templateSheets.ts` kept (PLAN D-57). | The item was written before P4-08 chose the template geometry as the live workbench layout; its goal (no template data shown as results) is met and the file is the renderer, not data. |
 | 12 Dec 2026 | U-1-01, U-1-02, U-1-03 and U-5-01 completed; U-1-04 partly (page map only). Cut within U-1-03: a chunk is one child process with its own timeout, not one child per page, so a crash loses up to 40 pages rather than one. | One process per page reopens the PDF per page and measured slower on the public set; the target's own acceptance ("loses only its page") is not met by this cut and the item says so. |

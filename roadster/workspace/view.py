@@ -40,6 +40,7 @@ from roadster.workspace.classify import PACKAGE_MANIFEST, READABLE
 from roadster.workspace.packages import InventoryItem
 
 VIEW_FILE = "view.json"
+SUMMARY_FILE = "view-summary.json"
 VIEW_SCHEMA = "roadster.workspace-view/2"
 NOT_ATTEMPTED = "NOT_ATTEMPTED"
 UNSCORED_REASON = "No reference answers exist for this package, so no accuracy is measured."
@@ -385,11 +386,35 @@ def _scope_finding(finding: Finding, scoped: Callable[[str], str]) -> Finding:
 
 
 def write_view(run_dir: Path, payload: dict[str, Any]) -> None:
-    write_json(run_dir / VIEW_FILE, payload)
+    path = run_dir / VIEW_FILE
+    write_json(path, payload)
+    write_json(
+        run_dir / SUMMARY_FILE,
+        {**payload, "claims": _finding_claims(payload), "view_stamp": path.stat().st_mtime_ns},
+    )
 
 
-def load_view(run_dir: Path) -> WorkspaceView:
-    payload = read_json(run_dir / VIEW_FILE)
+def _finding_claims(payload: dict[str, Any]) -> list[dict[str, Any]]:
+    cited = {value["claim_id"] for item in payload["findings"] for value in item["values"]}
+    return [claim for claim in payload["claims"] if claim["id"] in cited] if cited else []
+
+
+def load_view(run_dir: Path, *, all_claims: bool = True) -> WorkspaceView:
+    path = run_dir / VIEW_FILE
+    if not all_claims and (summary := run_dir / SUMMARY_FILE).is_file():
+        try:
+            payload = read_json(summary)
+            if isinstance(payload, dict) and payload.get("view_stamp") == path.stat().st_mtime_ns:
+                return _decode_view(payload)
+        except (OSError, ValueError, KeyError, TypeError):
+            pass  # The full view is authoritative if the summary is unreadable or stale.
+    payload = read_json(path)
+    if not all_claims and isinstance(payload, dict) and payload.get("schema") == VIEW_SCHEMA:
+        payload["claims"] = _finding_claims(payload)
+    return _decode_view(payload)
+
+
+def _decode_view(payload: Any) -> WorkspaceView:
     if not isinstance(payload, dict) or payload.get("schema") != VIEW_SCHEMA:
         raise ValueError("workspace view has an unknown schema")
     coverage = payload["coverage"]
