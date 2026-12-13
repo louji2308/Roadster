@@ -41,6 +41,7 @@ class Link:
     docs: tuple[str, ...]
     chainage_m: Decimal | None
     reason: str
+    members: tuple[tuple[str, str], ...] = ()
 
 
 def structures_of(claims: list[Claim]) -> list[Structure]:
@@ -90,6 +91,7 @@ def link_structures(structures: list[Structure]) -> list[Link]:
                 tuple(sorted(docs)),
                 next(iter(chainages), None),
                 "same structure code across documents",
+                tuple(sorted((item.doc_id, item.key) for item in items)),
             )
         )
 
@@ -119,6 +121,7 @@ def link_structures(structures: list[Structure]) -> list[Link]:
                 tuple(sorted(docs)),
                 chainage,
                 "same chainage across documents",
+                tuple(sorted((item.doc_id, item.key) for item in pending)),
             )
         )
 
@@ -134,3 +137,31 @@ def link_structures(structures: list[Structure]) -> list[Link]:
                 )
             )
     return links
+
+
+def rekey_for_engines(claims: list[Claim], links: list[Link]) -> list[Claim]:
+    """Copies of the claims, with linked rows keyed by their shared chainage key (P10-03).
+
+    A row that has a code in one document and none in another is keyed differently by the ledger.
+    For a link made by chainage, every member takes the chainage key, so the cross-document engines
+    compare them. The stored claims are not changed; only the copies given to the engines are.
+    A link made by code already shares its key and is left alone.
+    """
+    from roadster.ledger.chainage import format_chainage
+
+    canonical: dict[tuple[str, str], str] = {}
+    for link in links:
+        if link.status != LINKED or link.chainage_m is None or not link.members:
+            continue
+        if len({key for _, key in link.members}) == 1:
+            continue
+        shared = format_chainage(link.chainage_m)
+        for member in link.members:
+            canonical[member] = shared
+    if not canonical:
+        return claims
+    out: list[Claim] = []
+    for claim in claims:
+        target = canonical.get((claim.anchor.doc_id, claim.entity_key))
+        out.append(claim.model_copy(update={"entity_key": target}) if target else claim)
+    return out

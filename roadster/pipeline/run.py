@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import importlib
 from collections.abc import Callable
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 
 from contracts.models import (
@@ -26,7 +26,7 @@ from contracts.models import (
 from roadster import REPO_ROOT, REVIEW_NOTICE
 from roadster.extract.pages import PAGE_READER_VERSION, PageReader
 from roadster.ledger.repository import Repository
-from roadster.match.structure_links import link_structures, structures_of
+from roadster.match.structure_links import link_structures, rekey_for_engines, structures_of
 from roadster.pagemap.store import PageStore
 from roadster.pipeline.cache import (
     StepCache,
@@ -224,7 +224,10 @@ def run_pipeline(
         steps["engines"] = "cached"
     else:
         notes_before_engines = len(notes)
-        candidates = run_engines(discovery.engines, ctx, notes, abstentions)
+        linked_ctx = ctx
+        if links:
+            linked_ctx = replace(ctx, claims=tuple(rekey_for_engines(list(ctx.claims), links)))
+        candidates = run_engines(discovery.engines, linked_ctx, notes, abstentions)
         engines_failed = len(notes) != notes_before_engines
         if disabled:
             candidates, removed = apply_disabled_families(candidates, disabled_families)
