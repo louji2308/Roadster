@@ -25,7 +25,7 @@ export function unboundText(span: TemplateSpan): string | null {
 export type CopyValue =
   | string
   | null
-  | { text: string; width?: number; family?: string; weight?: number };
+  | { text: string; width?: number; family?: string; weight?: number; size?: number };
 /** Copy keyed by the span's template position, "x,y". `null` hides the span. */
 export type CopyMap = Record<string, CopyValue>;
 
@@ -127,8 +127,10 @@ export function TemplateSheet({ sheet, copy = {}, hotspots = [], onAction, child
 function SheetText({ span, copy }: { span: TemplateSpan; copy: CopyValue | undefined }) {
   if (copy === null) return null;
   const [x, y, , h, family, size, weight, color] = span;
-  const content = copy === undefined ? unboundText(span) : typeof copy === 'string' ? copy : copy.text;
-  if (content === null) return null;
+  const raw = copy === undefined ? unboundText(span) : typeof copy === 'string' ? copy : copy.text;
+  if (raw === null) return null;
+  // A line break inside a value (a table cell that wrapped in the PDF) would print as a second line on a one-line sheet.
+  const content = raw.replace(/\s*[\r\n]+\s*/g, ' ').trim();
   const style: CSSProperties = {
     left: x,
     top: y,
@@ -141,6 +143,10 @@ function SheetText({ span, copy }: { span: TemplateSpan; copy: CopyValue | undef
   if (copy && typeof copy !== 'string') {
     if (copy.family) style.fontFamily = FONT_STACK[copy.family] ?? copy.family;
     if (copy.weight) style.fontWeight = copy.weight;
+    if (copy.size) {
+      style.fontSize = copy.size;
+      style.lineHeight = `${h}px`;
+    }
     if (copy.width) {
       style.width = copy.width;
       style.overflow = 'hidden';
@@ -166,7 +172,8 @@ function HotspotControl({
   spot: Hotspot;
   onAction?: (action: NonNullable<Hotspot['action']>) => void;
 }) {
-  const style: CSSProperties = { left: spot.x, top: spot.y, width: spot.w, height: spot.h };
+  // A pill-shaped control gets a pill-shaped hover, so the hover tint follows the drawn button.
+  const style: CSSProperties = { left: spot.x, top: spot.y, width: spot.w, height: spot.h, borderRadius: spot.h <= 64 ? spot.h / 2 : 10 };
   if (spot.to && !spot.disabled) {
     return <Link className="rb-hotspot" style={style} to={spot.to} aria-label={spot.label} />;
   }

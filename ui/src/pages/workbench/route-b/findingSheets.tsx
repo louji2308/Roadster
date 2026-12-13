@@ -198,12 +198,12 @@ export function differenceSheet(d: FindingScreenData): FindingSheetResult {
     '64,156': `${p.sid}   /   BASIS CHECK`,
     '62,181': { text: f.observation_text, width: 1150 },
     '65,257': { text: f.suggested_action, width: 1150 },
-    '89,385': p.a0?.doc_id ?? NOT_REPORTED,
-    '88,452': `${formatChainage(p.claimA?.chainage_m)} m    /    ${p.claimA?.basis ?? NOT_REPORTED}`,
-    '89,508': p.a0 ? `${p.a0.doc_id}   ·   ${anchorText(p.a0)}` : NOT_REPORTED,
-    '757,385': p.a1?.doc_id ?? NOT_REPORTED,
-    '756,452': `${formatChainage(p.claimB?.chainage_m)} m    /    ${p.claimB?.basis ?? NOT_REPORTED}`,
-    '757,508': p.a1 ? `${p.a1.doc_id}   ·   ${anchorText(p.a1)}` : NOT_REPORTED,
+    '89,385': { text: p.a0?.doc_id ?? NOT_REPORTED, width: 560 },
+    '88,452': { text: `${formatChainage(p.claimA?.chainage_m)} m    /    ${p.claimA?.basis ?? NOT_REPORTED}`, width: 560 },
+    '89,508': { text: p.a0 ? `${p.a0.doc_id}   ·   ${anchorText(p.a0)}` : NOT_REPORTED, width: 560 },
+    '757,385': { text: p.a1?.doc_id ?? NOT_REPORTED, width: 560 },
+    '756,452': { text: `${formatChainage(p.claimB?.chainage_m)} m    /    ${p.claimB?.basis ?? NOT_REPORTED}`, width: 560 },
+    '757,508': { text: p.a1 ? `${p.a1.doc_id}   ·   ${anchorText(p.a1)}` : NOT_REPORTED, width: 560 },
     '89,644': null,
     '89,691': { text: `Verdict ${p.verdict}. Both values stay on the record with their basis.`, width: 1150 },
     '89,717': null,
@@ -224,12 +224,12 @@ export function authoritySheet(d: FindingScreenData): FindingSheetResult {
     '64,156': `${p.sid}   /   APPLICABILITY REVIEW`,
     '62,181': 'Two authorities disagree',
     '65,257': { text: f.observation_text, width: 1150 },
-    '89,385': p.a0 ? `${p.a0.doc_id}   ·   ${p.a0.revision}` : NOT_REPORTED,
-    '88,452': p.a0 ? anchorText(p.a0) : NOT_REPORTED,
-    '89,508': f.provision_ref ?? NOT_REPORTED,
-    '757,385': p.a1 ? `${p.a1.doc_id}   ·   ${p.a1.revision}` : NOT_REPORTED,
-    '756,452': p.a1 ? anchorText(p.a1) : NOT_REPORTED,
-    '757,508': p.a1 ? anchorText(p.a1) : NOT_REPORTED,
+    '89,385': { text: p.a0 ? `${p.a0.doc_id}   ·   ${p.a0.revision}` : NOT_REPORTED, width: 560 },
+    '88,452': { text: p.a0 ? anchorText(p.a0) : NOT_REPORTED, width: 560 },
+    '89,508': { text: f.provision_ref ?? NOT_REPORTED, width: 560 },
+    '757,385': { text: p.a1 ? `${p.a1.doc_id}   ·   ${p.a1.revision}` : NOT_REPORTED, width: 560 },
+    '756,452': { text: p.a1 ? anchorText(p.a1) : NOT_REPORTED, width: 560 },
+    '757,508': { text: p.a1 ? anchorText(p.a1) : NOT_REPORTED, width: 560 },
     '89,644': null,
     '89,691': { text: f.suggested_action, width: 1150 },
     '89,717': null,
@@ -357,10 +357,33 @@ function sentence(text: string): string {
   return text.endsWith('.') ? text : `${text}.`;
 }
 
+/** Template sizes that read too large once real text is set in them (template size to size used), by span position. */
+const SMALLER_TEXT: Record<string, number> = {
+  '62,181': 40,
+  '350,364': 20,
+  '724,364': 20,
+  '1101,379': 21,
+  '365,643': 20,
+  '739,643': 20,
+  '352,798': 19,
+  '95,389': 30,
+  '962,435': 32,
+  '89,385': 20,
+  '757,385': 20,
+  '88,452': 22,
+  '756,452': 22,
+};
+
 /** The template's decorative pill row is removed from every finding sheet (as on the register sheets). */
 export function findingSheetFor(sheet: number, d: FindingScreenData, ctx: Context): FindingSheetResult {
   const result = buildFindingSheet(sheet, d, ctx);
-  return { ...result, cuts: [PILL_ROW_CUT, ...(result.cuts ?? [])] };
+  const copy: CopyMap = { ...result.copy };
+  for (const [key, size] of Object.entries(SMALLER_TEXT)) {
+    const value = copy[key];
+    if (value === undefined || value === null) continue;
+    copy[key] = typeof value === 'string' ? { text: value, size } : { ...value, size };
+  }
+  return { ...result, copy, cuts: [PILL_ROW_CUT, ...(result.cuts ?? [])] };
 }
 
 function buildFindingSheet(sheet: number, d: FindingScreenData, ctx: Context): FindingSheetResult {
