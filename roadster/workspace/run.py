@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from contracts.models import Mode, Project
+from roadster.match.lineage import lineage_groups
 from roadster.pipeline.cache import write_json
 from roadster.pipeline.run import run_pipeline
 from roadster.workspace.classify import READABLE
@@ -116,6 +117,9 @@ def _stage(
             }
         )
     limits = project.chainage_limits_m
+    lineage = lineage_groups(
+        (item.doc_id, item.path, item.document_type or "OTHER") for item in readable if item.doc_id
+    )
     manifest = {
         "mode": mode.value,
         "project": {
@@ -125,6 +129,8 @@ def _stage(
         },
         "documents": documents,
     }
+    if lineage:
+        manifest["lineage"] = lineage
     write_json(stage / "manifest.json", manifest)
 
 

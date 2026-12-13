@@ -12,7 +12,7 @@ Chainage is compared as Decimal metres. No float is used.
 from __future__ import annotations
 
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from decimal import Decimal
 
 from contracts.models import Claim
@@ -22,6 +22,7 @@ ROW_ENTITY = "table_row"
 TYPE_ATTRIBUTE = "structure_type"
 CHAINAGE_ATTRIBUTE = "chainage"
 LINKED = "LINKED"
+REVISION = "REVISION"
 TYPE_CONFLICT = "TYPE_CONFLICT"
 UNLINKED = "UNLINKED"
 CHAINAGE_CONFLICT = "CHAINAGE_CONFLICT"
@@ -66,8 +67,28 @@ def structures_of(claims: list[Claim]) -> list[Structure]:
     ]
 
 
-def link_structures(structures: list[Structure]) -> list[Link]:
-    """Group structures across documents by code or by chainage; report type conflicts and the unlinked."""
+def link_structures(
+    structures: list[Structure], lineage: dict[str, str] | None = None
+) -> list[Link]:
+    """Group structures across documents by code or by chainage; report type conflicts and the unlinked.
+
+    `lineage` maps a document id to the id of its revision series. A link whose documents are all
+    in one series is a REVISION link (the same structure in two revisions of one document), not an
+    agreement between two documents.
+    """
+    links = _link(structures)
+    if not lineage:
+        return links
+    marked: list[Link] = []
+    for link in links:
+        series = {lineage.get(doc) for doc in link.docs}
+        if link.status == LINKED and len(link.docs) >= 2 and len(series) == 1 and None not in series:
+            link = replace(link, status=REVISION, reason="same structure in revisions of one document")
+        marked.append(link)
+    return marked
+
+
+def _link(structures: list[Structure]) -> list[Link]:
     by_key: dict[str, list[Structure]] = defaultdict(list)
     by_chainage: dict[Decimal, list[Structure]] = defaultdict(list)
     for item in structures:
@@ -168,7 +189,7 @@ def rekey_for_engines(claims: list[Claim], links: list[Link]) -> list[Claim]:
 
     canonical: dict[tuple[str, str], str] = {}
     for link in links:
-        if link.status != LINKED or link.chainage_m is None or not link.members:
+        if link.status not in (LINKED, REVISION) or link.chainage_m is None or not link.members:
             continue
         if len({key for _, key in link.members}) == 1:
             continue

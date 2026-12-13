@@ -11,6 +11,7 @@ import importlib
 from collections.abc import Callable
 from dataclasses import asdict, dataclass, replace
 from pathlib import Path
+from typing import Any
 
 from contracts.models import (
     Candidate,
@@ -118,6 +119,7 @@ def run_pipeline(
     manifest = read_manifest(package)
     project = project_from(manifest)
     documents = ingest(package, manifest)
+    lineage = _lineage_of(manifest)
     for document in documents:
         if document.type == DocType.OTHER:
             notes.append(
@@ -194,6 +196,7 @@ def run_pipeline(
         bid_date=project.bid_date,
         document_types={document.id: document.type.value for document in documents},
         mode=Mode(manifest["mode"]),
+        document_lineage=lineage,
     )
     refusal = package_refusal(claims)
     if refusal is not None:
@@ -201,18 +204,21 @@ def run_pipeline(
             f"package: {refusal} — the documents name more than one project, so "
             "cross-document checks were skipped"
         )
-    links = link_structures(structures_of(claims))
+    links = link_structures(structures_of(claims), lineage)
     write_json(out / LINKS_FILE, [asdict(item) for item in links])
     notes.append(
         "links: "
         f"{sum(1 for item in links if item.status == 'LINKED')} linked, "
+        f"{sum(1 for item in links if item.status == 'REVISION')} revision link(s), "
         f"{sum(1 for item in links if item.status == 'TYPE_CONFLICT')} type conflict(s), "
         f"{sum(1 for item in links if item.status == 'UNLINKED')} unlinked structure(s)"
     )
     candidates_path = out / "candidates.json"
     abstentions_path = out / ABSTENTIONS_FILE
     disabled = sorted(disabled_families)
-    engines_key = key_for("engines", ENGINES_VERSION, extract_key, engine_sources, disabled)
+    engines_key = key_for(
+        "engines", ENGINES_VERSION, extract_key, engine_sources, disabled, sorted(lineage.items())
+    )
     engines_failed = False
     abstentions: list[Abstention] = []
     if cache.cached("engines", engines_key, candidates_path) and abstentions_path.is_file():
@@ -292,6 +298,14 @@ def run_pipeline(
         notes=tuple(notes),
         findings_path=findings_path,
     )
+
+
+def _lineage_of(manifest: dict[str, Any]) -> dict[str, str]:
+    """The revision series the staged manifest names: document id -> series id (empty when none)."""
+    raw = manifest.get("lineage")
+    if not isinstance(raw, dict):
+        return {}
+    return {str(doc): str(series) for doc, series in raw.items() if isinstance(series, str)}
 
 
 def _document_rows(documents: list[PackageDocument]) -> list[Document]:

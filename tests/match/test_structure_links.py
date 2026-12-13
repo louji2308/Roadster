@@ -57,3 +57,50 @@ def test_the_same_code_at_different_chainages_is_not_linked() -> None:
 def test_the_same_chainage_with_no_type_on_one_side_is_not_linked() -> None:
     links = link_structures([_s("A", "X1", "9000", None), _s("B", "X2", "9000", "culvert")])
     assert all(link.status == UNLINKED for link in links)
+
+
+def test_a_bridge_in_a_schedule_and_in_a_report_match_on_chainage_and_type() -> None:
+    links = link_structures(
+        [_s("schedule", "S-4", "15250", "bridge"), _s("report", "R-9", "15250", "bridge")]
+    )
+    assert [link.status for link in links] == [LINKED]
+    assert links[0].chainage_m == Decimal("15250")
+    assert links[0].docs == ("report", "schedule")
+
+
+def test_the_same_bridge_in_two_revisions_is_a_revision_link_not_an_agreement() -> None:
+    from roadster.match.structure_links import REVISION
+
+    structures = [_s("v1", "BR-02", "12480", "bridge"), _s("v2", "BR-02", "12480", "bridge")]
+    links = link_structures(structures, {"v1": "lin-a", "v2": "lin-a"})
+    assert [link.status for link in links] == [REVISION]
+    assert "revisions of one document" in links[0].reason
+    # Without a series the same two documents are an ordinary cross-document link.
+    assert [link.status for link in link_structures(structures)] == [LINKED]
+
+
+def test_documents_in_different_series_stay_an_ordinary_link() -> None:
+    structures = [_s("a", "BR-02", "12480", "bridge"), _s("b", "BR-02", "12480", "bridge")]
+    links = link_structures(structures, {"a": "lin-a", "b": "lin-b"})
+    assert [link.status for link in links] == [LINKED]
+
+
+def test_a_revision_link_is_rekeyed_for_the_engines_like_any_chainage_link() -> None:
+    from roadster.match.structure_links import REVISION, Link, rekey_for_engines
+
+    from tests.known_answers.builders import claim
+
+    first = claim("a1", "span_m", number="20", doc="v1", entity="X1")
+    second = claim("b1", "span_m", number="22", doc="v2", entity="X2")
+    link = Link(
+        REVISION,
+        ("X1", "X2"),
+        ("v1", "v2"),
+        Decimal("9000"),
+        "same structure in revisions of one document",
+        (("v1", "X1"), ("v2", "X2")),
+    )
+    rekeyed = rekey_for_engines([first, second], [link])
+    assert {item.entity_key for item in rekeyed} == {"Km 9+000"}
+    # The stored claims are not changed.
+    assert (first.entity_key, second.entity_key) == ("X1", "X2")
