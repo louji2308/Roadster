@@ -56,3 +56,21 @@ def test_letter_for_an_empty_run_says_so() -> None:
     text = _letter([])
     assert EMPTY_LINE in text
     assert MACHINE_LINE in text
+
+
+def test_letter_carries_the_coverage_certificate_with_abstentions() -> None:
+    from contracts.models import CoverageRecord
+
+    record = CoverageRecord(
+        rule_id="SYN-RULE-COVER",
+        eligible=3,
+        checked=2,
+        unassessed=1,
+        reviewed=0,
+        abstained=["no bid date; limit not compared with a provision in force"],
+    )
+    context = build_context(PROJECT, "REAL", [], lambda _id: "NOT_REVIEWED", [record])
+    text = _text(build_letter_pdf(context))
+    assert "Coverage certificate" in text
+    assert "SYN-RULE-COVER" in text
+    assert "no bid date; limit not compared with a provision in force" in text

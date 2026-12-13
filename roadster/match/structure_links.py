@@ -1,0 +1,136 @@
+"""Link the same structure across documents (P10-07).
+
+Two STRUCTURE entities in different documents link when they name the same structure code, or
+stand at the same chainage in metres. A link is accepted only when the structure type does not
+contradict it: two different types at one chainage are reported as a type conflict, not linked.
+Dimensions are compared by the existing attribute-drift engine; this module links, it does not
+judge. Anything that links nothing is listed as unlinked, so no structure disappears silently.
+
+Chainage is compared as Decimal metres. No float is used.
+"""
+
+from __future__ import annotations
+
+from collections import defaultdict
+from dataclasses import dataclass
+from decimal import Decimal
+
+from contracts.models import Claim
+
+# Table rows carry entity_type table_row; a row is a structure when it has a chainage or a type.
+ROW_ENTITY = "table_row"
+TYPE_ATTRIBUTE = "structure_type"
+CHAINAGE_ATTRIBUTE = "chainage"
+LINKED = "LINKED"
+TYPE_CONFLICT = "TYPE_CONFLICT"
+UNLINKED = "UNLINKED"
+
+
+@dataclass(frozen=True)
+class Structure:
+    doc_id: str
+    key: str
+    chainage_m: Decimal | None
+    structure_type: str | None
+
+
+@dataclass(frozen=True)
+class Link:
+    status: str
+    keys: tuple[str, ...]
+    docs: tuple[str, ...]
+    chainage_m: Decimal | None
+    reason: str
+
+
+def structures_of(claims: list[Claim]) -> list[Structure]:
+    """One Structure per (document, key): the chainage and type claims of that key in that document."""
+    chainage: dict[tuple[str, str], Decimal] = {}
+    kinds: dict[tuple[str, str], str] = {}
+    keys: set[tuple[str, str]] = set()
+    for claim in claims:
+        if claim.entity_type != ROW_ENTITY:
+            continue
+        pair = (claim.anchor.doc_id, claim.entity_key)
+        if claim.attribute in (CHAINAGE_ATTRIBUTE, TYPE_ATTRIBUTE):
+            keys.add(pair)
+        if claim.attribute == CHAINAGE_ATTRIBUTE and claim.chainage_m is not None:
+            chainage.setdefault(pair, claim.chainage_m)
+        if claim.attribute == TYPE_ATTRIBUTE and (claim.value_text or claim.literal):
+            kinds.setdefault(pair, (claim.value_text or claim.literal).strip().casefold())
+    return [
+        Structure(doc, key, chainage.get((doc, key)), kinds.get((doc, key)))
+        for doc, key in sorted(keys)
+    ]
+
+
+def link_structures(structures: list[Structure]) -> list[Link]:
+    """Group structures across documents by code or by chainage; report type conflicts and the unlinked."""
+    by_key: dict[str, list[Structure]] = defaultdict(list)
+    by_chainage: dict[Decimal, list[Structure]] = defaultdict(list)
+    for item in structures:
+        by_key[item.key].append(item)
+        if item.chainage_m is not None:
+            by_chainage[item.chainage_m].append(item)
+
+    links: list[Link] = []
+    used: set[tuple[str, str]] = set()
+
+    for key, items in sorted(by_key.items()):
+        docs = {item.doc_id for item in items}
+        if len(items) < 2 or len(docs) < 2:
+            continue
+        for item in items:
+            used.add((item.doc_id, item.key))
+        chainages = {item.chainage_m for item in items if item.chainage_m is not None}
+        links.append(
+            Link(
+                LINKED,
+                (key,),
+                tuple(sorted(docs)),
+                next(iter(chainages), None),
+                "same structure code across documents",
+            )
+        )
+
+    for chainage, items in sorted(by_chainage.items()):
+        pending = [item for item in items if (item.doc_id, item.key) not in used]
+        docs = {item.doc_id for item in pending}
+        if len(pending) < 2 or len(docs) < 2:
+            continue
+        types = {item.structure_type for item in pending if item.structure_type}
+        if len(types) > 1:
+            links.append(
+                Link(
+                    TYPE_CONFLICT,
+                    tuple(sorted(item.key for item in pending)),
+                    tuple(sorted(docs)),
+                    chainage,
+                    "same chainage, different structure types: not linked",
+                )
+            )
+            continue
+        for item in pending:
+            used.add((item.doc_id, item.key))
+        links.append(
+            Link(
+                LINKED,
+                tuple(sorted(item.key for item in pending)),
+                tuple(sorted(docs)),
+                chainage,
+                "same chainage across documents",
+            )
+        )
+
+    for item in structures:
+        if (item.doc_id, item.key) not in used:
+            links.append(
+                Link(
+                    UNLINKED,
+                    (item.key,),
+                    (item.doc_id,),
+                    item.chainage_m,
+                    "no matching structure in another document",
+                )
+            )
+    return links

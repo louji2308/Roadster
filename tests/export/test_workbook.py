@@ -80,3 +80,21 @@ def test_workbook_has_findings_coverage_and_run_sheets() -> None:
     assert workbook.sheetnames == ["Findings", "Coverage", "Run"]
     for name in workbook.sheetnames:
         assert workbook[name]["A1"].value == MACHINE_LINE
+
+
+def test_coverage_sheet_lists_abstentions_per_rule() -> None:
+    from contracts.models import CoverageRecord
+
+    record = CoverageRecord(
+        rule_id="SYN-RULE-COVER",
+        eligible=2,
+        checked=1,
+        unassessed=1,
+        reviewed=0,
+        abstained=["no bid date"],
+    )
+    context = build_context("SYN-PRJ-1", "REAL", [], lambda _id: "NOT_REVIEWED", [record])
+    rows = _sheet_rows(build_workbook_xlsx(context), "Coverage")
+    header = next(row for row in rows if row and row[0] == "Rule")
+    assert header[-1] == "Abstained"
+    assert any("no bid date" in str(cell) for row in rows for cell in row if cell)

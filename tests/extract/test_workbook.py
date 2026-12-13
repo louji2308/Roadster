@@ -67,3 +67,27 @@ def test_the_extraction_path_produces_workbook_cell_claims(tmp_path):
 
     assert status == "OK"
     assert [claim.attribute for claim in claims if claim.entity_type == "workbook_cell"]
+
+
+def test_a_merged_header_cell_fills_every_column_it_covers(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    from openpyxl import Workbook
+    from roadster.extract.workbook import extract_workbook
+
+    book = Workbook()
+    sheet = book.active
+    sheet.title = "Schedule"
+    sheet["A1"] = "Structure"
+    sheet["B1"] = "Chainage"
+    sheet.merge_cells("B1:C1")
+    sheet["B2"] = "Km"
+    sheet["C2"] = "Ref"
+    sheet["A3"] = "BR-01"
+    sheet["B3"] = "12+480"
+    path = tmp_path / "schedule.xlsx"
+    book.save(path)
+
+    cells = {(item.sheet, item.cell): item.value for item in extract_workbook(path)}
+    assert cells[("Schedule", "B1")] == "Chainage"
+    assert cells[("Schedule", "C1")] == "Chainage"
+    assert cells[("Schedule", "B3")] == "12+480"
+    assert ("Schedule", "C3") not in cells

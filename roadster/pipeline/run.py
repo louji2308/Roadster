@@ -26,6 +26,7 @@ from contracts.models import (
 from roadster import REPO_ROOT, REVIEW_NOTICE
 from roadster.extract.pages import PAGE_READER_VERSION, PageReader
 from roadster.ledger.repository import Repository
+from roadster.match.structure_links import link_structures, structures_of
 from roadster.pagemap.store import PageStore
 from roadster.pipeline.cache import (
     StepCache,
@@ -71,6 +72,7 @@ DEFAULT_OUT = REPO_ROOT / ".private" / "pipeline-run"
 EXTRACTION_FILE = "extraction.json"
 PAGE_MAP_FILE = "pagemap.json"
 ABSTENTIONS_FILE = "abstentions.json"
+LINKS_FILE = "links.json"
 SKEPTIC_ABSTENTIONS_FILE = "skeptic-abstentions.json"
 STEPS = ("ingest", "extract", "ledger", "engines", "skeptic")
 
@@ -199,6 +201,14 @@ def run_pipeline(
             f"package: {refusal} — the documents name more than one project, so "
             "cross-document checks were skipped"
         )
+    links = link_structures(structures_of(claims))
+    write_json(out / LINKS_FILE, [asdict(item) for item in links])
+    notes.append(
+        "links: "
+        f"{sum(1 for item in links if item.status == 'LINKED')} linked, "
+        f"{sum(1 for item in links if item.status == 'TYPE_CONFLICT')} type conflict(s), "
+        f"{sum(1 for item in links if item.status == 'UNLINKED')} unlinked structure(s)"
+    )
     candidates_path = out / "candidates.json"
     abstentions_path = out / ABSTENTIONS_FILE
     disabled = sorted(disabled_families)

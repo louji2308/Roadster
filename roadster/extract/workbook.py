@@ -40,10 +40,64 @@ def extract_workbook(path: Path) -> tuple[WorkbookCell, ...]:
                             is_error=cell.data_type == "e",
                         )
                     )
+        results.extend(_merged_header_fills(path, results))
         return tuple(results)
     finally:
         formulas.close()
         cached.close()
+
+
+def _merged_header_fills(path: Path, existing: list[WorkbookCell]) -> list[WorkbookCell]:
+    """Carry a merged header cell's value into the cells it covers (P10-04, P10-06).
+
+    Only ranges in a sheet's first two non-empty rows are filled: a merged header names the columns it
+    covers. A merged data range is left as read, so one value is never counted twice.
+    """
+
+    present = {(item.sheet, item.cell) for item in existing}
+    by_sheet: dict[str, list[WorkbookCell]] = {}
+    for item in existing:
+        by_sheet.setdefault(item.sheet, []).append(item)
+    workbook = load_workbook(path, data_only=False)
+    fills: list[WorkbookCell] = []
+    try:
+        for sheet in workbook.worksheets:
+            rows_with_data = sorted({_row_of(item.cell) for item in by_sheet.get(sheet.title, [])})
+            top_rows = set(rows_with_data[:2])
+            for merged in sheet.merged_cells.ranges:
+                if merged.min_row not in top_rows:
+                    continue
+                source = sheet.cell(row=merged.min_row, column=merged.min_col)
+                value = source.value
+                if value is None or (sheet.title, source.coordinate) not in present:
+                    continue
+                template = next(item for item in existing if (item.sheet, item.cell) == (sheet.title, source.coordinate))
+                for row in range(merged.min_row, merged.max_row + 1):
+                    if row not in top_rows:
+                        continue
+                    for column in range(merged.min_col, merged.max_col + 1):
+                        coordinate = sheet.cell(row=row, column=column).coordinate
+                        if (sheet.title, coordinate) in present:
+                            continue
+                        fills.append(
+                            WorkbookCell(
+                                sheet=sheet.title,
+                                cell=coordinate,
+                                value=template.value,
+                                formula=template.formula,
+                                cached_value=template.cached_value,
+                                is_error=template.is_error,
+                            )
+                        )
+                        present.add((sheet.title, coordinate))
+    finally:
+        workbook.close()
+    return fills
+
+
+def _row_of(coordinate: str) -> int:
+    digits = "".join(ch for ch in coordinate if ch.isdigit())
+    return int(digits) if digits else 0
 
 
 def extract_csv(path: Path) -> tuple[WorkbookCell, ...]:

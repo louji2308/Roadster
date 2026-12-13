@@ -98,6 +98,30 @@ def build_letter_pdf(context: ExportContext) -> bytes:
             )
         )
         story.extend([Spacer(1, 1.5 * mm), table, Spacer(1, 3 * mm)])
+    story.append(Spacer(1, 3 * mm))
+    story.append(_para("Coverage certificate", styles["heading"]))
+    story.append(_para(MACHINE_LINE, styles["small"]))
+    if not context.coverage:
+        story.append(_para("no rule was assessed in this run", styles["body"]))
+    else:
+        head = [_para(text, styles["label"]) for text in ("Rule", "Eligible", "Checked", "Unassessed", "Reviewed", "Abstained")]
+        cell = styles["cell"]
+        rows = [head]
+        for line in context.coverage:
+            rows.append(
+                [
+                    _para(line.rule_id, cell),
+                    _para(str(line.eligible), cell),
+                    _para(str(line.checked), cell),
+                    _para(str(line.unassessed), cell),
+                    _para(str(line.reviewed), cell),
+                    _para("; ".join(line.abstained) if line.abstained else "none", cell),
+                ]
+            )
+        table = Table(rows, colWidths=[38 * mm, 16 * mm, 16 * mm, 20 * mm, 16 * mm, 64 * mm], repeatRows=1)
+        table.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), ("GRID", (0, 0), (-1, -1), 0.5, INK)]))
+        story.append(table)
+    story.append(Spacer(1, 3 * mm))
     story.append(_para(PROTOTYPE_LINE, styles["small"]))
     buffer = io.BytesIO()
     document = SimpleDocTemplate(

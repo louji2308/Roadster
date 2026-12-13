@@ -46,6 +46,7 @@ class CoverageLine:
     checked: int
     unassessed: int
     reviewed: int
+    abstained: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -133,6 +134,7 @@ def build_context(
             checked=record.checked,
             unassessed=record.unassessed,
             reviewed=record.reviewed,
+            abstained=tuple(record.abstained),
         )
         for record in coverage
     )

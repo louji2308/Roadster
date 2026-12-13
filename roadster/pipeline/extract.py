@@ -39,6 +39,7 @@ from roadster.extract.isolation import extract_pdf_isolated
 from roadster.extract.kmz import extract_placemarks
 from roadster.extract.pages import PageReader
 from roadster.extract.prose import claims_from_prose
+from roadster.extract.references import reference_claims
 from roadster.extract.slides import extract_slide_text
 from roadster.extract.workbook import WorkbookCell, extract_workbook
 from roadster.ingest.inventory import SUPPORTED_FORMATS, inspect_document
@@ -215,6 +216,52 @@ def _tables(document: PackageDocument) -> tuple[list[LedgerTable], str]:
     return tables, extractor
 
 
+HEADER_TOP_ROWS = 2
+
+
+def expand_header_spans(cells: Iterable[Any]) -> list[TableCell]:
+    """Table cells with a merged header cell's text carried into every column and row it spans (P10-04).
+
+    Only the two top rows of a table are expanded: a merged header names every column it covers, but
+    a merged data cell is left as read, so one value is never counted twice.
+    """
+
+    cells = list(cells)
+    if not cells:
+        return []
+    top = min(cell.row for cell in cells)
+    out: dict[tuple[int, int], TableCell] = {}
+    for cell in cells:
+        out.setdefault(
+            (cell.row, cell.column),
+            TableCell(row=cell.row, column=cell.column, text=cell.text, bbox=cell.bbox),
+        )
+    unit_rows = {
+        row for row in {cell.row for cell in cells if cell.row - top == 1}
+        if all(
+            not cell.text.strip() or _is_unit_text(cell.text)
+            for cell in cells if cell.row == row
+        )
+    }
+    for cell in cells:
+        if cell.row - top >= HEADER_TOP_ROWS or not cell.text.strip():
+            continue
+        for row in range(cell.row, cell.row + max(1, cell.row_span)):
+            if row - top >= HEADER_TOP_ROWS or (row - top == 1 and row not in unit_rows):
+                continue
+            for column in range(cell.column, cell.column + max(1, cell.column_span)):
+                if (row, column) in out and out[(row, column)].text.strip():
+                    continue
+                out[(row, column)] = TableCell(row=row, column=column, text=cell.text, bbox=cell.bbox)
+    return [out[key] for key in sorted(out)]
+
+
+def _is_unit_text(text: str) -> bool:
+    from roadster.ledger.claims import _is_unit
+
+    return _is_unit(text.strip())
+
+
 def _read_pdf(document: PackageDocument, reader: PageReader | None):
     """One document read. With a reader, pages already in the page store are never re-read."""
     if document.path.suffix.lower() == ".docx":
@@ -249,10 +296,7 @@ def _read_tables(
         ]
         tables = [
             LedgerTable(
-                cells=tuple(
-                    TableCell(row=cell.row, column=cell.column, text=cell.text, bbox=cell.bbox)
-                    for cell in table.cells
-                ),
+                cells=tuple(expand_header_spans(table.cells)),
                 page=page.number,
                 index=index,
             )
@@ -453,6 +497,7 @@ def _pdf_engine_claims(
     )
     derived = derivation_claims(document.id, document.revision, result.pages)
     claims.extend(derived)
+    claims.extend(reference_claims(document.id, document.revision, result.pages))
     claims.extend(
         _alias(c, "project_length_km", entity_type="PROJECT", entity_key="PROJECT")
         for c in derived

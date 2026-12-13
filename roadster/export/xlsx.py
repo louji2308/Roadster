@@ -38,7 +38,7 @@ FINDING_HEADERS = (
     "Rounding",
 )
 FINDING_WIDTHS = (34, 16, 12, 22, 11, 16, 16, 26, 60, 28, 50, 42, 42, 14, 40)
-COVERAGE_HEADERS = ("Rule", "Eligible", "Checked", "Unassessed", "Reviewed")
+COVERAGE_HEADERS = ("Rule", "Eligible", "Checked", "Unassessed", "Reviewed", "Abstained")
 RUN_HEADERS = ("Field", "Value")
 
 
@@ -96,7 +96,16 @@ def build_workbook_xlsx(context: ExportContext) -> bytes:
     if not context.coverage:
         coverage.append(["no rule was assessed in this run"])
     for line in context.coverage:
-        coverage.append([line.rule_id, line.eligible, line.checked, line.unassessed, line.reviewed])
+        coverage.append(
+            [
+                line.rule_id,
+                line.eligible,
+                line.checked,
+                line.unassessed,
+                line.reviewed,
+                "; ".join(line.abstained) if line.abstained else "none",
+            ]
+        )
 
     run = workbook.create_sheet("Run")
     _head(run, context)

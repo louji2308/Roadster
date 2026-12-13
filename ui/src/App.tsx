@@ -9,6 +9,7 @@ import { CoveragePage } from './pages/coverage/CoveragePage';
 import { AccuracyPage } from './pages/accuracy/AccuracyPage';
 import { RulesPage } from './pages/rules/RulesPage';
 import { UnmappedPage } from './pages/unmapped/UnmappedPage';
+import { MatrixPage } from './pages/matrix/MatrixPage';
 import { ExportsPage, DraftLetterPage, WorkbookPreviewPage } from './pages/exports/ExportsPage';
 const NAV_ITEMS = [
   { to: '/', label: 'Home' },
@@ -18,6 +19,7 @@ const NAV_ITEMS = [
   { to: '/accuracy', label: 'Accuracy' },
   { to: '/rules', label: 'Rules' },
   { to: '/unmapped', label: 'Unmapped' },
+  { to: '/matrix', label: 'Matrix' },
   { to: '/exports', label: 'Exports' },
 ];
 
@@ -68,6 +70,7 @@ export function App() {
           <Route path="/accuracy" element={<AccuracyPage />} />
           <Route path="/rules" element={<RulesPage />} />
           <Route path="/unmapped" element={<UnmappedPage />} />
+          <Route path="/matrix" element={<MatrixPage />} />
           <Route path="/exports" element={<ExportsPage />} />
           <Route path="/exports/letter" element={<DraftLetterPage />} />
           <Route path="/exports/workbook" element={<WorkbookPreviewPage />} />

@@ -14,6 +14,7 @@ and a row without one is document-local.
 
 from __future__ import annotations
 
+import re
 from collections import Counter
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
@@ -252,6 +253,35 @@ def _entity_keys(
     }
 
 
+def _header_rows(rows: dict[int, dict[int, str]], first: int) -> list[int]:
+    """The header is the first row, and a second row when it carries words only and a later row has figures.
+
+    A table of words only keeps a one-row header, so no data row is taken as a header.
+    """
+
+    ordered = sorted(rows)
+    header = [first]  # a sub-header is a unit row; any other second row is data
+    if len(ordered) >= 3 and ordered[0] == first:
+        second = ordered[1]
+        second_text = [text.strip() for text in rows[second].values() if text.strip()]
+        later_figures = any(_has_figure(text) for index in ordered[2:] for text in rows[index].values())
+        if second_text and all(_is_unit(text) for text in second_text) and later_figures:
+            header.append(second)
+    return header
+
+
+def _has_figure(text: str) -> bool:
+    return bool(re.search(r"\d", text))
+
+
+_UNIT_TOKEN = re.compile(r"\(?[A-Za-z%\u00b2\u00b3/]{1,6}\)?")
+
+
+def _is_unit(text: str) -> bool:
+    """A unit label such as (km), (m) or sq.m: one short token, no spaces, no figures."""
+    return bool(_UNIT_TOKEN.fullmatch(text)) and not _has_figure(text)
+
+
 def table_to_claims(
     table: Table,
     context: TableContext,
@@ -267,8 +297,15 @@ def table_to_claims(
 
     header_row = min(rows)
     width = table.width()
-    header_row_cells = rows[header_row]
-    headers = [header_row_cells.get(column, "") for column in range(width)]
+    header_rows = _header_rows(rows, header_row)
+    headers = [
+        " ".join(
+            text
+            for text in (rows[index].get(column, "").strip() for index in header_rows)
+            if text
+        )
+        for column in range(width)
+    ]
     mapping = map_headers(headers, vocabulary or load_vocabulary())
 
     unmapped_counts = Counter(mapping.unmapped)
@@ -280,7 +317,7 @@ def table_to_claims(
     claims: list[Claim] = []
     skipped: list[int] = []
     data_rows: dict[int, dict[int, str]] = {}
-    for row_index in sorted(index for index in rows if index > header_row):
+    for row_index in sorted(index for index in rows if index > header_rows[-1]):
         cells = rows[row_index]
         if all(is_blank(text) for text in cells.values()):
             skipped.append(row_index)

@@ -119,6 +119,7 @@ def _run(args: argparse.Namespace) -> int:
                 workspace / PACKAGE_TYPES_FILE,
                 {key: value for key, value in sorted(types.items()) if key in known},
             )
+        _write_type_suggestions(workspace, source, manifest, types or {})
         counts = run_workspace(
             workspace, project, lambda step, percent: print(f"  {step} {percent:.0f}%")
         )
@@ -162,6 +163,35 @@ def build_parser() -> argparse.ArgumentParser:
 
     add_sample_commands(sub)
     return parser
+
+
+TYPE_SUGGESTIONS_FILE = "type-suggestions.json"
+
+
+def _write_type_suggestions(workspace: Path, source: Path, manifest: object, confirmed: dict) -> None:
+    """Suggest a type for each file the name left as OTHER (P10-02). A suggestion is never a type.
+
+    The file is written beside the run and printed; the officer confirms or changes it at intake.
+    An officer-confirmed type (`confirmed`) is never suggested over.
+    """
+    from roadster.pipeline.cache import write_json
+    from roadster.workspace.content_type import suggest_type
+
+    suggestions = {}
+    for item in manifest.files:  # type: ignore[attr-defined]
+        if item.document_type is not None and item.document_type.value != "OTHER":
+            continue
+        if item.path in confirmed:
+            continue
+        result = suggest_type(source / item.path)
+        suggestions[item.path] = {
+            "suggested": result.suggested.value if result.suggested else None,
+            "reason": result.reason,
+        }
+    write_json(workspace / TYPE_SUGGESTIONS_FILE, suggestions)
+    for path, item in sorted(suggestions.items()):
+        if item["suggested"]:
+            print(f"suggest: {path} looks like {item['suggested']} ({item['reason']}); confirm it at intake")
 
 
 def _officer_bid_date(text: str | None) -> date | None:
