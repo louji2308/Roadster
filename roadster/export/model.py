@@ -3,6 +3,10 @@
 Nothing here is hard-coded: an export has the findings the run raised, the evidence each one
 cites, the review status the officer recorded, and the coverage the run reported. A run that
 raised nothing exports an empty list with that stated.
+
+A calculated finding (a derived length or a BOQ line amount) also carries its comparison and the
+source of every operand. Both are rebuilt here, once, from the claims the finding cites in the
+same workspace view, so the PDF and the workbook print identical text.
 """
 
 from __future__ import annotations
@@ -11,7 +15,9 @@ from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
-from contracts.models import Anchor, CoverageRecord, Finding, FindingValue, PdfLocation
+from contracts.models import Anchor, Claim, CoverageRecord, Finding, FindingValue, PdfLocation
+
+from roadster.skeptic.comparison import Comparison, comparison_from_claims
 
 MACHINE_LINE = "MACHINE-GENERATED \u2014 FOR OFFICER REVIEW"
 NOT_AN_APPROVAL = "No finding is approved by this file; the review trail in the workbench records the officer's decisions."
@@ -19,6 +25,9 @@ PROTOTYPE_LINE = "Prototype; confers no right or preference in any NHAI procurem
 EMPTY_LINE = "This run raised no observations."
 NOT_DETERMINED = "not determined"
 NO_RUN_RECORD = "run record not supplied to this export"
+NO_CALCULATION = "none: the stated values are compared directly"
+COMPARISON_UNAVAILABLE = "not determined: the cited claims are not in this workspace view"
+LOCATION_UNAVAILABLE = "location not available: the cited claim is not in this workspace view"
 
 
 @dataclass(frozen=True)
@@ -37,6 +46,8 @@ class ExportRow:
     evidence_b: str
     review_status: str
     rounding: str
+    comparison: str
+    sources: str
 
 
 @dataclass(frozen=True)
@@ -93,8 +104,48 @@ def run_record_lines(record: Mapping[str, Any] | None) -> list[tuple[str, str]]:
     return lines
 
 
-def _row(finding: Finding, review_status: str) -> ExportRow:
+def _comparison(
+    finding: Finding, claims: Mapping[str, Claim] | None
+) -> tuple[Comparison | None, str]:
+    """The calculation behind a finding and its text, rebuilt from the claims it cites."""
+    if claims is None:
+        return None, COMPARISON_UNAVAILABLE
+    cited = [claims.get(value.claim_id) for value in finding.values]
+    found = [claim for claim in cited if claim is not None]
+    if len(found) != len(cited):
+        return None, COMPARISON_UNAVAILABLE
+    comparison = comparison_from_claims(found)
+    return comparison, comparison.summary if comparison is not None else NO_CALCULATION
+
+
+def _sources(
+    finding: Finding, claims: Mapping[str, Claim] | None, comparison: Comparison | None
+) -> str:
+    """Every cited operand with its own source location; the pair anchors stand in if unlocated."""
+    labels = (
+        {operand.claim.id: operand.label for operand in comparison.operands}
+        if comparison is not None
+        else {}
+    )
+    lines: list[str] = []
+    for index, value in enumerate(finding.values):
+        claim = None if claims is None else claims.get(value.claim_id)
+        if claim is not None:
+            where = anchor_label(claim.anchor)
+        elif index < len(finding.evidence_pair):
+            where = anchor_label(finding.evidence_pair[index])
+        else:
+            where = LOCATION_UNAVAILABLE
+        label = labels.get(value.claim_id, f"source {index + 1}")
+        lines.append(f"{label}: {_value_label(value)} ({where})")
+    return "; ".join(lines)
+
+
+def _row(
+    finding: Finding, review_status: str, claims: Mapping[str, Claim] | None = None
+) -> ExportRow:
     evidence = [anchor_label(anchor) for anchor in finding.evidence_pair]
+    comparison, comparison_text = _comparison(finding, claims)
     return ExportRow(
         finding_id=finding.id,
         rule_id=finding.rule_id,
@@ -115,6 +166,8 @@ def _row(finding: Finding, review_status: str) -> ExportRow:
             if finding.rounding is not None
             else NOT_DETERMINED
         ),
+        comparison=comparison_text,
+        sources=_sources(finding, claims, comparison),
     )
 
 
@@ -125,8 +178,11 @@ def build_context(
     status_of: Callable[[str], str],
     coverage: Iterable[CoverageRecord],
     run_record: Mapping[str, Any] | None = None,
+    claims: Iterable[Claim] | None = None,
 ) -> ExportContext:
-    rows = tuple(_row(finding, status_of(finding.id)) for finding in findings)
+    """``claims`` is the workspace view's claim list; operands are looked up in it by claim ID."""
+    by_id = None if claims is None else {claim.id: claim for claim in claims}
+    rows = tuple(_row(finding, status_of(finding.id), by_id) for finding in findings)
     lines = tuple(
         CoverageLine(
             rule_id=record.rule_id,

@@ -4,10 +4,18 @@ import io
 from typing import Any
 
 from openpyxl import load_workbook
-from roadster.export import build_context, build_workbook_xlsx
-from roadster.export.model import EMPTY_LINE, MACHINE_LINE, NO_RUN_RECORD
+from roadster.export import build_context, build_letter_pdf, build_workbook_xlsx
+from roadster.export.model import (
+    COMPARISON_UNAVAILABLE,
+    EMPTY_LINE,
+    MACHINE_LINE,
+    NO_CALCULATION,
+    NO_RUN_RECORD,
+)
 
-from tests.export.builders import findings
+from tests.export.builders import calculated, findings
+from tests.export.test_letter import _text
+from tests.skeptic.factories import claim
 
 HEADER_ROW = 5
 RUN_RECORD: dict[str, Any] = {
@@ -98,3 +106,66 @@ def test_coverage_sheet_lists_abstentions_per_rule() -> None:
     header = next(row for row in rows if row and row[0] == "Rule")
     assert header[-1] == "Abstained"
     assert any("no bid date" in str(cell) for row in rows for cell in row if cell)
+
+
+COMPARISON_COLUMN = 15
+SOURCES_COLUMN = 16
+
+
+def test_findings_sheet_reads_back_the_comparison_and_every_operand_source() -> None:
+    items, claims = calculated()
+    status = {items[0].id: "OPEN", items[1].id: "FOLLOW_UP"}
+    context = build_context("SYN-PRJ-1", "REAL", items, lambda item: status[item], [], claims=claims)
+    rows = _sheet_rows(build_workbook_xlsx(context), "Findings")
+    assert rows[HEADER_ROW - 1][COMPARISON_COLUMN] == "Comparison"
+    assert rows[HEADER_ROW - 1][SOURCES_COLUMN] == "Sources"
+
+    length, line = rows[HEADER_ROW:]
+    assert length[1] == items[0].id and line[1] == items[1].id
+    assert (length[13], line[13]) == ("OPEN", "FOLLOW_UP")
+    assert length[0] == MACHINE_LINE and line[0] == MACHINE_LINE
+    assert length[COMPARISON_COLUMN] == (
+        "Calculation: stated length 4.999 km; computed length 5.000 km = "
+        "(end chainage 5000 m - start chainage 0 m) / 1000, rounded half up to three decimal places."
+    )
+    assert line[COMPARISON_COLUMN] == (
+        "Calculation: stated amount 12; calculated amount 10.00 = quantity 2 x rate 5, "
+        "rounded half up to two decimal places."
+    )
+    assert length[SOURCES_COLUMN] == (
+        "stated length: 4.999 km (SYN-DOC-A rev SYN-REV-1, page 1); "
+        "end chainage: 5000 m (SYN-DOC-A rev SYN-REV-1, page 3); "
+        "start chainage: 0 m (SYN-DOC-A rev SYN-REV-1, page 2)"
+    )
+    assert line[SOURCES_COLUMN] == (
+        "stated amount: 12 (SYN-DOC-BOQ rev SYN-REV-1, page 4); "
+        "quantity: 2 (SYN-DOC-BOQ rev SYN-REV-1, page 5); "
+        "rate: 5 (SYN-DOC-BOQ rev SYN-REV-1, page 6)"
+    )
+    # The finding's own wording ends with the same comparison.
+    assert str(length[COMPARISON_COLUMN]) in items[0].observation_text
+    assert str(line[COMPARISON_COLUMN]) in items[1].observation_text
+
+
+def test_pdf_and_workbook_show_the_same_comparison_and_sources() -> None:
+    items, claims = calculated()
+    context = build_context("SYN-PRJ-1", "REAL", items, lambda _id: "OPEN", [], claims=claims)
+    rows = _sheet_rows(build_workbook_xlsx(context), "Findings")[HEADER_ROW:]
+    pdf = _text(build_letter_pdf(context))
+    for row in rows:
+        assert row[COMPARISON_COLUMN] in pdf
+        assert row[SOURCES_COLUMN] in pdf
+
+
+def test_workbook_states_a_direct_comparison_and_missing_claims() -> None:
+    items = findings()
+    direct = build_context("SYN-PRJ-1", "REAL", items, lambda _id: "NOT_REVIEWED", [], claims=[])
+    # An empty claim list is a view without the cited claims: nothing can be rebuilt.
+    rows = _sheet_rows(build_workbook_xlsx(direct), "Findings")[HEADER_ROW:]
+    assert {row[COMPARISON_COLUMN] for row in rows} == {COMPARISON_UNAVAILABLE}
+    assert all("SYN-DOC-A rev SYN-REV-1, page 1" in str(row[SOURCES_COLUMN]) for row in rows)
+
+    cited = [claim(cid, "1.00") for cid in ("a", "b", "c", "d")]
+    context = build_context("SYN-PRJ-1", "REAL", items, lambda _id: "NOT_REVIEWED", [], claims=cited)
+    rows = _sheet_rows(build_workbook_xlsx(context), "Findings")[HEADER_ROW:]
+    assert {row[COMPARISON_COLUMN] for row in rows} == {NO_CALCULATION}

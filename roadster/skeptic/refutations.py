@@ -25,6 +25,7 @@ from contracts.models import (
 
 from roadster.ledger.stations import STATION_MISMATCH
 from roadster.ledger.units import comparable_quantities, unit_key
+from roadster.skeptic.comparison import comparison_for
 from roadster.skeptic.reads import ReadEvidence, ReadIndex
 
 CENT = Decimal("0.01")
@@ -158,6 +159,17 @@ def check_subtotal(candidate: Candidate, claims: Sequence[Claim], ctx: SkepticCo
 
 
 def check_rounding(candidate: Candidate, claims: Sequence[Claim], ctx: SkepticContext) -> Check:
+    comparison = comparison_for(candidate, claims)
+    if comparison is not None:
+        # A calculated comparison is rounded on the stated and computed values only, in one unit
+        # and at the precision of its own path. Operands such as chainages or a quantity are inputs.
+        agree = comparison.agrees
+        note = (
+            f"values agree at {comparison.places} dp (Clause 1.3 round-half-up)"
+            if agree
+            else "values differ beyond rounding"
+        )
+        return Check(RefutationTest.ROUNDING, True, agree, True, note)
     if len(claims) == 2 and all(c.unit for c in claims) and unit_key(claims[0].unit) != unit_key(claims[1].unit):
         normalised = comparable_quantities(claims[0], claims[1])
         if normalised is None:

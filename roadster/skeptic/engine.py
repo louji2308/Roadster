@@ -23,6 +23,12 @@ from contracts.models import (
 from roadster.ledger.stations import STATION_MISMATCH
 from roadster.ledger.units import comparable_quantities, source_unit
 from roadster.scribe import render
+from roadster.skeptic.comparison import (
+    TWO_PLACE_STAGE,
+    Comparison,
+    comparison_for,
+    expects_comparison,
+)
 from roadster.skeptic.policy import SeverityPolicy, load_policy
 from roadster.skeptic.reads import ReadIndex, RegionRead
 from roadster.skeptic.refutations import SkepticContext, run_checks
@@ -38,7 +44,7 @@ LADDER_RULES = frozenset({"PREC-AMBIGUOUS"})
 PRECEDENCE_PREFIX = "PRECEDENCE AMBIGUOUS: "
 # Rules whose evidence is a recomputation or a comparison made under Clause 1.3.
 ROUNDING_RULES = frozenset({"ARITH-TOTAL", "NUM-WORDS", "DERIVATION", "BOQ-QTY-LENGTH"})
-ROUNDING_STAGE = "clause 1.3 recomputation and comparison at two decimal places"
+ROUNDING_STAGE = TWO_PLACE_STAGE
 SUGGESTED_ACTION: dict[Verdict, str] = {
     Verdict.CONFLICT: "Officer to confirm the governing value and correct the document that disagrees.",
     Verdict.NON_COMPLIANT: "Officer to confirm the provision and whether the stated value meets it.",
@@ -115,6 +121,17 @@ def _first_difference(group: list[Claim]) -> tuple[Claim, Claim] | None:
 
 
 
+def _rounding(candidate: Candidate, comparison: Comparison | None) -> Rounding | None:
+    """The rounding stage the finding's recomputation used, at the precision of its own path."""
+    if comparison is not None:
+        return Rounding(
+            stage=comparison.stage, decimal_places=comparison.places, mode="ROUND_HALF_UP"
+        )
+    if candidate.rule_id in ROUNDING_RULES:
+        return Rounding(stage=ROUNDING_STAGE, decimal_places=2, mode="ROUND_HALF_UP")
+    return None
+
+
 def _verified_wording(text: str, payload: dict[str, str]) -> str:
     """Return the rendered wording only if every number and rule id in it is in the payload."""
     try:
@@ -187,10 +204,22 @@ def challenge(
     if len(group) < 2:
         # One reading cannot be compared with anything, and a Finding needs two anchors.
         return None
+    # A derived length or a BOQ line amount is a calculation: it is shown as the stated value
+    # against the computed one, with its source operands, never as the first two claims that differ.
+    comparison = comparison_for(candidate, group)
     station_mismatch = candidate.reason_code == STATION_MISMATCH and len(group) == 3
-    difference = (group[2], group[1]) if station_mismatch else _first_difference(group)
-    pair = difference if difference is not None else (group[0], group[1])
-    complete = all_found and difference is not None
+    displayed: tuple[Claim, ...]
+    if comparison is not None:
+        displayed = tuple(operand.claim for operand in comparison.operands)
+        complete = all_found and comparison.differs
+    else:
+        difference = (group[2], group[1]) if station_mismatch else _first_difference(group)
+        displayed = difference if difference is not None else (group[0], group[1])
+        # A calculation whose operands could not be read stays incomplete: it abstains.
+        complete = all_found and difference is not None and not expects_comparison(candidate)
+        if station_mismatch:
+            displayed = (*displayed, group[0])
+    pair = (displayed[0], displayed[1])
 
     read_index = ReadIndex(index, candidate.claim_ids) if read_index is None else read_index
     read_evidence = read_index.for_claims(group)
@@ -201,21 +230,24 @@ def challenge(
     severity = assign_severity(candidate, verdict, checks, provenance, reads, policy)
     provision = _provision_for(candidate, ctx)
 
-    raw = min(c.anchor.confidence for c in pair)
+    raw = min(c.anchor.confidence for c in (displayed if comparison else pair))
     if verdict is Verdict.INCONCLUSIVE:
         raw *= 0.5
     level = confidence_level(raw, reads, checks)
     payload = {
         "subject": f"{pair[0].entity_key} {pair[0].attribute}",
         "doc_a": pair[0].anchor.doc_id,
-        "value_a": _show(pair[0]),
+        "value_a": comparison.stated_text if comparison else _show(pair[0]),
         "doc_b": pair[1].anchor.doc_id,
-        "value_b": _show(pair[1]),
+        "value_b": comparison.second_value if comparison else _show(pair[1]),
         "provision": provision.id if provision else "not determined",
         "threshold": f"{provision.threshold} {provision.unit}" if provision else "not determined",
     }
     wording = render(verdict, payload)
-    if candidate.rule_id == "UNIT-MISMATCH":
+    if comparison is not None:
+        payload["calculation"] = comparison.summary
+        wording += " " + payload["calculation"]
+    elif candidate.rule_id == "UNIT-MISMATCH":
         payload["unit_comparison"] = _unit_note(*pair)
         wording += " " + payload["unit_comparison"]
     elif station_mismatch:
@@ -232,7 +264,6 @@ def challenge(
     elif candidate.rule_id in LADDER_RULES:
         payload["precedence"] = _precedence_note(candidate)
         wording += " " + payload["precedence"]
-    displayed = (*pair, group[0]) if station_mismatch else pair
     return Finding(
         id=finding_id(candidate.rule_id, candidate.claim_ids),
         rule_id=candidate.rule_id,
@@ -249,11 +280,7 @@ def challenge(
         ],
         governing_source=provision.citation if provision else None,
         prediction_at_dpr_stage=candidate.rule_id in LADDER_RULES,
-        rounding=(
-            Rounding(stage=ROUNDING_STAGE, decimal_places=2, mode="ROUND_HALF_UP")
-            if candidate.rule_id in ROUNDING_RULES
-            else None
-        ),
+        rounding=_rounding(candidate, comparison),
         provision_ref=provision.id if provision else None,
         suggested_action=SUGGESTED_ACTION[verdict],
         refutations=[Refutation(test=c.test, outcome=c.outcome, note=c.note) for c in checks],

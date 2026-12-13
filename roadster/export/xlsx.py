@@ -36,8 +36,10 @@ FINDING_HEADERS = (
     "Evidence B",
     "Review status",
     "Rounding",
+    "Comparison",
+    "Sources",
 )
-FINDING_WIDTHS = (34, 16, 12, 22, 11, 16, 16, 26, 60, 28, 50, 42, 42, 14, 40)
+FINDING_WIDTHS = (34, 16, 12, 22, 11, 16, 16, 26, 60, 28, 50, 42, 42, 14, 40, 60, 80)
 COVERAGE_HEADERS = ("Rule", "Eligible", "Checked", "Unassessed", "Reviewed", "Abstained")
 RUN_HEADERS = ("Field", "Value")
 
@@ -85,6 +87,8 @@ def build_workbook_xlsx(context: ExportContext) -> bytes:
                 row.evidence_b,
                 row.review_status,
                 row.rounding,
+                row.comparison,
+                row.sources,
             ]
         )
     for index, width in enumerate(FINDING_WIDTHS, start=1):

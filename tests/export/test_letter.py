@@ -5,9 +5,17 @@ import io
 import pdfplumber
 from contracts.models import Finding
 from roadster.export import build_context, build_letter_pdf
-from roadster.export.model import EMPTY_LINE, MACHINE_LINE, NOT_AN_APPROVAL, PROTOTYPE_LINE
+from roadster.export.model import (
+    COMPARISON_UNAVAILABLE,
+    EMPTY_LINE,
+    MACHINE_LINE,
+    NO_CALCULATION,
+    NOT_AN_APPROVAL,
+    PROTOTYPE_LINE,
+)
 
-from tests.export.builders import findings
+from tests.export.builders import calculated, findings
+from tests.skeptic.factories import claim
 
 PROJECT = "SYN-PRJ-1"
 
@@ -74,3 +82,49 @@ def test_letter_carries_the_coverage_certificate_with_abstentions() -> None:
     assert "Coverage certificate" in text
     assert "SYN-RULE-COVER" in text
     assert "no bid date; limit not compared with a provision in force" in text
+
+
+def test_letter_reads_back_the_comparison_and_every_operand_source() -> None:
+    items, claims = calculated()
+    status = {items[0].id: "OPEN", items[1].id: "FOLLOW_UP"}
+    context = build_context(PROJECT, "REAL", items, lambda item: status[item], [], claims=claims)
+    text = _text(build_letter_pdf(context))
+
+    length, line = context.rows
+    assert length.comparison in text and line.comparison in text
+    assert "stated length 4.999 km; computed length 5.000 km" in text
+    assert "(end chainage 5000 m - start chainage 0 m) / 1000" in text
+    assert "stated amount 12; calculated amount 10.00 = quantity 2 x rate 5" in text
+    # Each operand carries its own locator, including the ones outside the evidence pair.
+    for source in (
+        "stated length: 4.999 km (SYN-DOC-A rev SYN-REV-1, page 1)",
+        "end chainage: 5000 m (SYN-DOC-A rev SYN-REV-1, page 3)",
+        "start chainage: 0 m (SYN-DOC-A rev SYN-REV-1, page 2)",
+        "stated amount: 12 (SYN-DOC-BOQ rev SYN-REV-1, page 4)",
+        "quantity: 2 (SYN-DOC-BOQ rev SYN-REV-1, page 5)",
+        "rate: 5 (SYN-DOC-BOQ rev SYN-REV-1, page 6)",
+    ):
+        assert source in text
+    # The finding ID, review status and machine label stay on the entry.
+    for item, review in zip(items, ("OPEN", "FOLLOW_UP"), strict=True):
+        assert item.id in text
+        assert review in text
+    assert MACHINE_LINE in text
+
+
+def test_letter_says_when_a_finding_is_not_a_calculation_or_its_claims_are_missing() -> None:
+    items = findings()
+    claims = [
+        claim("a", "10.00", entity="SYN-CH-001", doc_id="SYN-DOC-A"),
+        claim("b", "12.00", entity="SYN-CH-001", doc_id="SYN-DOC-B"),
+        claim("c", "10.50", entity="SYN-CH-002", doc_id="SYN-DOC-A"),
+        claim("d", "11.00", entity="SYN-CH-002", doc_id="SYN-DOC-B"),
+    ]
+    direct = build_context(PROJECT, "REAL", items, lambda _id: "NOT_REVIEWED", [], claims=claims)
+    assert {row.comparison for row in direct.rows} == {NO_CALCULATION}
+    assert NO_CALCULATION in _text(build_letter_pdf(direct))
+
+    absent = build_context(PROJECT, "REAL", items, lambda _id: "NOT_REVIEWED", [])
+    assert {row.comparison for row in absent.rows} == {COMPARISON_UNAVAILABLE}
+    # Without the claims the pair anchors still locate the two cited values.
+    assert all("SYN-DOC-A rev SYN-REV-1, page 1" in row.sources for row in absent.rows)

@@ -75,6 +75,8 @@ def build_letter_pdf(context: ExportContext) -> bytes:
         table = Table(
             [
                 [_para("Values", styles["label"]), _para(row.values, cell)],
+                [_para("Comparison", styles["label"]), _para(row.comparison, cell)],
+                [_para("Sources", styles["label"]), _para(row.sources, cell)],
                 [_para("Evidence A", styles["label"]), _para(row.evidence_a, cell)],
                 [_para("Evidence B", styles["label"]), _para(row.evidence_b, cell)],
                 [_para("Governing source", styles["label"]), _para(row.governing_source, cell)],

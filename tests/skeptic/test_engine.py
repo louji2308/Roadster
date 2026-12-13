@@ -8,8 +8,24 @@ from pathlib import Path
 
 import pdfplumber
 import pytest
-from contracts.models import Candidate, Claim, Finding, PdfLocation, Provenance, Severity, Verdict
+from contracts.models import (
+    Basis,
+    Candidate,
+    Claim,
+    EmptyState,
+    Finding,
+    Mode,
+    PdfLocation,
+    Provenance,
+    RefutationOutcome,
+    RefutationTest,
+    Severity,
+    Verdict,
+)
 from reportlab.pdfgen.canvas import Canvas
+from roadster.api.store import Store
+from roadster.engines.arithmetic import engine as arithmetic
+from roadster.engines.derivation import engine as derivation
 from roadster.extract.region_reads import PdfRegionReader
 from roadster.skeptic import (
     SeverityPolicy,
@@ -21,7 +37,9 @@ from roadster.skeptic import (
 )
 from roadster.skeptic.policy import RulePolicy
 
-from tests.skeptic.factories import candidate, claim, provision
+from tests.api.seeding import add_project, seed_run
+from tests.known_answers.builders import boq_line, ctx
+from tests.skeptic.factories import anchor, candidate, claim, provision
 
 
 def _policy(bases: dict[str, Severity] | None = None) -> SeverityPolicy:
@@ -339,3 +357,307 @@ def test_finding_id_is_order_independent_and_rule_sensitive() -> None:
     assert finding_id("R", ["b", "a"]) == finding_id("R", ["a", "b"])
     assert finding_id("R", ["a", "b"]) != finding_id("S", ["a", "b"])
     assert len(finding_id("R", ["a"])) == 64
+
+
+# -- calculated comparisons: a derived length and a BOQ line amount -------------------------------
+# Inputs are built here from placeholder identifiers; the real arithmetic and derivation engines
+# raise the candidates, so the reason codes and claim order are the ones a run produces.
+
+LENGTH_REASON_2DP = "LENGTH != LIMITS DIFFERENCE (2 DP, ROUND_HALF_UP)"
+LINE_REASON = "AMOUNT != QUANTITY x RATE (2 DP, ROUND_HALF_UP)"
+
+
+def _source(
+    claim_id: str,
+    attribute: str,
+    number: str,
+    *,
+    entity_type: str,
+    entity: str,
+    unit: str | None,
+    page: int,
+    chainage: str | None = None,
+) -> Claim:
+    """A claim with a page of its own, so each operand has a distinct, real anchor."""
+    where = anchor(doc_id="SYN-DOC-A").model_copy(
+        update={"location": PdfLocation(page=page, bbox=(0.0, 0.0, 10.0, 10.0))}
+    )
+    return Claim(
+        id=claim_id,
+        entity_type=entity_type,
+        entity_key=entity,
+        attribute=attribute,
+        literal=number,
+        value_decimal=Decimal(number),
+        chainage_m=None if chainage is None else Decimal(chainage),
+        unit=unit,
+        basis=Basis.UNKNOWN if entity_type == "stated_length" else Basis.DESIGN,
+        anchor=where,
+    )
+
+
+def _endpoint_claims(stated: str, *, stated_unit: str = "km", end: str = "5000") -> list[Claim]:
+    return [
+        _source("LIM-START", "start_m", "0", entity_type="project_limit",
+                entity="SYN-LIMITS", unit="m", page=2, chainage="0"),
+        _source("LIM-END", "end_m", end, entity_type="project_limit",
+                entity="SYN-LIMITS", unit="m", page=3, chainage=end),
+        _source("LEN-KM", "length_km", stated, entity_type="stated_length",
+                entity="SYN-LENGTH", unit=stated_unit, page=1),
+    ]  # fmt: skip
+
+
+def _text_span(claim_id: str, text: str) -> Claim:
+    base = claim(claim_id, "1.00", attribute="chainage_limits", unit=None)
+    return base.model_copy(update={"value_decimal": None, "value_text": text, "literal": text})
+
+
+def _span_candidate(reason: str = LENGTH_REASON_2DP) -> Candidate:
+    return Candidate(
+        rule_id="DERIVATION",
+        family="DERIVATION",
+        claim_ids=["LEN", "SPAN"],
+        reason_code=reason,
+        mode=Mode.REAL,
+    )
+
+
+def _check(finding: Finding, test: RefutationTest) -> RefutationOutcome:
+    return next(item.outcome for item in finding.refutations if item.test is test)
+
+
+def test_a_derived_length_compares_the_stated_length_with_the_computed_one() -> None:
+    claims = _endpoint_claims("4.999")
+    [raised] = derivation.run(ctx(*claims))
+    assert raised.reason_code == "LENGTH_DERIVATION_MISMATCH"
+
+    [finding] = _run([raised], claims)
+
+    text = finding.observation_text
+    assert "stated length 4.999 km" in text
+    assert "computed length 5.000 km" in text
+    assert "(end chainage 5000 m - start chainage 0 m) / 1000" in text
+    assert "three decimal places" in text
+    # The computed side is the second value; the start chainage is never offered as the competitor.
+    assert "states 0 m" not in text
+    assert finding.values[0].claim_id == "LEN-KM"
+    assert finding.values[1].claim_id != "LIM-START"
+    assert finding.values[1].literal != "0"
+    start = next(c for c in claims if c.id == "LIM-START")
+    assert finding.evidence_pair[1] != start.anchor
+    assert finding.verdict is Verdict.CONFLICT
+
+
+def test_a_derived_length_keeps_both_endpoint_claims_with_their_own_anchors() -> None:
+    claims = _endpoint_claims("4.999")
+    by_id = {c.id: c for c in claims}
+    [raised] = derivation.run(ctx(*claims))
+
+    [finding] = _run([raised], claims)
+
+    assert {value.claim_id for value in finding.values} == {"LEN-KM", "LIM-START", "LIM-END"}
+    for value in finding.values:
+        assert value.literal == by_id[value.claim_id].literal
+        assert value.unit == by_id[value.claim_id].unit
+    assert finding.evidence_pair == (
+        by_id["LEN-KM"].anchor,
+        by_id[finding.values[1].claim_id].anchor,
+    )
+    locations = [by_id[value.claim_id].anchor.location for value in finding.values]
+    assert {loc.page for loc in locations if isinstance(loc, PdfLocation)} == {1, 2, 3}
+
+
+def test_a_derived_length_is_rounded_at_three_decimals_not_two() -> None:
+    claims = _endpoint_claims("4.999")
+    [raised] = derivation.run(ctx(*claims))
+
+    [finding] = _run([raised], claims)
+
+    # 4.999 and 5.000 agree at two decimals but not at the three the source states.
+    assert finding.rounding is not None
+    assert finding.rounding.decimal_places == 3
+    assert "three decimal places" in finding.rounding.stage
+    assert finding.rounding.mode == "ROUND_HALF_UP"
+    assert _check(finding, RefutationTest.ROUNDING) is RefutationOutcome.CLEARED
+
+
+def test_a_computed_length_is_rounded_half_up_to_three_decimals() -> None:
+    # 1234.5 m is 1.2345 km exactly; half up gives 1.235 (half even would give 1.234).
+    claims = _endpoint_claims("1.234", end="1234.5")
+    [raised] = derivation.run(ctx(*claims))
+
+    [finding] = _run([raised], claims)
+
+    assert "stated length 1.234 km" in finding.observation_text
+    assert "computed length 1.235 km" in finding.observation_text
+
+
+def test_an_unreadable_length_operand_keeps_the_finding_inconclusive() -> None:
+    claims = _endpoint_claims("4.999", stated_unit="m")  # a length in metres is not read as km
+    [raised] = derivation.run(ctx(*claims))
+
+    [finding] = _run([raised], claims)
+
+    assert finding.verdict is Verdict.INCONCLUSIVE
+    assert finding.severity is Severity.ADVISORY
+    assert "Calculation:" not in finding.observation_text
+
+
+def test_lengths_that_round_alike_at_two_decimals_keep_the_two_decimal_behaviour() -> None:
+    # Two readings of one quantity, 4.999 km and 5.000 km, with no calculation behind them.
+    claims = [
+        claim("a", "4.999", unit="km", attribute="length_km"),
+        claim("b", "5.000", unit="km", attribute="length_km"),
+    ]
+    [plain] = _run([candidate("a", "b")], claims)
+    assert plain.verdict is Verdict.LEGITIMATE_DIFFERENCE
+    assert _check(plain, RefutationTest.ROUNDING) is RefutationOutcome.RECLASSIFIED
+
+    # The same two figures through the two-decimal arithmetic path: stated length against the
+    # declared span 0+000 to 5+000. The comparison is shown, and the rounding verdict is the same.
+    declared = [
+        claim("LEN", "4.999", unit="km", attribute="project_length_km"),
+        _text_span("SPAN", "0+000 to 5+000"),
+    ]
+    [finding] = _run([_span_candidate()], declared)
+    assert finding.verdict is Verdict.LEGITIMATE_DIFFERENCE
+    assert _check(finding, RefutationTest.ROUNDING) is RefutationOutcome.RECLASSIFIED
+    assert finding.rounding is not None and finding.rounding.decimal_places == 2
+    assert "computed length 5.00 km" in finding.observation_text
+    assert "stated length 4.999 km" in finding.observation_text
+    assert [value.claim_id for value in finding.values] == ["LEN", "SPAN"]
+
+
+def test_the_two_decimal_path_compares_with_the_declared_span_when_lengths_differ() -> None:
+    claims = [
+        claim("LEN", "4.50", unit="km", attribute="project_length_km"),
+        _text_span("SPAN", "0+000 to 5+000"),
+    ]
+    [raised] = arithmetic.run(ctx(*claims))
+    assert raised.reason_code == LENGTH_REASON_2DP
+
+    [finding] = _run([raised], claims)
+
+    assert finding.verdict is Verdict.CONFLICT
+    assert "stated length 4.50 km" in finding.observation_text
+    assert "computed length 5.00 km" in finding.observation_text
+    assert "declared span 0+000 to 5+000" in finding.observation_text
+    assert "two decimal places" in finding.observation_text
+    assert [value.claim_id for value in finding.values] == ["LEN", "SPAN"]
+
+
+def test_a_located_operand_stays_reachable_by_claim_id_after_storage(tmp_path: Path) -> None:
+    claims = _endpoint_claims("4.999")
+    [raised] = derivation.run(ctx(*claims))
+    [finding] = _run([raised], claims)
+    store = Store(tmp_path / "data")
+    add_project(store, "P-CALC")
+    seed_run(store, "P-CALC", claims=claims, findings=[finding])
+
+    served = store.finding(finding.id)
+    assert served is not None
+    # The stored view keeps only the claims a finding cites, so each operand must be cited.
+    stored = {item.id: item for item in store.workspace_view("P-CALC").claims}
+    for operand in ("LIM-START", "LIM-END", "LEN-KM"):
+        assert operand in {value.claim_id for value in served.values}
+        assert stored[operand].anchor == next(c.anchor for c in claims if c.id == operand)
+        located = store.claim(operand)
+        assert located is not None and located.anchor.location == stored[operand].anchor.location
+
+
+def _line(*, quantity: str = "2", rate: str = "5", amount: str = "12") -> list[Claim]:
+    return boq_line("ROW-1", code="ITEM-1", quantity=quantity, rate=rate, amount=amount)
+
+
+def test_a_boq_line_amount_is_compared_with_quantity_times_rate() -> None:
+    claims = _line()
+    [raised] = arithmetic.run(ctx(*claims))
+    assert raised.reason_code == LINE_REASON
+
+    [finding] = _run([raised], claims)
+
+    text = finding.observation_text
+    assert "stated amount 12" in text
+    assert "calculated amount 10.00 = quantity 2 x rate 5" in text
+    assert "10.00 (calculated from quantity and rate)" in text
+    # The quantity is a supporting input, never the competing amount.
+    assert "states 2;" not in text and "states 2 " not in text
+    assert [value.claim_id for value in finding.values] == [
+        "ROW-1-boq_amount",
+        "ROW-1-boq_quantity",
+        "ROW-1-boq_rate",
+    ]
+    assert finding.verdict is Verdict.CONFLICT
+    assert finding.rounding is not None and finding.rounding.decimal_places == 2
+    assert _check(finding, RefutationTest.ROUNDING) is RefutationOutcome.CLEARED
+
+
+def test_a_boq_line_amount_keeps_its_unit_and_rounds_half_up() -> None:
+    claims = [
+        c.model_copy(update={"unit": "INR"}) if c.attribute == "boq_amount" else c
+        for c in _line(quantity="3", rate="0.335", amount="1.00")
+    ]
+    [raised] = arithmetic.run(ctx(*claims))
+
+    [finding] = _run([raised], claims)
+
+    # 3 x 0.335 = 1.005, which rounds half up to 1.01 (a float would give 1.00).
+    assert "stated amount 1.00 INR" in finding.observation_text
+    assert "calculated amount 1.01 INR = quantity 3 x rate 0.335" in finding.observation_text
+
+
+def test_the_rounding_check_for_a_line_compares_stated_and_calculated_amounts() -> None:
+    claims = _line(quantity="3", rate="0.335", amount="1.01")
+    raised = Candidate(
+        rule_id="ARITH-TOTAL",
+        family="ARITH-TOTAL",
+        claim_ids=["ROW-1-boq_amount", "ROW-1-boq_quantity", "ROW-1-boq_rate"],
+        reason_code=LINE_REASON,
+        mode=Mode.REAL,
+    )
+
+    [finding] = _run([raised], claims)
+
+    # The stated 1.01 equals the calculated 1.005 rounded half up: a rounding artefact, not a conflict.
+    assert _check(finding, RefutationTest.ROUNDING) is RefutationOutcome.RECLASSIFIED
+    assert finding.verdict is Verdict.LEGITIMATE_DIFFERENCE
+
+
+def test_a_boq_line_with_an_unreadable_operand_is_not_shown_as_a_calculation() -> None:
+    claims = _line()
+    claims = [
+        c.model_copy(update={"value_decimal": None, "value_text": "n/a", "literal": "n/a"})
+        if c.attribute == "boq_rate"
+        else c
+        for c in claims
+    ]
+    raised = Candidate(
+        rule_id="ARITH-TOTAL",
+        family="ARITH-TOTAL",
+        claim_ids=["ROW-1-boq_amount", "ROW-1-boq_quantity", "ROW-1-boq_rate"],
+        reason_code=LINE_REASON,
+        mode=Mode.REAL,
+    )
+
+    [finding] = _run([raised], claims)
+
+    assert "Calculation:" not in finding.observation_text
+
+
+def test_an_empty_state_operand_is_never_computed_with() -> None:
+    claims = _endpoint_claims("4.999")
+    claims[1] = claims[1].model_copy(
+        update={"value_decimal": None, "chainage_m": None, "empty_state": EmptyState.UNREADABLE}
+    )
+    raised = Candidate(
+        rule_id="DERIVATION",
+        family="DERIVATION",
+        claim_ids=["LEN-KM", "LIM-START", "LIM-END"],
+        reason_code="LENGTH_DERIVATION_MISMATCH",
+        mode=Mode.REAL,
+    )
+
+    [finding] = _run([raised], claims)
+
+    assert finding.verdict is Verdict.INCONCLUSIVE
+    assert "Calculation:" not in finding.observation_text
