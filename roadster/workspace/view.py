@@ -172,6 +172,18 @@ def _coverage_rows(
     return records, units
 
 
+ABLATION_NOTE = "ablation: families disabled for this run: "
+
+
+def _disabled_families(notes: list[str]) -> frozenset[str]:
+    """Families the run was told to switch off (P10-10), read from the run note the pipeline writes."""
+    for note in notes:
+        if note.startswith(ABLATION_NOTE):
+            names = note[len(ABLATION_NOTE):].split(";")[0]
+            return frozenset(name.strip() for name in names.split(",") if name.strip())
+    return frozenset()
+
+
 def _failed_families(notes: list[str]) -> frozenset[str]:
     """Rule families whose engine failed in this run: their candidates were abstained."""
     failed: set[str] = set()
@@ -301,6 +313,7 @@ def build_view(
         mode=mode.value,
         claims=raw_claims,
         failed_families=_failed_families(notes),
+        disabled_families=_disabled_families(notes),
         abstentions=abstentions,
         page_map=page_map,
         document_shas={item.doc_id: item.sha256 for item in items if item.doc_id},

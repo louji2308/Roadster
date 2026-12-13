@@ -128,6 +128,7 @@ def build_coverage(
     abstentions: Iterable[Abstention] = (),
     page_map: Mapping[str, Any] | None = None,
     document_shas: Mapping[str, str] | None = None,
+    disabled_families: frozenset[str] = frozenset(),
 ) -> dict[str, Any]:
     """Build the coverage payload. `extraction=None` means no extraction was recorded.
 
@@ -184,7 +185,7 @@ def build_coverage(
         )
 
     active = specs if specs is not None else default_specs()
-    rules = _rule_rows(active, list(claims), grouped, failed_families, recorded)
+    rules = _rule_rows(active, list(claims), grouped, failed_families, recorded, disabled_families)
     totals = {
         key: sum(doc[key] for doc in documents) for key in ("eligible", "checked", "unassessed")
     }
@@ -264,6 +265,7 @@ def _rule_rows(
     grouped: dict[str, list[dict[str, Any]]],
     failed_families: frozenset[str],
     recorded: list[Abstention],
+    disabled_families: frozenset[str] = frozenset(),
 ) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
     for rule_id in sorted(specs):
@@ -272,11 +274,17 @@ def _rule_rows(
         units = [unit for doc_id in documents for unit in grouped.get(doc_id, [])]
         abstained = [unit for unit in units if unit["status"] == ABSTAINED]
         reasons = sorted({item.reason for item in recorded if item.rule_id == rule_id})
-        engine_ran = spec.family not in failed_families
+        disabled = spec.family in disabled_families
+        engine_ran = spec.family not in failed_families and not disabled
         checked = sum(1 for unit in units if unit["status"] == READ) if engine_ran else 0
         unassessed = len(units) - checked
         reason: str | None = None
-        if unassessed and not engine_ran:
+        if unassessed and disabled:
+            reason = (
+                f"the {spec.family} family was disabled for this run (ablation): not checked, "
+                "and not a clean result"
+            )
+        elif unassessed and not engine_ran:
             reason = (
                 f"the {spec.family} engine failed in this run; its candidates were abstained"
             )
