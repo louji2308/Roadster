@@ -1,0 +1,83 @@
+/* Matrix with findings (W4). Tables and the page frame come from coverage.css; this file adds only the
+   finding, filter and revision-series parts. Colours are the design tokens (tokens.css). */
+
+.matrix-page .matrix-table th.matrix-col {
+  min-width: 160px;
+}
+
+.matrix-col__label {
+  display: block;
+  font-family: 'IBM Plex Mono', monospace;
+  font-weight: 500;
+  font-size: 13px;
+  color: var(--ink, #202722);
+  word-break: break-all;
+}
+
+.matrix-col__meta {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--muted, #50605a);
+}
+
+.matrix-chip {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 2px 8px;
+  border: 1px solid var(--line, #bdccc6);
+  border-radius: var(--radius-pill, 999px);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 12px;
+  color: var(--muted, #50605a);
+}
+
+.matrix-cell--flagged {
+  background: var(--paper, #faf8f3);
+  border-left: 4px solid var(--ink, #202722);
+}
+
+.matrix-cell--empty .matrix-empty {
+  font-style: italic;
+  color: var(--muted, #50605a);
+}
+
+.matrix-note {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--muted, #50605a);
+}
+
+.matrix-flag {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: 12px;
+}
+
+.matrix-flag__rule {
+  font-family: 'IBM Plex Mono', monospace;
+  color: var(--muted, #50605a);
+}
+
+.matrix-link {
+  color: var(--ink, #202722);
+  font-family: 'IBM Plex Mono', monospace;
+  text-decoration: underline;
+}
+
+.matrix-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.matrix-note-line {
+  margin: 12px 0 0;
+  font-size: 14px;
+  color: var(--muted, #50605a);
+}

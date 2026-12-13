@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from contracts.models import (
+    AbstentionRecord,
     Asset,
     Candidate,
     Claim,
@@ -25,6 +26,7 @@ from contracts.models import (
     DocumentCoverageRecord,
     Finding,
     Mode,
+    PdfLocation,
     Project,
     UnassessedPage,
     UnmappedHeader,
@@ -78,6 +80,8 @@ class WorkspaceView:
     document_coverage: list[DocumentCoverageRecord] = field(default_factory=list)
     page_classes: list[CoveragePageClass] = field(default_factory=list)
     unassessed_pages: list[UnassessedPage] = field(default_factory=list)
+    abstentions: list[AbstentionRecord] = field(default_factory=list)
+    abstentions_recorded: bool = False
 
 
 def _scope_token(project_id: str) -> str:
@@ -227,6 +231,39 @@ def _document_record(row: dict[str, Any]) -> DocumentCoverageRecord:
     )
 
 
+ABSTENTION_FILES = ("abstentions.json", "skeptic-abstentions.json")
+
+
+def _abstention_records(
+    out: Path, claims: list[Claim], scoped: Callable[[str], str]
+) -> list[dict[str, Any]]:
+    """The abstentions the run kept, with claim ids scoped like every claim id in the view.
+
+    ``doc_ids`` are the documents of the cited claims that are in the view; ``pdf_claim_ids`` are the
+    cited claims whose anchor is a PDF page. A claim id the view does not hold stays in ``claim_ids``.
+    """
+    by_id = {claim.id: claim for claim in claims}
+    records: list[dict[str, Any]] = []
+    for name in ABSTENTION_FILES:
+        if not (out / name).is_file():
+            continue
+        for item in read_json(out / name):
+            ids = [scoped(ref) for ref in item["claim_ids"]]
+            cited = [by_id[ref] for ref in ids if ref in by_id]
+            records.append(
+                AbstentionRecord(
+                    rule_id=item["rule_id"],
+                    reason=item["reason"],
+                    claim_ids=ids,
+                    pdf_claim_ids=[
+                        claim.id for claim in cited if isinstance(claim.anchor.location, PdfLocation)
+                    ],
+                    doc_ids=sorted({claim.anchor.doc_id for claim in cited}),
+                ).model_dump(mode="json")
+            )
+    return records
+
+
 def run_record(items: list[InventoryItem], mode: Mode) -> dict[str, Any]:
     """Versions, registry counts and input digests of one run. No document text is included."""
     engines = discover_engines().engines
@@ -305,10 +342,11 @@ def build_view(
     page_map = read_json(page_map_path) if page_map_path.is_file() else None
     abstentions = [
         Abstention(item["rule_id"], item["reason"], tuple(item["claim_ids"]))
-        for name in ("abstentions.json", "skeptic-abstentions.json")
+        for name in ABSTENTION_FILES
         if (out / name).is_file()
         for item in read_json(out / name)
     ]
+    abstention_records = _abstention_records(out, claims, scoped)
     coverage = build_coverage(
         extraction,
         mode=mode.value,
@@ -375,6 +413,7 @@ def build_view(
         },
         "unmapped_headers": [item.model_dump(mode="json") for item in unmapped],
         "assurance": assurance,
+        "abstentions": abstention_records,
         "run_record": run_record(items, mode),
     }
     return payload
@@ -442,6 +481,8 @@ def _decode_view(payload: Any) -> WorkspaceView:
         assurance=dict(payload["assurance"]),
         documents={str(key): str(value) for key, value in payload.get("documents", {}).items()},
         run_record=dict(payload.get("run_record") or {}),
+        abstentions=[AbstentionRecord.model_validate(item) for item in payload.get("abstentions", [])],
+        abstentions_recorded="abstentions" in payload,
         runtime_seconds=(
             float(runtime)
             if isinstance(runtime, int | float) and not isinstance(runtime, bool)

@@ -1,9 +1,13 @@
+import type { ReactNode } from 'react';
+
 export interface EvidenceReading {
   document: string;
   locator: string;
   value: string;
   normalised?: string;
   basis?: string;
+  /** Read-method badge for this side, supplied by the caller. */
+  badge?: ReactNode;
 }
 
 export interface EvidencePairProps {
@@ -18,6 +22,7 @@ function Panel({ reading, side }: { reading: EvidenceReading; side: 'left' | 'ri
       <span className="evidence__anchor">
         {reading.document} - {reading.locator}
       </span>
+      {reading.badge}
       <span className="evidence__value tnum">{reading.value}</span>
       {reading.normalised && <span className="evidence__normalised">normalised: {reading.normalised}</span>}
       {reading.basis && <span className="evidence__normalised">basis: {reading.basis}</span>}

@@ -2,6 +2,8 @@ import type {
   ApiError,
   ApiMeta,
   ChainageSpineResponse,
+  RunOverviewResponse,
+  AbstentionsResponse,
   CoverageResponse,
   EvidenceCellsResponse,
   Finding,
@@ -189,6 +191,14 @@ export async function getEvidenceCells(claimId: string): Promise<EvidenceCellsRe
 
 export async function getCoverage(projectId: string): Promise<CoverageResponse> {
   return request<CoverageResponse>(`/api/projects/${encodeURIComponent(projectId)}/coverage`);
+}
+
+export async function getOverview(projectId: string): Promise<RunOverviewResponse> {
+  return request<RunOverviewResponse>(`/api/projects/${encodeURIComponent(projectId)}/overview`);
+}
+
+export async function getAbstentions(projectId: string): Promise<AbstentionsResponse> {
+  return request<AbstentionsResponse>(`/api/projects/${encodeURIComponent(projectId)}/abstentions`);
 }
 
 export async function getChainageSpine(

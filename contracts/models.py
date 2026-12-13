@@ -433,6 +433,85 @@ class CoverageResponse(ContractModel):
     unassessed_pages: list[UnassessedPage] = Field(default_factory=list)
 
 
+class LabelledCount(ContractModel):
+    """A count under a label, in the order the server states it."""
+
+    key: str
+    count: int = Field(ge=0)
+
+
+class OverviewCounts(ContractModel):
+    """The run's own counts, as the workspace view stored them. Nothing is estimated."""
+
+    files: int = Field(ge=0)
+    readable_files: int = Field(ge=0)
+    not_read_files: int = Field(ge=0)
+    documents_attempted: int = Field(ge=0)
+    documents_read: int = Field(ge=0)
+    claims: int = Field(ge=0)
+    findings: int = Field(ge=0)
+    candidates: int = Field(ge=0)
+    pages_read: int = Field(ge=0)
+    pages_unread: int = Field(ge=0)
+
+
+class OverviewCoverage(ContractModel):
+    """Totals over the per-rule coverage records of the same run."""
+
+    eligible: int = Field(ge=0)
+    checked: int = Field(ge=0)
+    unassessed: int = Field(ge=0)
+    abstained: int = Field(ge=0)
+
+
+class OverviewDocument(ContractModel):
+    """One document the run read, with how many findings cite it and how many pages were read."""
+
+    doc_id: str
+    label: str
+    document_type: str
+    revision: str
+    lineage_id: str | None = None
+    findings: int = Field(ge=0)
+    pages_read: int = Field(ge=0)
+    pages_unread: int = Field(ge=0)
+
+
+class RunOverviewResponse(ContractModel):
+    """Added in 2.3.0. What one run found and read, summed by the server from the stored run."""
+
+    mode: Mode
+    run_id: str
+    counts: OverviewCounts
+    coverage: OverviewCoverage
+    by_severity: list[LabelledCount]
+    by_verdict: list[LabelledCount]
+    by_family: list[LabelledCount]
+    documents: list[OverviewDocument]
+    abstentions: int = Field(ge=0)
+    abstentions_recorded: bool
+    runtime_seconds: float | None = None
+
+
+class AbstentionRecord(ContractModel):
+    """One place where an engine or the Skeptic declined to conclude, with the reason it gave."""
+
+    rule_id: str
+    reason: str
+    claim_ids: list[str]
+    pdf_claim_ids: list[str] = Field(default_factory=list)
+    doc_ids: list[str]
+
+
+class AbstentionsResponse(ContractModel):
+    """Added in 2.3.0. `recorded` is false for a stored run made before abstentions were kept."""
+
+    mode: Mode
+    run_id: str
+    recorded: bool
+    items: list[AbstentionRecord]
+
+
 class ChainageSpineResponse(ContractModel):
     mode: Mode
     assets: list[Asset]

@@ -1,6 +1,8 @@
 import { EvidencePair } from '../kit';
 import type { EvidenceReading } from '../kit';
 import type { Anchor, Finding } from '../../api/types';
+import { readMethodOf } from '../../api/readMethod';
+import { ReadMethodBadge } from './ReadMethodBadge';
 
 type Value = Finding['values'][number];
 
@@ -19,8 +21,9 @@ function toReading(anchor: Anchor | undefined, value: Value | undefined): Eviden
         ? undefined
         : `${normalised}${value?.unit ? ` ${value.unit}` : ''}`,
     basis: anchor
-      ? `${anchor.extractor} · rev ${anchor.revision} · read confidence ${anchor.confidence.toFixed(2)}`
+      ? `${anchor.extractor} · rev ${anchor.revision}`
       : undefined,
+    badge: anchor ? <ReadMethodBadge method={readMethodOf(anchor)} /> : undefined,
   };
 }
 

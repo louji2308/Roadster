@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Annotated, Any, Literal
 
 from contracts.models import (
+    AbstentionsResponse,
     ApiError,
     ChainageSpineResponse,
     CoverageResponse,
@@ -57,6 +58,7 @@ from roadster.workspace.crop import UNAVAILABLE as UNAVAILABLE_CROP
 from roadster.workspace.crop import render_crop
 from roadster.workspace.errors import WorkspaceError
 from roadster.workspace.limits import MB, PackageLimits, limits_from_env
+from roadster.workspace.overview import build_overview
 from roadster.workspace.packages import (
     CROP_DIR,
     PACKAGE_DIR,
@@ -491,6 +493,30 @@ def create_app(
                 units=view.units,
                 pages=view.page_classes,
                 unassessed_pages=view.unassessed_pages,
+            ),
+            view.mode,
+        )
+
+    @app.get("/api/projects/{project_id}/overview")
+    def get_overview(project_id: str) -> JSONResponse:
+        require_project(project_id)
+        if (refused := blocked(repo, registry, project_id)) is not None:
+            return refused
+        view = repo.workspace_view(project_id)
+        return json_response(build_overview(view), view.mode)
+
+    @app.get("/api/projects/{project_id}/abstentions")
+    def get_abstentions(project_id: str) -> JSONResponse:
+        require_project(project_id)
+        if (refused := blocked(repo, registry, project_id)) is not None:
+            return refused
+        view = repo.workspace_view(project_id)
+        return json_response(
+            AbstentionsResponse(
+                mode=view.mode,
+                run_id=view.run_id,
+                recorded=view.abstentions_recorded,
+                items=view.abstentions,
             ),
             view.mode,
         )

@@ -7,6 +7,7 @@ import { SEVERITIES, VERDICTS, VERDICT_LABEL } from '../../design/tokens';
 import type { ReviewStatus } from '../../design/tokens';
 import { StatePanel } from '../../components/kit';
 import { loadWorkbench } from './findingData';
+import { RunOverview } from './RunOverview';
 import { TemplateSheet } from './route-b/TemplateSheet';
 import {
   DOCUMENT_CUTS,
@@ -169,6 +170,7 @@ export function FindingsWorkbenchPage() {
 
       <TemplateSheet sheet={8} copy={overview.copy} hotspots={overview.hotspots} overlay={overview.overlay} cuts={OVERVIEW_CUTS} />
       <TemplateSheet sheet={9} copy={documents.copy} hotspots={documents.hotspots} overlay={documents.overlay} cuts={DOCUMENT_CUTS} />
+      <RunOverview filter={filter} rules={rules} onFilter={changeFilter} />
       <TemplateSheet sheet={10} copy={register.copy} hotspots={register.hotspots} cuts={REGISTER_CUTS}>
         <ol className="rb-rows" aria-label="Findings">
           {shown.map((finding, index) => (

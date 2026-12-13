@@ -4,6 +4,7 @@ import { getCoverage } from '../../api/client';
 import type { CoverageRecord, CoverageResponse, DocumentCoverageRecord } from '../../api/types';
 import { StampBand, StatePanel } from '../../components/kit';
 import { plural, useProjectResource } from './useProjectResource';
+import { AbstentionsPanel } from './AbstentionsPanel';
 import { MACHINE_GENERATED_COPY } from './TemplateCanvas';
 import './coverage.css';
 
@@ -30,6 +31,7 @@ export function CoveragePage() {
         <StatePanel kind="empty" title="No coverage records" text="The run recorded no coverage records." />
       )}
       {resource.state === 'ready' && resource.data.records.length > 0 && <CoverageRecordView data={resource.data} />}
+      <AbstentionsPanel />
     </div>
   );
 }

@@ -1,10 +1,11 @@
 openapi: 3.1.0
 info:
   title: Roadster API
-  version: 2.2.0
+  version: 2.3.0
   description: >-
     Local-only officer review API. All findings are machine-generated for officer review.
-    Contract 2.2.0 adds Finding.rounding (stage, decimal places, half-up mode) so a recomputed
+    Contract 2.3.0 adds GET /api/projects/{project_id}/overview and GET /api/projects/{project_id}/abstentions
+    (additive: PLAN D-64). Contract 2.2.0 adds Finding.rounding (stage, decimal places, half-up mode) so a recomputed
     total states the rounding its evidence used (additive: PLAN D-58).
     Contract 2.1.0 adds the page-class certificate (CoverageResponse.pages, CoverageResponse.unassessed_pages;
     additive: PLAN D-56).
@@ -288,6 +289,30 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/CoverageResponse' }
         '409': { $ref: '#/components/responses/Error' }
+  /api/projects/{project_id}/overview:
+    get:
+      operationId: getOverview
+      parameters:
+        - { name: project_id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Run overview, summed by the server from the stored run
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RunOverviewResponse' }
+        '409': { $ref: '#/components/responses/Error' }
+  /api/projects/{project_id}/abstentions:
+    get:
+      operationId: getAbstentions
+      parameters:
+        - { name: project_id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Where the run declined to conclude, with the reason each gave
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AbstentionsResponse' }
+        '409': { $ref: '#/components/responses/Error' }
   /api/projects/{project_id}/chainage-spine:
     get:
       operationId: getChainageSpine
@@ -536,6 +561,98 @@ components:
           description: Added in 2.1.0. Each page the certificate cannot count as processed, with its class and the reason it was not read. Empty when every page was read.
           type: array
           items: { $ref: '#/components/schemas/UnassessedPage' }
+    LabelledCount:
+      type: object
+      additionalProperties: false
+      required: [key, count]
+      properties:
+        key: { type: string }
+        count: { type: integer, minimum: 0 }
+    OverviewCounts:
+      type: object
+      additionalProperties: false
+      required: [files, readable_files, not_read_files, documents_attempted, documents_read, claims, findings, candidates, pages_read, pages_unread]
+      properties:
+        files: { type: integer, minimum: 0 }
+        readable_files: { type: integer, minimum: 0 }
+        not_read_files: { type: integer, minimum: 0 }
+        documents_attempted: { type: integer, minimum: 0 }
+        documents_read: { type: integer, minimum: 0 }
+        claims: { type: integer, minimum: 0 }
+        findings: { type: integer, minimum: 0 }
+        candidates: { type: integer, minimum: 0 }
+        pages_read: { type: integer, minimum: 0 }
+        pages_unread: { type: integer, minimum: 0 }
+    OverviewCoverage:
+      type: object
+      additionalProperties: false
+      required: [eligible, checked, unassessed, abstained]
+      properties:
+        eligible: { type: integer, minimum: 0 }
+        checked: { type: integer, minimum: 0 }
+        unassessed: { type: integer, minimum: 0 }
+        abstained: { type: integer, minimum: 0 }
+    OverviewDocument:
+      type: object
+      additionalProperties: false
+      required: [doc_id, label, document_type, revision, findings, pages_read, pages_unread]
+      properties:
+        doc_id: { type: string }
+        label: { type: string, description: File name only, never a folder path. }
+        document_type: { type: string }
+        revision: { type: string }
+        lineage_id: { type: [string, 'null'], description: Documents that are revisions of one another share an id. }
+        findings: { type: integer, minimum: 0 }
+        pages_read: { type: integer, minimum: 0 }
+        pages_unread: { type: integer, minimum: 0 }
+    RunOverviewResponse:
+      type: object
+      additionalProperties: false
+      required: [mode, run_id, counts, coverage, by_severity, by_verdict, by_family, documents, abstentions, abstentions_recorded]
+      properties:
+        mode: { enum: [REAL] }
+        run_id: { type: string }
+        counts: { $ref: '#/components/schemas/OverviewCounts' }
+        coverage: { $ref: '#/components/schemas/OverviewCoverage' }
+        by_severity:
+          description: One entry per severity (CRITICAL, MAJOR, MINOR, ADVISORY), in that order, zero included.
+          type: array
+          items: { $ref: '#/components/schemas/LabelledCount' }
+        by_verdict:
+          description: One entry per verdict in the contract order, zero included.
+          type: array
+          items: { $ref: '#/components/schemas/LabelledCount' }
+        by_family:
+          description: Only the rule families that have at least one finding, sorted by key.
+          type: array
+          items: { $ref: '#/components/schemas/LabelledCount' }
+        documents:
+          type: array
+          items: { $ref: '#/components/schemas/OverviewDocument' }
+        abstentions: { type: integer, minimum: 0 }
+        abstentions_recorded: { type: boolean, description: False for a stored run made before abstentions were kept; then abstentions is 0 only because nothing was stored. }
+        runtime_seconds: { type: [number, 'null'] }
+    AbstentionRecord:
+      type: object
+      additionalProperties: false
+      required: [rule_id, reason, claim_ids, doc_ids]
+      properties:
+        rule_id: { type: string }
+        reason: { type: string }
+        claim_ids: { type: array, items: { type: string } }
+        pdf_claim_ids: { type: array, items: { type: string }, description: The subset of claim_ids whose anchor is a PDF page (an evidence crop can be drawn for these). }
+        doc_ids: { type: array, items: { type: string } }
+    AbstentionsResponse:
+      type: object
+      additionalProperties: false
+      required: [mode, run_id, recorded, items]
+      properties:
+        mode: { enum: [REAL] }
+        run_id: { type: string }
+        recorded: { type: boolean, description: False for a stored run made before abstentions were kept. }
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/AbstentionRecord' }
     CoveragePageClass:
       type: object
       additionalProperties: false

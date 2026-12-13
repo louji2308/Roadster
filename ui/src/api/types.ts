@@ -123,6 +123,71 @@ export interface CoverageResponse {
   unassessed_pages?: UnassessedPage[];
 }
 
+export interface LabelledCount {
+  key: string;
+  count: number;
+}
+
+export interface OverviewCounts {
+  files: number;
+  readable_files: number;
+  not_read_files: number;
+  documents_attempted: number;
+  documents_read: number;
+  claims: number;
+  findings: number;
+  candidates: number;
+  pages_read: number;
+  pages_unread: number;
+}
+
+export interface OverviewCoverage {
+  eligible: number;
+  checked: number;
+  unassessed: number;
+  abstained: number;
+}
+
+export interface OverviewDocument {
+  doc_id: string;
+  label: string;
+  document_type: string;
+  revision: string;
+  lineage_id?: string | null;
+  findings: number;
+  pages_read: number;
+  pages_unread: number;
+}
+
+export interface RunOverviewResponse {
+  mode: "REAL";
+  run_id: string;
+  counts: OverviewCounts;
+  coverage: OverviewCoverage;
+  by_severity: LabelledCount[];
+  by_verdict: LabelledCount[];
+  by_family: LabelledCount[];
+  documents: OverviewDocument[];
+  abstentions: number;
+  abstentions_recorded: boolean;
+  runtime_seconds?: number | null;
+}
+
+export interface AbstentionRecord {
+  rule_id: string;
+  reason: string;
+  claim_ids: string[];
+  pdf_claim_ids?: string[];
+  doc_ids: string[];
+}
+
+export interface AbstentionsResponse {
+  mode: "REAL";
+  run_id: string;
+  recorded: boolean;
+  items: AbstentionRecord[];
+}
+
 export interface CoveragePageClass {
   page_class: string;
   processed: number;
