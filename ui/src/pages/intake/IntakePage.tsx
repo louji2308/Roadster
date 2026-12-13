@@ -35,7 +35,7 @@ export function IntakePage() {
 
   const [draft, setDraft] = useState<IntakeDraft>(EMPTY_DRAFT);
   const [project, setProject] = useState<Project | null>(null);
-  const [zipFile, setZipFile] = useState<File | null>(null);
+  const [zipFiles, setZipFiles] = useState<File[]>([]);
   const [manifest, setManifest] = useState<PackageManifest | null>(null);
   const [typeNotice, setTypeNotice] = useState<string | null>(null);
   const [uploadFraction, setUploadFraction] = useState<number | null>(null);
@@ -90,8 +90,8 @@ export function IntakePage() {
     ? 'Chainage must read like 0+000 to 5+000.'
     : null;
 
-  function chooseZip(file: File | null) {
-    setZipFile(file);
+  function chooseZip(files: File[]) {
+    setZipFiles(files);
     setManifest(null);
     setTypeNotice(null);
     setError(null);
@@ -124,7 +124,7 @@ export function IntakePage() {
       goTo('review');
       return;
     }
-    if (!zipFile) {
+    if (zipFiles.length === 0) {
       setError('Choose a zip file first.');
       return;
     }
@@ -132,7 +132,7 @@ export function IntakePage() {
     setError(null);
     setUploadFraction(0);
     try {
-      const uploaded = await uploadPackage(project.id, zipFile, (fraction) => {
+      const uploaded = await uploadPackage(project.id, zipFiles, (fraction) => {
         if (alive.current) setUploadFraction(fraction);
       });
       const stored = await getPackage(project.id).catch(() => uploaded);
@@ -197,7 +197,7 @@ export function IntakePage() {
     }
   }
 
-  const zipName = zipFile?.name ?? null;
+  const zipNames = zipFiles.map((file) => file.name);
   const needsWorkspace = (step === 'package' || step === 'review') && project === null;
 
   return (
@@ -234,7 +234,7 @@ export function IntakePage() {
           draft={draft}
           busy={busy}
           error={error}
-          zipName={zipName}
+          zipNames={zipNames}
           manifest={manifest}
           uploadFraction={uploadFraction}
           onChooseZip={chooseZip}
@@ -248,7 +248,7 @@ export function IntakePage() {
           onDraft={patch}
           busy={busy}
           error={error}
-          zipName={zipName}
+          zipNames={zipNames}
           manifest={manifest}
           typeNotice={typeNotice}
           onSetType={setFileType}

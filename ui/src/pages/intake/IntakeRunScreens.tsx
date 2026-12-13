@@ -86,6 +86,9 @@ export function ProcessingScreen({ draft, project, job, error }: RunProps) {
           <span aria-disabled="true">View completed run</span>
         )}
       </nav>
+      <div className="intake-actions">
+        <Link className="btn btn--ghost" to="/intake?step=review">Back</Link>
+      </div>
       <AlertLine error={error} />
     </IntakeStep>
   );
@@ -116,6 +119,7 @@ export function RunPausedScreen({ draft, project, job, error, busy, onResume }: 
         <button type="button" className="btn btn--filled" onClick={onResume} disabled={busy}>
           Start again
         </button>
+        <Link className="btn btn--ghost" to="/intake?step=review">Back</Link>
       </div>
     </IntakeStep>
   );

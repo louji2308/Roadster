@@ -100,7 +100,7 @@ def _write_members(
     dest: Path,
     max_bytes: int,
 ) -> list[str]:
-    dest.mkdir(parents=True, exist_ok=False)
+    dest.mkdir(parents=True, exist_ok=True)
     root = dest.resolve()
     written = 0
     names: list[str] = []

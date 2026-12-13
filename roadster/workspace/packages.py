@@ -269,11 +269,21 @@ def install(workspace: Path, staged: Path, manifest: PackageManifest) -> None:
 def store_zip(
     workspace: Path, archive: Path, project_id: str, limits: PackageLimits
 ) -> PackageManifest:
+    return store_zips(workspace, [archive], project_id, limits)
+
+
+def store_zips(
+    workspace: Path, archives: list[Path], project_id: str, limits: PackageLimits
+) -> PackageManifest:
+    """Stage one or more checked zip archives into a single package and install it."""
+    if not archives:
+        raise WorkspaceError("PACKAGE_EMPTY", "no package was uploaded")
     staging = workspace / STAGING_DIR
     _reset(staging)
     workspace.mkdir(parents=True, exist_ok=True)
     try:
-        extract_zip(archive, staging, limits)
+        for archive in archives:
+            extract_zip(archive, staging, limits)
         return _finish(workspace, staging, project_id, "ZIP")
     except BaseException:
         _reset(staging)

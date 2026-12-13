@@ -79,15 +79,18 @@ export async function importProject(
   });
 }
 
-/** Uploads one zip of a DPR package; reports the bytes sent so far (0 to 1). Rejects with "CODE: message". */
+/** Uploads one or more zips of a DPR package; reports the bytes sent so far (0 to 1). Rejects with "CODE: message". */
 export function uploadPackage(
   projectId: string,
-  file: File,
+  files: File | File[],
   onProgress?: (fraction: number) => void,
 ): Promise<PackageManifest> {
+  const list = Array.isArray(files) ? files : [files];
   return new Promise((resolve, reject) => {
     const body = new FormData();
-    body.append('file', file, file.name);
+    for (const file of list) {
+      body.append('file', file, file.name);
+    }
     const xhr = new XMLHttpRequest();
     xhr.open('POST', `${API_BASE}/api/projects/${encodeURIComponent(projectId)}/package`);
     xhr.upload.onprogress = (event) => {

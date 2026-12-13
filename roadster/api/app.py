@@ -66,7 +66,7 @@ from roadster.workspace.packages import (
     read_package_manifest,
     read_package_state,
     store_folder,
-    store_zip,
+    store_zips,
 )
 from roadster.workspace.run import run_workspace
 
@@ -229,22 +229,32 @@ def create_app(
         return json_response(project, repo.mode, status_code=201)
 
     @app.post("/api/projects/{project_id}/package", status_code=201)
-    def upload_package(project_id: str, file: Annotated[UploadFile, File()]) -> JSONResponse:
+    def upload_package(
+        project_id: str, files: Annotated[list[UploadFile], File(alias="file")]
+    ) -> JSONResponse:
         if is_deployed():
             return deploy_refused()
         require_project(project_id)
         if (refused := busy(project_id)) is not None:
             return refused
+        if not files:
+            return error_response(422, "NO_FILE", "choose at least one zip file")
+        if len(files) > 10:
+            return error_response(422, "TOO_MANY_FILES", "at most 10 zip files may be uploaded together")
         workspace = repo.workspace_dir(project_id)
         workspace.mkdir(parents=True, exist_ok=True)
-        incoming = workspace / INCOMING_FILE
+        incoming_paths: list[Path] = []
         try:
-            _receive(file, incoming, package_limits.max_upload_bytes)
-            manifest = store_zip(workspace, incoming, project_id, package_limits)
+            for index, upload in enumerate(files):
+                incoming = workspace / f"{INCOMING_FILE}.{index}"
+                _receive(upload, incoming, package_limits.max_upload_bytes)
+                incoming_paths.append(incoming)
+            manifest = store_zips(workspace, incoming_paths, project_id, package_limits)
         except WorkspaceError as exc:
             return error_response(_status_for_refusal(exc.code), exc.code, exc.message)
         finally:
-            incoming.unlink(missing_ok=True)
+            for incoming in incoming_paths:
+                incoming.unlink(missing_ok=True)
         return json_response(manifest, manifest.mode, status_code=201)
 
     @app.get("/api/projects/{project_id}/package")

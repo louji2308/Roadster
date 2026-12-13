@@ -100,10 +100,10 @@ export function IdentifyScreen({
 }
 
 interface AddPackageProps extends EntryProps {
-  zipName: string | null;
+  zipNames: string[];
   manifest: PackageManifest | null;
   uploadFraction: number | null;
-  onChooseZip: (file: File | null) => void;
+  onChooseZip: (files: File[]) => void;
   onContinue: () => void;
   onBack: () => void;
 }
@@ -113,7 +113,7 @@ export function AddPackageScreen({
   draft,
   busy,
   error,
-  zipName,
+  zipNames,
   manifest,
   uploadFraction,
   onChooseZip,
@@ -121,23 +121,32 @@ export function AddPackageScreen({
   onBack,
 }: AddPackageProps) {
   const uploadPercent = uploadFraction === null ? 0 : Math.round(uploadFraction * 100);
+  const zipLabel = zipNames.length === 0
+    ? NOT_REPORTED
+    : zipNames.length === 1
+      ? zipNames[0]
+      : `${zipNames.length} files: ${zipNames.join(', ')}`;
   return (
     <IntakeStep label="New workspace — Add package">
       <Summary draft={draft} mode={mode} />
       <div className="intake-field">
         <label htmlFor="intake-zip">Choose the DPR package</label>
-        <p className="muted">Choose a zip of the DPR package. It is uploaded to this workspace.</p>
+        <p className="muted">Choose up to 10 zip files of the DPR package. They are uploaded to this workspace.</p>
         <input
           id="intake-zip"
           type="file"
           accept=".zip,application/zip"
+          multiple
           disabled={busy}
-          onChange={(event) => onChooseZip(event.target.files?.[0] ?? null)}
+          onChange={(event) => {
+            const selected = Array.from(event.target.files ?? []).slice(0, 10);
+            onChooseZip(selected);
+          }}
         />
       </div>
       <dl className="intake-summary">
         <dt>Zip</dt>
-        <dd>{zipName ?? NOT_REPORTED}</dd>
+        <dd>{zipLabel}</dd>
         <dt>Package</dt>
         <dd>{manifest ? manifestSummary(manifest) : NOT_REPORTED}</dd>
       </dl>
@@ -148,7 +157,7 @@ export function AddPackageScreen({
       )}
       <AlertLine error={error} />
       <div className="intake-actions">
-        <button type="button" className="btn btn--filled" onClick={onContinue} disabled={busy || zipName === null}>
+        <button type="button" className="btn btn--filled" onClick={onContinue} disabled={busy || zipNames.length === 0}>
           {busy ? 'Uploading…' : 'Continue'}
         </button>
         <button type="button" className="btn btn--ghost" onClick={onBack} disabled={busy}>
@@ -160,7 +169,7 @@ export function AddPackageScreen({
 }
 
 interface ReviewProps extends EntryProps {
-  zipName: string | null;
+  zipNames: string[];
   manifest: PackageManifest | null;
   typeNotice: string | null;
   onDraft: (patch: Partial<IntakeDraft>) => void;
@@ -175,7 +184,7 @@ export function ReviewScreen({
   onDraft,
   busy,
   error,
-  zipName,
+  zipNames,
   manifest,
   typeNotice,
   onSetType,
@@ -188,7 +197,7 @@ export function ReviewScreen({
         <dt>Project</dt>
         <dd>{codeText(draft)}</dd>
         <dt>Zip</dt>
-        <dd>{zipName ?? NOT_REPORTED}</dd>
+        <dd>{zipNames.length === 0 ? NOT_REPORTED : zipNames.length === 1 ? zipNames[0] : `${zipNames.length} files: ${zipNames.join(', ')}`}</dd>
         <dt>Package</dt>
         <dd>{manifest ? manifestSummary(manifest) : NOT_REPORTED}</dd>
         <dt>Design chainage</dt>
