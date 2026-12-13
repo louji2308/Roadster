@@ -18,30 +18,30 @@ export function UnmappedPage() {
 
   if (resource.state === 'loading') {
     return (
-      <main className="page unmapped-page">
+      <section className="page unmapped-page">
         <StatePanel kind="loading" title="Loading headers" text="Reading unmapped headers from the API." />
-      </main>
+      </section>
     );
   }
   if (resource.state === 'error') {
     return (
-      <main className="page unmapped-page">
+      <section className="page unmapped-page">
         <StatePanel kind="error" title="Headers unavailable" text={resource.message} actionLabel="Try again" onAction={retry} />
-      </main>
+      </section>
     );
   }
   if (resource.state === 'not-run') {
     return (
-      <main className="page unmapped-page">
+      <section className="page unmapped-page">
         <StatePanel kind="empty" title="Not run" text={NOT_RUN_COPY} />
-      </main>
+      </section>
     );
   }
   if (resource.state === 'empty') {
     return (
-      <main className="page unmapped-page">
+      <section className="page unmapped-page">
         <StatePanel kind="empty" title="No project loaded" text="Import a project from Intake, then run the check." />
-      </main>
+      </section>
     );
   }
 
@@ -54,7 +54,7 @@ export function UnmappedPage() {
   };
 
   return (
-    <main className="page unmapped-page">
+    <section className="page unmapped-page">
       <StampBand />
       <h1>Unmapped headers</h1>
       <p className="unmapped-page__intro">
@@ -120,6 +120,6 @@ export function UnmappedPage() {
           ))}
         </ul>
       )}
-    </main>
+    </section>
   );
 }

@@ -1,4 +1,5 @@
 import { getJob } from '../../api/client';
+import { docTypeLabel } from '../../api/labels';
 import type { DocumentTypeRequest, JobResponse, PackageFile, PackageManifest, Project } from '../../api/types';
 
 export type DocType = DocumentTypeRequest['type'];
@@ -70,13 +71,23 @@ export const DOC_TYPE_OPTIONS: readonly { value: DocType; label: string }[] = [
 
 const CHAINAGE_INPUT = /^\s*(\d+)\+(\d{3})\s*(?:-|\u2013|to)\s*(\d+)\+(\d{3})\s*$/i;
 
-/** Parses "0+000 to 5+000" into exact metre strings. Empty input means no limits. */
-export function parseChainage(input: string): { ok: true; limits: [string, string] | null } | { ok: false } {
+export type ChainageParse =
+  | { ok: true; limits: [string, string] | null }
+  | { ok: false; message: string };
+
+/** Parses "0+000 to 5+000" into exact metre strings. Empty input means no limits. A range that runs backwards or has no length is refused with a message. */
+export function parseChainage(input: string): ChainageParse {
   if (input.trim() === '') return { ok: true, limits: null };
   const match = CHAINAGE_INPUT.exec(input);
-  if (!match) return { ok: false };
+  if (!match) return { ok: false, message: 'Chainage must read like 0+000 to 5+000.' };
   const start = BigInt(match[1]) * 1000n + BigInt(match[2]);
   const end = BigInt(match[3]) * 1000n + BigInt(match[4]);
+  if (end < start) {
+    return { ok: false, message: 'The design chainage runs backwards: its end must be after its start, for example 0+000 to 5+000.' };
+  }
+  if (end === start) {
+    return { ok: false, message: 'The design chainage has zero length: its end must be after its start, for example 0+000 to 5+000.' };
+  }
   return { ok: true, limits: [start.toString(), end.toString()] };
 }
 
@@ -134,8 +145,7 @@ export function isTypeUnconfirmed(file: PackageFile): boolean {
 }
 
 export function typeLabel(type: string | null | undefined): string {
-  if (!type) return NOT_REPORTED;
-  return DOC_TYPE_OPTIONS.find((option) => option.value === type)?.label ?? type;
+  return docTypeLabel(type);
 }
 
 /** The label of a stage as the pipeline reports it; an unknown name is shown as the API sent it. */

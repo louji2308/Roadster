@@ -52,6 +52,9 @@ function AccuracyView({ data }: { data: ScoreboardResponse }) {
             <p className="accuracy-body">
               {`Reviewed: ${accuracy.reviewed}. Confirmed: ${accuracy.confirmed}. Not useful: ${accuracy.not_useful}.`}
             </p>
+            <p className="accuracy-small" data-testid="reviewed-definition">
+              {`Reviewed means a finding with any saved review (confirmed, follow-up, not useful or resolved); the Workbench counts the same. Precision uses only the ${accuracy.confirmed + accuracy.not_useful} confirmed or not useful.`}
+            </p>
             {accuracy.interval && (
               <p className="accuracy-body">
                 {`95% Wilson interval: ${pct(accuracy.interval[0])} to ${pct(accuracy.interval[1])}.`}

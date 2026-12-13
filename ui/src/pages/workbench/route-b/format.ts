@@ -1,5 +1,6 @@
 import type { Claim, Finding, PackageFile, Review } from '../../../api/types';
 import type { ReviewStatus } from '../../../design/tokens';
+import { documentName, entityLabel } from '../../../api/labels';
 
 export type ReasonCode = NonNullable<Review['reason_code']>;
 
@@ -28,6 +29,11 @@ const REVIEW_LABEL: Record<ReviewStatus, string> = {
 
 export function reviewLabel(status: ReviewStatus | undefined): string {
   return status ? REVIEW_LABEL[status] : 'Open';
+}
+
+/** A document revision as stated; "unknown" reads "not stated", because the package carried none. */
+export function revisionLabel(revision: string | null | undefined): string {
+  return !revision || revision === 'unknown' ? 'revision not stated' : revision;
 }
 
 export function severityLabel(severity: string): string {
@@ -92,7 +98,7 @@ export function findingPlace(finding: Finding, claims: Map<string, Claim>): Find
     }
   }
   const asset = cited.find((claim) => claim?.entity_key)?.entity_key;
-  return asset ? { label: 'ASSET', value: asset } : { label: 'CH.', value: NOT_REPORTED };
+  return asset ? { label: 'ASSET', value: entityLabel(asset) } : { label: 'CH.', value: NOT_REPORTED };
 }
 
 export function valueText(literal: string | undefined, unit: string | null | undefined): string {
@@ -107,6 +113,9 @@ export function anchorText(anchor: Finding['evidence_pair'][number] | undefined)
   return `${loc.sheet} · ${loc.cell}`;
 }
 
-export function anchorDocument(anchor: Finding['evidence_pair'][number] | undefined): string {
-  return anchor ? `${anchor.doc_id} · ${anchor.revision}` : NOT_REPORTED;
+export function anchorDocument(
+  anchor: Finding['evidence_pair'][number] | undefined,
+  docNames?: ReadonlyMap<string, string>,
+): string {
+  return anchor ? `${documentName(anchor.doc_id, docNames)} · ${revisionLabel(anchor.revision)}` : NOT_REPORTED;
 }

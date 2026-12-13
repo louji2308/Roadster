@@ -1,9 +1,11 @@
 import { useParams, useSearchParams, Link } from 'react-router-dom';
 import { exportUrl } from '../../api/client';
+import { DocNamesProvider } from '../../api/DocNames';
 import { StatePanel } from '../../components/kit';
 import { loadFindingScreen } from './findingData';
 import type { FindingScreenData } from './findingData';
 import { FindingPanel, useFindingReview } from './FindingPanel';
+import { groupIdOf, groupLabelOf } from './findingTree';
 import { TemplateSheet } from './route-b/TemplateSheet';
 import { findingSheetFor } from './route-b/findingSheets';
 import { MACHINE_GENERATED_BAND, REASON_OPTIONS, shortId } from './route-b/format';
@@ -87,8 +89,12 @@ export function FindingDetailPage({ findingId }: FindingDetailPageProps) {
     reasonLabel,
   });
   const showBarButtons = !SHEETS_WITH_ARTWORK_ACTIONS.includes(sheet);
+  const reviewMessage = review.messageFor(finding.id);
+  // The template's own region name belongs to its sample artwork; this page is named for the finding's family.
+  const regionLabel = `${groupLabelOf(groupIdOf(finding))} · ${finding.rule_id}`;
 
   return (
+    <DocNamesProvider names={screen.docNames}>
     <section className="rb-page" aria-labelledby="finding-title">
       <h1 id="finding-title" className="rb-sr-only">Finding {shortId(finding.id)} {finding.rule_id}</h1>
       <div className="rb-banner" role="note">
@@ -103,7 +109,14 @@ export function FindingDetailPage({ findingId }: FindingDetailPageProps) {
         </p>
       )}
 
+      {reviewMessage?.kind === 'alert' && (
+        <p className="rb-notice" role="alert" data-testid="review-refusal">
+          {reviewMessage.text}
+        </p>
+      )}
+
       <TemplateSheet
+        label={regionLabel}
         sheet={sheet}
         copy={result.copy}
         hotspots={result.hotspots}
@@ -118,8 +131,10 @@ export function FindingDetailPage({ findingId }: FindingDetailPageProps) {
         claimsById={screen.claimsById}
         form={review}
         showBarButtons={showBarButtons}
+        announce={false}
       />
     </section>
+    </DocNamesProvider>
   );
 }
 

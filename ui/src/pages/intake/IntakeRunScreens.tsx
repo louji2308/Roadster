@@ -48,8 +48,10 @@ export function ProcessingScreen({ draft, project, job, error, starting }: RunPr
   if (starting) summary = 'Starting the reading…';
   else if (job === null) summary = 'No run has started yet. Start a reading from the review step.';
   else if (progress.finished) summary = 'The run is complete. Findings are ready for officer review.';
+  // "Processing DPR" only while the run is running; a finished run says so, and no run says that.
+  const heading = progress.finished ? 'Run complete' : job === null && !starting ? 'No run in progress' : 'Processing DPR';
   return (
-    <IntakeStep label="Processing DPR">
+    <IntakeStep label={heading}>
       <p className="muted">Project {label}</p>
       <p>{summary}</p>
       {ends && <p className="muted">Chainage {ends[0]} to {ends[1]}</p>}
@@ -91,10 +93,11 @@ export function RunPausedScreen({ draft, project, job, error, busy, onResume }: 
   const label = labelOf(project, draft);
   const failed = job?.status === 'FAILED';
   const failure = job?.error ?? null;
+  // Without a failed run in hand, the page says so neutrally instead of announcing a failure.
   return (
-    <IntakeStep label="Run failed">
+    <IntakeStep label={failed ? 'Run failed' : 'No failed run'}>
       <p className="muted">Project {label}</p>
-      <p>{failed ? 'The run stopped at the stage shown below.' : 'No run has failed for this workspace.'}</p>
+      <p>{failed ? 'The run stopped at the stage shown below.' : 'No run has failed for this workspace, so there is nothing to restart. Start a reading from the review step.'}</p>
       <dl className="intake-summary">
         <dt>Failed stage</dt>
         <dd>{job && failed ? `${stageLabel(job.progress.stage)} / ${Math.round(job.progress.percent)}%` : NOT_REPORTED}</dd>

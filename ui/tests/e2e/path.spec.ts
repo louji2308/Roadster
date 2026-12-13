@@ -158,12 +158,29 @@ test('the officer path from identify to a persisted review and the exports', asy
     await expect(calculation.locator('.rb-calc__statement')).toContainText('calculated amount 10.00 = quantity 2 x rate 5');
     const operands = calculation.locator('.rb-calc__operand');
     await expect(operands).toHaveCount(3);
-    await expect(operands.nth(0)).toContainText('Operand 1 · Boq amount');
+    await expect(operands.nth(0)).toContainText('Operand 1 · Stated amount');
     await expect(operands.nth(0)).toContainText('Extracted: 12');
-    await expect(operands.nth(1)).toContainText('Operand 2 · Boq quantity');
+    await expect(operands.nth(1)).toContainText('Operand 2 · Quantity');
     await expect(operands.nth(1)).toContainText('Extracted: 2');
-    await expect(operands.nth(2)).toContainText('Operand 3 · Boq rate');
+    await expect(operands.nth(2)).toContainText('Operand 3 · Rate');
     await expect(operands.nth(2)).toContainText('Extracted: 5');
+    // Each evidence card carries its own role label, never "Source B" twice, and no raw claim key is shown.
+    const captions = page.locator('#selected-finding .rb-evidence__figure figcaption strong');
+    await expect(captions).toHaveText(['Stated amount', 'Quantity', 'Rate']);
+    await expect(page.locator('#selected-finding')).not.toContainText('local:');
+    await expect(page.locator('.ftree')).not.toContainText('local:');
+  });
+
+  await test.step('the derived-length finding draws one box per value', async () => {
+    const projectId = await projectIdFor(page, CODE);
+    const spine = (await (await page.request.get(`${API_BASE}/api/projects/${projectId}/chainage-spine?finding_claims_only=true`)).json()) as {
+      claims: { id: string; attribute: string; anchor: { location: { bbox?: number[] } } }[];
+    };
+    const boxes = spine.claims
+      .filter((claim) => ['length_km', 'start_m', 'end_m'].includes(claim.attribute))
+      .map((claim) => JSON.stringify(claim.anchor.location.bbox));
+    expect(boxes).toHaveLength(3);
+    expect(new Set(boxes).size, 'the stated length and both limits have different boxes').toBe(3);
   });
 
   const target = servedIds[0];
@@ -189,6 +206,20 @@ test('the officer path from identify to a persisted review and the exports', asy
     await expect(branchOf(target)).toHaveJSProperty('open', true);
     await page.reload();
     await expect(page.locator('#selected-finding dl dt:text-is("Review status") + dd')).toHaveText('Confirmed');
+  });
+
+  await test.step('a review without an officer name is refused visibly, then the Workbench nav stays current', async () => {
+    await page.goto(`/findings/${encodeURIComponent(boqIds[0])}`);
+    await expect(page).toHaveTitle(/^Finding .* · Roadster$/);
+    await expect(workbench).toHaveAttribute('aria-current', 'page');
+    await expect(page.locator('main')).toHaveCount(1);
+    await page.locator('input[aria-invalid], label:has-text("Officer") input').first().fill('');
+    await page.getByRole('button', { name: 'Not useful' }).click();
+    await expect(page.getByTestId('review-refusal')).toContainText('Choose a reason');
+    await expect(page.locator('select')).toBeFocused();
+    await page.getByRole('button', { name: 'Resolved' }).click();
+    await expect(page.getByTestId('review-refusal')).toContainText('Enter the officer name');
+    await expect(page.getByLabel('Officer', { exact: true })).toBeFocused();
   });
 
   await test.step('the list view still opens each finding', async () => {
@@ -224,6 +255,14 @@ test('the officer path from identify to a persisted review and the exports', asy
     await expect(page.getByRole('heading', { name: 'Reports and exports' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Download letter (.pdf)' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Download workbook (.xlsx)' })).toBeVisible();
+    await page.goto('/exports/letter');
+    await expect(page.getByRole('heading', { name: 'Draft review letter' })).toBeVisible();
+    await expect(page.locator('iframe.exports-preview')).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByRole('button', { name: 'Download letter (.pdf)' })).toBeVisible();
+    await page.goto('/exports/workbook');
+    await expect(page.getByRole('heading', { name: 'Review workbook' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Download workbook (.xlsx)' })).toBeVisible();
+    await page.goto('/exports');
     const dashboardDownload = page.waitForEvent('download');
     await page.getByRole('button', { name: 'Download dashboard (.pdf)' }).click();
     expect((await dashboardDownload).suggestedFilename()).toBe(`${CODE}-dashboard.pdf`);
@@ -241,5 +280,16 @@ test('the officer path from identify to a persisted review and the exports', asy
         item.magic,
       );
     }
+  });
+
+  await test.step('New workspace opens a blank Identify form, not the open workspace', async () => {
+    await nav.getByRole('link', { name: 'Home', exact: true }).click();
+    await page.getByRole('link', { name: 'New workspace' }).click();
+    await expect(page.getByRole('heading', { name: /Identify$/ })).toBeVisible();
+    await expect(page.getByLabel('Project code')).toHaveValue('');
+    await expect(page.getByLabel('Design chainage')).toHaveValue('');
+    await page.getByLabel('Design chainage').fill('5+000 to 0+000');
+    await expect(page.getByRole('alert')).toContainText('runs backwards');
+    await expect(page.getByRole('button', { name: 'Continue' })).toBeDisabled();
   });
 });

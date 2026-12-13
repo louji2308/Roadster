@@ -1,18 +1,20 @@
 import type { Finding } from '../../api/types';
 import { SkepticChips } from '../../components/kit';
+import { useReadable } from '../../api/DocNames';
 import { VERDICT_LABEL } from '../../design/tokens';
 import type { ReviewStatus } from '../../design/tokens';
 import { NOT_REPORTED, reviewLabel } from './route-b/format';
 
 export function FindingFacts({ finding, status }: { finding: Finding; status: ReviewStatus }) {
   const stamp = finding.model_stamp;
+  const readable = useReadable();
   return (
     <section className="rb-facts" aria-labelledby="finding-facts-title">
       <h2 id="finding-facts-title">Finding facts</h2>
       <dl>
         <div className="rb-facts__wide">
           <dt>Observation</dt>
-          <dd>{finding.observation_text || NOT_REPORTED}</dd>
+          <dd>{finding.observation_text ? readable(finding.observation_text) : NOT_REPORTED}</dd>
         </div>
         <div>
           <dt>Rule</dt>

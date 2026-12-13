@@ -19,8 +19,10 @@ import type {
   PackageFile,
   Project,
   ReviewResponse,
+  RunOverviewResponse,
   UnmappedHeader,
 } from '../../api/types';
+import { documentNames } from '../../api/labels';
 import type { DataMode, ReviewStatus } from '../../design/tokens';
 import { chainageLimitsText, type ReasonCode } from './route-b/format';
 
@@ -52,6 +54,10 @@ export interface WorkbenchData {
   headers: UnmappedHeader[];
   /** The recorded run's identity from the overview; null when the API does not report one. */
   runId: string | null;
+  /** The run overview, shared by the workspace summary and the Run overview section; null when the API has none. */
+  overview: RunOverviewResponse | null;
+  /** Document id to file name, from the overview. Empty when the overview is unavailable. */
+  docNames: Map<string, string>;
 }
 
 export interface FindingScreenData {
@@ -62,6 +68,8 @@ export interface FindingScreenData {
   /** The finding followed by the next two findings in register order. */
   queue: Finding[];
   claimsById: Map<string, Claim>;
+  /** Document id to file name, from the run overview. Empty when the overview is unavailable. */
+  docNames: Map<string, string>;
 }
 
 async function loadProject(): Promise<Project | null> {
@@ -78,9 +86,10 @@ async function loadStatuses(projectId: string): Promise<Map<string, ReviewStatus
   return map;
 }
 
-async function loadRunId(projectId: string): Promise<string | null> {
+/** The run overview, or null when the API cannot give one (an older backend, or no run). */
+async function loadOverview(projectId: string): Promise<RunOverviewResponse | null> {
   try {
-    return (await getOverview(projectId)).run_id ?? null;
+    return await getOverview(projectId);
   } catch {
     return null;
   }
@@ -110,14 +119,14 @@ export async function loadWorkbench(filter: FindingFilter): Promise<WorkbenchDat
   const project = await loadProject();
   if (!project) return null;
   const allFindings = listFindings(project.id);
-  const [all, items, statusById, coverage, headers, files, runId] = await Promise.all([
+  const [all, items, statusById, coverage, headers, files, overview] = await Promise.all([
     allFindings,
     Object.values(filter).some(Boolean) ? listFindings(project.id, filter) : allFindings,
     loadStatuses(project.id),
     getCoverage(project.id),
     getUnmappedHeaders(project.id),
     loadPackageFiles(project.id),
-    loadRunId(project.id),
+    loadOverview(project.id),
   ]);
   const spine = all.items.length === 0 ? { claims: [] } : await getChainageSpine(project.id, true);
   const claimsById = new Map(spine.claims.map((claim) => [claim.id, claim]));
@@ -135,18 +144,21 @@ export async function loadWorkbench(filter: FindingFilter): Promise<WorkbenchDat
     files,
     chainage: chainageLimitsText(project.chainage_limits_m),
     headers: headers.items,
-    runId,
+    runId: overview?.run_id ?? null,
+    overview,
+    docNames: documentNames(overview?.documents),
   };
 }
 
 export async function loadFindingScreen(id: string): Promise<FindingScreenData | null> {
   const project = await loadProject();
   if (!project) return null;
-  const [finding, all, statusById, spine] = await Promise.all([
+  const [finding, all, statusById, spine, overview] = await Promise.all([
     getFinding(id),
     listFindings(project.id),
     loadStatuses(project.id),
     getChainageSpine(project.id, true),
+    loadOverview(project.id),
   ]);
   const claimsById = new Map(spine.claims.map((claim) => [claim.id, claim]));
   if (!isReviewable(finding, claimsById)) {
@@ -164,6 +176,7 @@ export async function loadFindingScreen(id: string): Promise<FindingScreenData |
     status: statusById.get(id) ?? 'OPEN',
     queue,
     claimsById,
+    docNames: documentNames(overview?.documents),
   };
 }
 

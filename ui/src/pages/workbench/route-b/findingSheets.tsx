@@ -1,6 +1,15 @@
 import type { ReactNode } from 'react';
 import { EvidenceCrop } from '../../../components/evidence/EvidenceCrop';
 import type { Claim } from '../../../api/types';
+import {
+  attributeLabel,
+  basisLabel,
+  documentName,
+  entityLabel,
+  operandLabel,
+  readableText,
+} from '../../../api/labels';
+import { isCalculation } from '../FindingCalculation';
 import { VERDICT_LABEL } from '../../../design/tokens';
 import type { FindingScreenData } from '../findingData';
 import type { CopyMap, CutRect, Hotspot, HotspotAction } from './TemplateSheet';
@@ -12,6 +21,8 @@ import {
   formatChainage,
   NOT_REPORTED,
   reviewLabel,
+  revisionLabel,
+  anchorDocument,
   severityLabel,
   shortId,
   valueText,
@@ -42,8 +53,13 @@ const HISTORY_TITLE: Record<number, string> = {
   26: 'Observation resolved',
 };
 
-function claimText(claim: Claim | undefined, literal: string | undefined, unit: string | null | undefined) {
-  return claim ? `${claim.attribute}   ${valueText(literal ?? claim.literal, unit ?? claim.unit)}` : NOT_REPORTED;
+function claimText(
+  claim: Claim | undefined,
+  label: string,
+  literal: string | undefined,
+  unit: string | null | undefined,
+) {
+  return claim ? `${label}   ${valueText(literal ?? claim.literal, unit ?? claim.unit)}` : NOT_REPORTED;
 }
 
 function commonParts(d: FindingScreenData) {
@@ -60,6 +76,8 @@ function commonParts(d: FindingScreenData) {
     a1: finding.evidence_pair[1],
     verdict: VERDICT_LABEL[finding.verdict] ?? finding.verdict,
     rev: finding.evidence_pair[0]?.revision ?? NOT_REPORTED,
+    names: d.docNames,
+    text: readableText(finding.observation_text, d.docNames),
   };
 }
 
@@ -70,22 +88,26 @@ export function reviewSpanSheet(sheet: 11 | 12, d: FindingScreenData, ctx: Conte
   const hotspots: Hotspot[] = [];
 
   copy['64,156'] = `${p.sid}   /   ${f.rule_id}   /   ${p.place.label} ${p.place.value}`;
-  copy['62,181'] = { text: f.observation_text, width: 1150 };
+  copy['62,181'] = { text: p.text, width: 1150 };
   copy['65,257'] = { text: `Family ${f.family}   ·   confidence ${f.confidence_level} (categorical level, not a probability)`, width: 1150 };
   copy['81,444'] = p.sid;
   copy['81,472'] = { text: f.rule_id, width: 230, family: 'IBM Plex Mono', weight: 500 };
   copy['97,522.5'] = sheet === 12 ? reviewLabel(d.status) : severityLabel(f.severity);
 
-  copy['350,364'] = { text: p.a0?.doc_id ?? NOT_REPORTED, width: 314 };
+  // A calculation names each operand by its role (amount, quantity, rate); a comparison names the claim's field.
+  const calculation = isCalculation(f);
+  const fieldA = calculation ? operandLabel(p.claimA, 0) : attributeLabel(p.claimA?.attribute);
+  const fieldB = calculation ? operandLabel(p.claimB, 1) : attributeLabel(p.claimB?.attribute);
+  copy['350,364'] = { text: documentName(p.a0?.doc_id, p.names), width: 314 };
   copy['350,406'] = p.a0 ? anchorText(p.a0) : NOT_REPORTED;
-  copy['351,452'] = `Asset       ${p.claimA?.entity_key ?? NOT_REPORTED}`;
-  copy['351,481'] = claimText(p.claimA, f.values[0]?.literal, f.values[0]?.unit);
+  copy['351,452'] = { text: `Asset       ${entityLabel(p.claimA?.entity_key, p.names)}`, width: 314 };
+  copy['351,481'] = { text: claimText(p.claimA, fieldA, f.values[0]?.literal, f.values[0]?.unit), width: 314 };
   for (const x of [383, 450, 517]) copy[`${x},521`] = null;
 
-  copy['724,364'] = { text: p.a1?.doc_id ?? NOT_REPORTED, width: 314 };
+  copy['724,364'] = { text: documentName(p.a1?.doc_id, p.names), width: 314 };
   copy['724,406'] = p.a1 ? anchorText(p.a1) : NOT_REPORTED;
-  copy['725,452'] = `Asset       ${p.claimB?.entity_key ?? NOT_REPORTED}`;
-  copy['725,481'] = claimText(p.claimB, f.values[1]?.literal, f.values[1]?.unit);
+  copy['725,452'] = { text: `Asset       ${entityLabel(p.claimB?.entity_key, p.names)}`, width: 314 };
+  copy['725,481'] = { text: claimText(p.claimB, fieldB, f.values[1]?.literal, f.values[1]?.unit), width: 314 };
   for (const x of [757, 824, 891, 958]) copy[`${x},521`] = null;
 
   copy['1101,433'] = { text: `Governing source   ${f.governing_source ?? 'not determined'}`, width: 250 };
@@ -196,14 +218,14 @@ export function differenceSheet(d: FindingScreenData): FindingSheetResult {
   const f = p.finding;
   const copy: CopyMap = {
     '64,156': `${p.sid}   /   BASIS CHECK`,
-    '62,181': { text: f.observation_text, width: 1150 },
+    '62,181': { text: p.text, width: 1150 },
     '65,257': { text: f.suggested_action, width: 1150 },
-    '89,385': { text: p.a0?.doc_id ?? NOT_REPORTED, width: 560 },
-    '88,452': { text: `${formatChainage(p.claimA?.chainage_m)} m    /    ${p.claimA?.basis ?? NOT_REPORTED}`, width: 560 },
-    '89,508': { text: p.a0 ? `${p.a0.doc_id}   ·   ${anchorText(p.a0)}` : NOT_REPORTED, width: 560 },
-    '757,385': { text: p.a1?.doc_id ?? NOT_REPORTED, width: 560 },
-    '756,452': { text: `${formatChainage(p.claimB?.chainage_m)} m    /    ${p.claimB?.basis ?? NOT_REPORTED}`, width: 560 },
-    '757,508': { text: p.a1 ? `${p.a1.doc_id}   ·   ${anchorText(p.a1)}` : NOT_REPORTED, width: 560 },
+    '89,385': { text: documentName(p.a0?.doc_id, p.names), width: 560 },
+    '88,452': { text: `${formatChainage(p.claimA?.chainage_m)} m    /    basis ${basisLabel(p.claimA?.basis)}`, width: 560 },
+    '89,508': { text: p.a0 ? `${documentName(p.a0.doc_id, p.names)}   ·   ${anchorText(p.a0)}` : NOT_REPORTED, width: 560 },
+    '757,385': { text: documentName(p.a1?.doc_id, p.names), width: 560 },
+    '756,452': { text: `${formatChainage(p.claimB?.chainage_m)} m    /    basis ${basisLabel(p.claimB?.basis)}`, width: 560 },
+    '757,508': { text: p.a1 ? `${documentName(p.a1.doc_id, p.names)}   ·   ${anchorText(p.a1)}` : NOT_REPORTED, width: 560 },
     '89,644': null,
     '89,691': { text: `Verdict ${p.verdict}. Both values stay on the record with their basis.`, width: 1150 },
     '89,717': null,
@@ -223,11 +245,11 @@ export function authoritySheet(d: FindingScreenData): FindingSheetResult {
   const copy: CopyMap = {
     '64,156': `${p.sid}   /   APPLICABILITY REVIEW`,
     '62,181': 'Two authorities disagree',
-    '65,257': { text: f.observation_text, width: 1150 },
-    '89,385': { text: p.a0 ? `${p.a0.doc_id}   ·   ${p.a0.revision}` : NOT_REPORTED, width: 560 },
+    '65,257': { text: p.text, width: 1150 },
+    '89,385': { text: p.a0 ? anchorDocument(p.a0, p.names) : NOT_REPORTED, width: 560 },
     '88,452': { text: p.a0 ? anchorText(p.a0) : NOT_REPORTED, width: 560 },
     '89,508': { text: f.provision_ref ?? NOT_REPORTED, width: 560 },
-    '757,385': { text: p.a1 ? `${p.a1.doc_id}   ·   ${p.a1.revision}` : NOT_REPORTED, width: 560 },
+    '757,385': { text: p.a1 ? anchorDocument(p.a1, p.names) : NOT_REPORTED, width: 560 },
     '756,452': { text: p.a1 ? anchorText(p.a1) : NOT_REPORTED, width: 560 },
     '757,508': { text: p.a1 ? anchorText(p.a1) : NOT_REPORTED, width: 560 },
     '89,644': null,
@@ -250,11 +272,11 @@ export function reviewHistorySheet(sheet: 24 | 25 | 26, d: FindingScreenData, ct
     '64,156': `${p.sid}   /   REVIEW HISTORY`,
     '62,181': HISTORY_TITLE[sheet],
     '65,257': {
-      text: `${p.claimA?.entity_key ?? f.rule_id}   ·   ${p.place.label} ${p.place.value}   ·   Revision ${p.rev}`,
+      text: `${p.claimA ? entityLabel(p.claimA.entity_key, p.names) : f.rule_id}   ·   ${p.place.label} ${p.place.value}   ·   Revision ${p.rev}`,
       width: 1150,
     },
-    '925,474': p.a0?.doc_id ?? NOT_REPORTED,
-    '925,539': p.a1?.doc_id ?? NOT_REPORTED,
+    '925,474': documentName(p.a0?.doc_id, p.names),
+    '925,539': documentName(p.a1?.doc_id, p.names),
     '1125,474': p.a0 ? anchorText(p.a0) : NOT_REPORTED,
     '1125,539': p.a1 ? anchorText(p.a1) : NOT_REPORTED,
     '90,396': reviewLabel(d.status),
@@ -288,19 +310,19 @@ export function evidenceSheet(d: FindingScreenData): FindingSheetResult {
       : 'SOURCE EXCERPT   /   WORKBOOK CELL';
   const copy: CopyMap = {
     '64,156': `EVIDENCE   /   ${p.sid}   /   CLAIM A`,
-    '62,181': { text: `${p.a0?.doc_id ?? NOT_REPORTED}   ·   ${p.a0 ? anchorText(p.a0) : NOT_REPORTED}`, width: 1150 },
+    '62,181': { text: `${documentName(p.a0?.doc_id, p.names)}   ·   ${p.a0 ? anchorText(p.a0) : NOT_REPORTED}`, width: 1150 },
     '65,257': {
       text: `The highlighted region is the source of the value ${valueText(f.values[0]?.literal, f.values[0]?.unit)}.`,
       width: 1150,
     },
     '95,346': kicker,
-    '95,389': p.a0?.doc_id ?? NOT_REPORTED,
+    '95,389': documentName(p.a0?.doc_id, p.names),
     '962,435': valueText(f.values[0]?.literal, f.values[0]?.unit),
-    '1113,564': p.a0?.doc_id ?? NOT_REPORTED,
-    '1113,610': p.a0?.revision ?? NOT_REPORTED,
+    '1113,564': { text: documentName(p.a0?.doc_id, p.names), width: 230 },
+    '1113,610': p.a0 ? revisionLabel(p.a0.revision) : NOT_REPORTED,
     '1113,656': p.a0 ? anchorText(p.a0) : NOT_REPORTED,
-    '1113,702': p.claimA?.entity_key ?? NOT_REPORTED,
-    '1113,748': p.claimA?.basis ?? NOT_REPORTED,
+    '1113,702': { text: entityLabel(p.claimA?.entity_key, p.names), width: 230 },
+    '1113,748': basisLabel(p.claimA?.basis),
   };
   for (const key of hidden) copy[key] = null;
   const overlay = (

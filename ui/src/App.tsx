@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes, useMatch, useParams } from 'react-router-dom';
+import { matchPath, Navigate, Route, Routes, useLocation, useMatch, useParams } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { PillNav } from './components/kit';
 import { LandingPage } from './pages/landing/LandingPage';
@@ -14,7 +14,7 @@ import { ExportsPage, DraftLetterPage, WorkbookPreviewPage } from './pages/expor
 const NAV_ITEMS = [
   { to: '/', label: 'Home' },
   { to: '/intake', label: 'Intake' },
-  { to: '/workbench', label: 'Workbench' },
+  { to: '/workbench', label: 'Workbench', alsoActiveFor: ['/findings/:id'] },
   { to: '/coverage', label: 'Coverage' },
   { to: '/accuracy', label: 'Accuracy' },
   { to: '/rules', label: 'Rules' },
@@ -22,6 +22,39 @@ const NAV_ITEMS = [
   { to: '/matrix', label: 'Matrix' },
   { to: '/exports', label: 'Exports' },
 ];
+
+/** One document title per route, so the tab and the history say where the officer is. */
+const ROUTE_TITLES: readonly (readonly [string, string])[] = [
+  ['/', 'Home'],
+  ['/intake', 'Intake'],
+  ['/workbench', 'Workbench'],
+  ['/findings/:id', 'Finding'],
+  ['/coverage', 'Coverage record'],
+  ['/accuracy', 'Accuracy'],
+  ['/rules', 'Rule registry'],
+  ['/unmapped', 'Unmapped headers'],
+  ['/matrix', 'Structure comparison'],
+  ['/exports', 'Reports and exports'],
+  ['/exports/letter', 'Draft review letter'],
+  ['/exports/workbook', 'Review workbook'],
+];
+
+export function routeTitle(pathname: string): string {
+  for (const [pattern, title] of ROUTE_TITLES) {
+    const matched = matchPath({ path: pattern, end: true }, pathname);
+    if (!matched) continue;
+    const id = matched.params.id;
+    return id ? `${title} ${id.slice(0, 10)} · Roadster` : `${title} · Roadster`;
+  }
+  return 'Roadster';
+}
+
+function useRouteTitle() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    document.title = routeTitle(pathname);
+  }, [pathname]);
+}
 
 function FindingRoute() {
   const { id = '' } = useParams();
@@ -36,6 +69,7 @@ function fitScale(): number {
 }
 
 export function App() {
+  useRouteTitle();
   const [scale, setScale] = useState(fitScale);
   const intakeActive = useMatch('/intake') !== null;
   const [intakeVisited, setIntakeVisited] = useState(intakeActive);

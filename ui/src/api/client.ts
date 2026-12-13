@@ -267,20 +267,34 @@ export function exportUrl(projectId: string, kind: ExportKind): string {
   return `${API_BASE}/api/projects/${encodeURIComponent(projectId)}/export?kind=${kind}`;
 }
 
-/** Fetches the real export file and saves it. A refusal rejects with the API's "CODE: reason". */
-export async function downloadExport(projectId: string, kind: ExportKind): Promise<void> {
+/** Fetches the real export file. A refusal rejects with the API's "CODE: reason". */
+export async function fetchExport(projectId: string, kind: ExportKind): Promise<{ blob: Blob; filename: string }> {
   const response = await fetch(exportUrl(projectId, kind));
   if (!response.ok) {
     throw await errorFrom(response);
   }
   const disposition = response.headers.get('Content-Disposition') ?? '';
   const named = /filename="([^"]+)"/.exec(disposition);
-  const url = URL.createObjectURL(await response.blob());
+  return {
+    blob: await response.blob(),
+    filename: named?.[1] ?? `roadster-${kind}.${kind === 'workbook' ? 'xlsx' : 'pdf'}`,
+  };
+}
+
+/** Saves a fetched export file under its own name. */
+export function saveExport(blob: Blob, filename: string): void {
+  const url = URL.createObjectURL(blob);
   const anchor = document.createElement('a');
   anchor.href = url;
-  anchor.download = named?.[1] ?? `roadster-${kind}.${kind === 'workbook' ? 'xlsx' : 'pdf'}`;
+  anchor.download = filename;
   document.body.appendChild(anchor);
   anchor.click();
   anchor.remove();
   window.setTimeout(() => URL.revokeObjectURL(url), 0);
+}
+
+/** Fetches the real export file and saves it. A refusal rejects with the API's "CODE: reason". */
+export async function downloadExport(projectId: string, kind: ExportKind): Promise<void> {
+  const { blob, filename } = await fetchExport(projectId, kind);
+  saveExport(blob, filename);
 }

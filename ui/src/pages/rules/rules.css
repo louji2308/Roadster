@@ -30,6 +30,7 @@
 }
 
 .rg-display {
+  margin: 0;
   font-family: 'Lilita One', 'Bowlby One', sans-serif;
   font-weight: 400;
   font-size: 54px;
@@ -131,7 +132,6 @@
 
 
 .rg-restore {
-  position: absolute;
   height: 42px;
   padding: 0 16px;
   border: 1px solid #202722;
@@ -156,4 +156,73 @@
 
 .rg-restore {
   white-space: nowrap;
+}
+
+/* The tables flow under the heading, so a long rule name wraps instead of being clipped. */
+.rg-flow {
+  display: grid;
+  gap: 32px;
+  box-sizing: border-box;
+  padding: 200px 64px 64px;
+}
+
+.rg-block {
+  box-sizing: border-box;
+  padding: 24px 26px 8px;
+  background: #ffffff;
+  border: 1px solid #bdccc6;
+  border-radius: 18px;
+}
+
+.rg-block .rg-section {
+  margin: 0;
+}
+
+.rg-note {
+  margin: 8px 0 16px;
+  font-size: 15px;
+  color: #50605a;
+}
+
+.rg-table {
+  display: grid;
+}
+
+.rg-row {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 1.4fr) minmax(0, 1.2fr) minmax(0, 2.2fr);
+  gap: 16px;
+  align-items: start;
+  padding: 12px 12px;
+  border-bottom: 1px solid #bdccc6;
+  overflow-wrap: anywhere;
+}
+
+.rg-row--checks {
+  grid-template-columns: minmax(0, 3fr) repeat(3, minmax(0, 1fr));
+  align-items: center;
+}
+
+.rg-row--head {
+  background: #eef2ed;
+  border-bottom: 0;
+}
+
+.rg-source {
+  display: block;
+  margin-top: 4px;
+  font-size: 13px;
+  color: #50605a;
+}
+
+.rg-code.rg-source {
+  font-family: 'IBM Plex Mono', monospace;
+}
+
+.rg-row .rg-restore {
+  margin-top: 8px;
+}
+
+.rg-flow > .rg-alert {
+  margin: 0;
 }

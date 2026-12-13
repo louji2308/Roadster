@@ -1,9 +1,12 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import type { RefObject } from 'react';
 import type { Claim, Finding } from '../../api/types';
 import type { ReviewStatus } from '../../design/tokens';
 import { EvidenceCrop } from '../../components/evidence/EvidenceCrop';
 import { ReadMethodBadge } from '../../components/evidence/ReadMethodBadge';
 import { readMethodOf } from '../../api/readMethod';
+import { useDocNames } from '../../api/DocNames';
+import { claimLabel, operandLabel, sourceLabel } from '../../api/labels';
 import { saveReview } from './findingData';
 import { FindingCalculation, isCalculation } from './FindingCalculation';
 import { FindingFacts } from './FindingFacts';
@@ -33,6 +36,8 @@ export interface ReviewMessage {
 }
 
 export interface ReviewForm {
+  officerRef: RefObject<HTMLInputElement>;
+  reasonRef: RefObject<HTMLSelectElement>;
   officer: string;
   setOfficer: (value: string) => void;
   reason: ReasonCode | '';
@@ -58,15 +63,24 @@ export function useFindingReview(onSaved: () => void): ReviewForm {
   const [saved, setSaved] = useState<{ findingId: string; reason: ReasonCode | null } | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<ReviewMessage | null>(null);
+  const officerRef = useRef<HTMLInputElement>(null);
+  const reasonRef = useRef<HTMLSelectElement>(null);
+
+  /** Shows why nothing was saved and moves the cursor to the field that needs an answer, scrolling it into view. */
+  function refuse(finding: Finding, text: string, field: RefObject<HTMLElement>) {
+    setMessage({ findingId: finding.id, kind: 'alert', text });
+    field.current?.focus();
+    field.current?.scrollIntoView({ block: 'center' });
+  }
 
   async function act(finding: Finding, action: HotspotAction) {
     const status = ACTION_STATUS[action];
     if (action === 'notUseful' && !reason) {
-      setMessage({ findingId: finding.id, kind: 'alert', text: 'Choose a reason before marking the finding not useful.' });
+      refuse(finding, 'Choose a reason before marking the finding not useful. Nothing was saved.', reasonRef);
       return;
     }
     if (!officer.trim()) {
-      setMessage({ findingId: finding.id, kind: 'alert', text: 'Enter the officer name before saving the review.' });
+      refuse(finding, 'Enter the officer name before saving the review. Nothing was saved.', officerRef);
       return;
     }
     setBusy(true);
@@ -86,6 +100,8 @@ export function useFindingReview(onSaved: () => void): ReviewForm {
   }
 
   return {
+    officerRef,
+    reasonRef,
     officer,
     setOfficer,
     reason,
@@ -100,18 +116,24 @@ export function useFindingReview(onSaved: () => void): ReviewForm {
 }
 
 export function EvidenceFigures({ finding, claimsById }: { finding: Finding; claimsById: ReadonlyMap<string, Claim> }) {
+  const docNames = useDocNames();
+  const calculation = isCalculation(finding);
   if (finding.values.length === 0) {
     return <p className="rb-evidence__note">Extracted values: {NOT_REPORTED}.</p>;
   }
   return (
     <>
       {finding.values.map((value, index) => {
-        const anchor = claimsById.get(value.claim_id)?.anchor ?? finding.evidence_pair[index];
+        const claim = claimsById.get(value.claim_id);
+        const anchor = claim?.anchor ?? finding.evidence_pair[index];
         const unit = value.unit ? ` ${value.unit}` : '';
+        // A calculation labels each operand by its role (amount, quantity, rate); a comparison gives each source its own letter.
+        const label = calculation ? operandLabel(claim, index) : sourceLabel(index);
         return (
           <figure key={`${value.claim_id}-${index}`} className="rb-evidence__figure">
             <figcaption>
-              <strong>{index === 0 ? 'Source A' : 'Source B'}</strong>
+              <strong>{label}</strong>
+              {claim && <span>Claim: {claimLabel(claim, docNames)}</span>}
               <span>Extracted: {value.literal || NOT_REPORTED}{unit}</span>
               <span>Normalised: {value.normalized_decimal ? `${value.normalized_decimal}${unit}` : NOT_REPORTED}</span>
               {anchor && <ReadMethodBadge method={readMethodOf(anchor)} />}
@@ -128,21 +150,29 @@ export function ReviewControls({
   finding,
   form,
   showBarButtons,
+  announce = true,
 }: {
   finding: Finding;
   form: ReviewForm;
   showBarButtons: boolean;
+  /** False when the page already announces the review message elsewhere. */
+  announce?: boolean;
 }) {
   const message = form.messageFor(finding.id);
   return (
     <div className="rb-review" role="group" aria-label="Review controls">
       <label>
         Officer
-        <input value={form.officer} onChange={(e) => form.setOfficer(e.target.value)} />
+        <input
+          ref={form.officerRef}
+          value={form.officer}
+          aria-invalid={message?.kind === 'alert' && !form.officer.trim() ? true : undefined}
+          onChange={(e) => form.setOfficer(e.target.value)}
+        />
       </label>
       <label>
         Reason for not useful
-        <select value={form.reason} onChange={(e) => form.setReason(e.target.value as ReasonCode | '')}>
+        <select ref={form.reasonRef} value={form.reason} onChange={(e) => form.setReason(e.target.value as ReasonCode | '')}>
           <option value="">Choose a reason</option>
           {REASON_OPTIONS.map((option) => (
             <option key={option.code} value={option.code}>{option.label}</option>
@@ -159,7 +189,7 @@ export function ReviewControls({
             {item.label}
           </button>
         ))}
-      <p className="rb-review__message" role={message?.kind === 'alert' ? 'alert' : 'status'}>
+      <p className="rb-review__message" role={announce ? (message?.kind === 'alert' ? 'alert' : 'status') : undefined}>
         {message?.text ?? ''}
       </p>
     </div>
@@ -172,13 +202,14 @@ export interface FindingPanelProps {
   claimsById: ReadonlyMap<string, Claim>;
   form: ReviewForm;
   showBarButtons: boolean;
+  announce?: boolean;
 }
 
 /**
  * The selected finding's body: calculation (when it is one), source cards with crops fetched for
  * this finding only, facts, and the review controls. Used by the tree and by the direct finding page.
  */
-export function FindingPanel({ finding, status, claimsById, form, showBarButtons }: FindingPanelProps) {
+export function FindingPanel({ finding, status, claimsById, form, showBarButtons, announce = true }: FindingPanelProps) {
   return (
     <>
       {isCalculation(finding) && <FindingCalculation finding={finding} claimsById={claimsById} />}
@@ -187,7 +218,7 @@ export function FindingPanel({ finding, status, claimsById, form, showBarButtons
         <EvidenceFigures finding={finding} claimsById={claimsById} />
       </section>
       <FindingFacts finding={finding} status={status} />
-      <ReviewControls finding={finding} form={form} showBarButtons={showBarButtons} />
+      <ReviewControls finding={finding} form={form} showBarButtons={showBarButtons} announce={announce} />
     </>
   );
 }

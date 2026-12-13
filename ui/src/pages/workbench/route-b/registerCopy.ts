@@ -2,9 +2,11 @@ import type { ReactNode } from 'react';
 import type { CopyMap, CutRect, Hotspot } from './TemplateSheet';
 import type { WorkbenchData } from '../findingData';
 import { docIdOf, NOT_REPORTED, shortId } from './format';
-import { funnelOverlay } from './overlays';
+import { documentName, docTypeLabel, readableText } from '../../../api/labels';
+import { STAGES } from '../../intake/intakeModel';
+import { funnelOverlay, readabilityOverlay } from './overlays';
 import type { DocumentCoverageRecord, Finding, PackageFile } from '../../../api/types';
-import { isTypeUnconfirmed, typeLabel } from '../../intake/intakeModel';
+import { isTypeUnconfirmed } from '../../intake/intakeModel';
 
 export const PAGE_SIZE = 5;
 export const ROW_Y = [583, 636, 689, 742, 795];
@@ -13,7 +15,11 @@ export const ROW_Y = [583, 636, 689, 742, 795];
 export const PILL_ROW_CUT: CutRect = { x: 0, y: 95, w: 1440, h: 55 };
 /** The overview's "Where observations cluster" and "Review progress" cards, which show template placeholders only. */
 export const OVERVIEW_CUTS: CutRect[] = [PILL_ROW_CUT, { x: 60, y: 1096, w: 1320, h: 260 }];
-export const DOCUMENT_CUTS: CutRect[] = [PILL_ROW_CUT, { x: 84, y: 896, w: 762, h: 68 }];
+/** The page-readability card's placeholder bar is replaced by the page's own list (see documentSheet). */
+export const DOCUMENT_CUTS: CutRect[] = [PILL_ROW_CUT, { x: 84, y: 896, w: 762, h: 68, fill: '#ffffff' }];
+/** The "Open observation" pill sits on the next-for-review card; its card colour hides it when there is nothing to open. */
+const NEXT_CARD_FILL = '#ffe1d5';
+const NEXT_BUTTON_CUT: CutRect = { x: 776, y: 812, w: 260, h: 56, fill: NEXT_CARD_FILL };
 export const REGISTER_CUTS: CutRect[] = [PILL_ROW_CUT];
 
 /** Template cells of the register rows. The rows themselves are rendered from the API. */
@@ -41,8 +47,12 @@ function unreadCountOf(rows: DocumentRow[]): number | null {
   return rows.length === 0 ? null : rows.reduce((sum, row) => sum + row.unread, 0);
 }
 
-/** Pages read across the documents, or "not reported" unless every document has a page count. */
-function pagesReadOf(rows: DocumentRow[]): string {
+/**
+ * Pages read, from the run overview when the API gives one (the same counts the Run overview section
+ * shows); otherwise from the documents' page counts, or "not reported" unless every document has one.
+ */
+function pagesReadOf(rows: DocumentRow[], overview: WorkbenchData['overview']): string {
+  if (overview) return String(overview.counts.pages_read);
   if (rows.length === 0) return NOT_REPORTED;
   let read = 0;
   for (const { unread, file } of rows) {
@@ -69,9 +79,18 @@ export function pad2(value: number): string {
   return String(value).padStart(2, '0');
 }
 
-export function registerSheet(d: WorkbenchData, page: number): { copy: CopyMap; hotspots: Hotspot[] } {
+/** The template pill drawn for a control that has no finding behind it is covered, so no dead button is shown. */
+const INSPECT_CONFLICT_CUT: CutRect = { x: 306, y: 876, w: 220, h: 60 };
+const INSPECT_BASIS_CUT: CutRect = { x: 552, y: 876, w: 228, h: 60 };
+const REVIEW_FIRST_CUT: CutRect = { x: 55, y: 876, w: 210, h: 60 };
+
+export function registerSheet(
+  d: WorkbenchData,
+  page: number,
+): { copy: CopyMap; hotspots: Hotspot[]; cuts: CutRect[] } {
   const copy: CopyMap = {};
   const hotspots: Hotspot[] = [];
+  const cuts: CutRect[] = [];
   const counts = countBySeverity(d.all);
   copy['82,356'] = pad2(counts.CRITICAL);
   copy['416,356'] = pad2(counts.MAJOR);
@@ -94,44 +113,79 @@ export function registerSheet(d: WorkbenchData, page: number): { copy: CopyMap; 
   const basis = d.all.find((f) => f.verdict === 'LEGITIMATE_DIFFERENCE');
   copy['81,896.5'] = first ? `Review ${shortId(first.id)}   →` : 'Review the first observation   →';
 
-  hotspots.push({
-    key: 'review-first',
-    x: 75,
-    y: 884,
-    w: 230,
-    h: 40,
-    label: 'Review the first observation',
-    to: first ? `/findings/${encodeURIComponent(first.id)}` : undefined,
-    disabled: !first,
-  });
-  hotspots.push({
-    key: 'inspect-conflict',
-    x: 326,
-    y: 884,
-    w: 236,
-    h: 40,
-    label: 'Inspect edition conflict',
-    to: conflict ? `/findings/${encodeURIComponent(conflict.id)}` : undefined,
-    disabled: !conflict,
-  });
-  hotspots.push({
-    key: 'inspect-basis',
-    x: 573,
-    y: 884,
-    w: 236,
-    h: 40,
-    label: 'Inspect basis difference',
-    to: basis ? `/findings/${encodeURIComponent(basis.id)}` : undefined,
-    disabled: !basis,
-  });
+  if (first) {
+    hotspots.push({
+      key: 'review-first',
+      x: 63,
+      y: 885,
+      w: 194,
+      h: 44,
+      label: 'Review the first observation',
+      to: `/findings/${encodeURIComponent(first.id)}`,
+    });
+  } else {
+    cuts.push(REVIEW_FIRST_CUT);
+  }
+
+  // A control opens the finding it names, or it is not drawn: a pill that does nothing is not shown.
+  if (conflict) {
+    hotspots.push({
+      key: 'inspect-conflict',
+      x: 314,
+      y: 885,
+      w: 202,
+      h: 44,
+      label: 'Inspect edition conflict',
+      to: `/findings/${encodeURIComponent(conflict.id)}`,
+    });
+  } else {
+    cuts.push(INSPECT_CONFLICT_CUT);
+  }
+  if (basis) {
+    hotspots.push({
+      key: 'inspect-basis',
+      x: 561,
+      y: 885,
+      w: 207,
+      h: 44,
+      label: 'Inspect basis difference',
+      to: `/findings/${encodeURIComponent(basis.id)}`,
+    });
+  } else {
+    cuts.push(INSPECT_BASIS_CUT);
+  }
 
   copy['933,957'] = `${d.project.code}   /   REV ${rev}`;
-  return { copy, hotspots };
+  return { copy, hotspots, cuts };
 }
 
-export function overviewSheet(d: WorkbenchData): { copy: CopyMap; hotspots: Hotspot[]; overlay: ReactNode } {
+/** Review statuses as the Workbench counts them: any saved status other than OPEN is reviewed. */
+function reviewSummary(d: WorkbenchData): string {
+  const reviewed = d.all.filter((f) => d.statusById.has(f.id));
+  if (reviewed.length === 0) return 'No review has been saved for this run yet.';
+  const counts = new Map<string, number>();
+  for (const finding of reviewed) {
+    const status = d.statusById.get(finding.id) ?? 'OPEN';
+    counts.set(status, (counts.get(status) ?? 0) + 1);
+  }
+  const parts = [...counts].map(([status, count]) => `${count} ${reviewStatusWord(status)}`);
+  return `${reviewed.length} of ${d.all.length} observations reviewed: ${parts.join(', ')}. The API does not return who reviewed or when.`;
+}
+
+function reviewStatusWord(status: string): string {
+  return ({ CONFIRMED: 'confirmed', FOLLOW_UP: 'follow-up', NOT_USEFUL: 'not useful', RESOLVED: 'resolved' } as Record<string, string>)[status]
+    ?? status.toLowerCase().replace(/_/g, ' ');
+}
+
+export function overviewSheet(d: WorkbenchData): {
+  copy: CopyMap;
+  hotspots: Hotspot[];
+  overlay: ReactNode;
+  cuts: CutRect[];
+} {
   const copy: CopyMap = {};
   const hotspots: Hotspot[] = [];
+  const cuts: CutRect[] = [...OVERVIEW_CUTS];
   const rev = revisionOf(d.all);
   const total = d.all.length;
   const reviewed = d.all.filter((f) => d.statusById.has(f.id)).length;
@@ -142,13 +196,21 @@ export function overviewSheet(d: WorkbenchData): { copy: CopyMap; hotspots: Hots
   const rows = documentRowsOf(d);
   const unread = unreadCountOf(rows);
   const tiers = Object.values(countBySeverity(d.all)).filter((count) => count > 0).length;
-  const first = d.all[0];
+  // The next observation is the first without a saved review, in register order; a reviewed one is never offered again.
+  const next = d.all.find((f) => !d.statusById.has(f.id));
+  const overview = d.overview;
 
   copy['64,156'] = `WORKSPACE   /   ${d.project.code}   /   REV ${rev}`;
   copy['62,181'] = d.project.code;
   copy['65,257'] = `Design chainage ${d.chainage ?? NOT_REPORTED}`;
-  copy['84,526'] = pagesReadOf(rows);
-  copy['87,582'] = unread === null ? NOT_REPORTED : `${unread} ${unread === 1 ? 'unread page' : 'unread pages'}`;
+  copy['84,526'] = pagesReadOf(rows, overview);
+  if (overview) {
+    const pagesTotal = overview.counts.pages_read + overview.counts.pages_unread;
+    const unreadPages = overview.counts.pages_unread;
+    copy['87,582'] = `of ${pagesTotal} pages · ${unreadPages} ${unreadPages === 1 ? 'unread page' : 'unread pages'}`;
+  } else {
+    copy['87,582'] = unread === null ? NOT_REPORTED : `${unread} ${unread === 1 ? 'unread page' : 'unread pages'}`;
+  }
   copy['418,526'] = pad2(total);
   copy['421,582'] = tiers === 0 ? null : `Across ${tiers} severity ${tiers === 1 ? 'tier' : 'tiers'}`;
   copy['752,526'] = `${reviewed} / ${total}`;
@@ -160,33 +222,52 @@ export function overviewSheet(d: WorkbenchData): { copy: CopyMap; hotspots: Hots
   copy['641,765'] = String(survived);
   copy['641,801'] = String(total);
   copy['641,837'] = String(confirmed);
-  copy['781,712'] = first ? { text: first.observation_text, width: 440 } : NOT_REPORTED;
-  copy['781,759'] = first ? { text: first.suggested_action, width: 440 } : null;
+  if (next) {
+    copy['781,712'] = { text: readableText(next.observation_text, d.docNames), width: 440 };
+    copy['781,759'] = { text: next.suggested_action, width: 440 };
+  } else if (total === 0) {
+    copy['781,712'] = 'No observation in this run';
+    copy['781,759'] = null;
+  } else {
+    copy['781,712'] = 'Every observation has a saved review';
+    copy['781,759'] = { text: `${total} of ${total} reviewed. Open the register to read them.`, width: 440 };
+  }
   copy['781,782'] = null;
-  copy['102,1037'] = NOT_REPORTED;
-  copy['282,1037'] = NOT_REPORTED;
-  copy['512,1037'] = NOT_REPORTED;
-  for (const key of PROCESS_LINE_KEYS) copy[key] = null;
+  // Review activity reads the saved statuses. The API returns no officer or time for a review, so those say so.
+  const anyReviewed = d.all.some((f) => d.statusById.has(f.id));
+  copy['102,1037'] = anyReviewed ? 'not returned' : 'none yet';
+  copy['282,1037'] = anyReviewed ? 'not returned' : 'none yet';
+  copy['512,1037'] = { text: reviewSummary(d), width: 820 };
+  // The timeline names the pipeline's steps; a stored run has finished all of them. Step times are not reported.
+  PROCESS_LINE_KEYS.slice(1).forEach((key, index) => {
+    copy[key] = STAGES[index] ?? null;
+  });
+  copy[PROCESS_LINE_KEYS[0]] = { text: 'Run steps, all completed. Step times are not reported by the API.', width: 700 };
   copy['933,1409'] = `${d.project.code}   /   REV ${rev}`;
 
-  hotspots.push({
-    key: 'open-observation',
-    x: 790,
-    y: 820,
-    w: 230,
-    h: 40,
-    label: 'Open the next observation',
-    to: first ? `/findings/${encodeURIComponent(first.id)}` : undefined,
-    disabled: !first,
-  });
+  if (next) {
+    hotspots.push({
+      key: 'open-observation',
+      x: 790,
+      y: 820,
+      w: 230,
+      h: 40,
+      label: 'Open the next observation',
+      to: `/findings/${encodeURIComponent(next.id)}`,
+    });
+  } else {
+    // Nothing to open: the pill is covered instead of left as a button that does nothing.
+    cuts.push(NEXT_BUTTON_CUT);
+  }
   return {
     copy,
     hotspots,
+    cuts,
     overlay: funnelOverlay({ candidates: d.candidates, survived, raised: total, confirmed }),
   };
 }
 
-export function documentSheet(d: WorkbenchData): { copy: CopyMap; hotspots: Hotspot[] } {
+export function documentSheet(d: WorkbenchData): { copy: CopyMap; hotspots: Hotspot[]; overlay: ReactNode } {
   const copy: CopyMap = {};
   const rev = revisionOf(d.all);
   const revisions = new Map<string, string>();
@@ -208,20 +289,23 @@ export function documentSheet(d: WorkbenchData): { copy: CopyMap; hotspots: Hots
     ? 'No page needs a manual read.'
     : `${unread} ${unread === 1 ? 'page needs' : 'pages need'} a manual read.`;
   copy['65,257'] = unread === null ? 'Document coverage is unavailable.' : `${documentCount}. ${unreadText}`;
-  copy['90,866'] = unread ? { text: 'Coverage lists unread page numbers for each document.', width: 720 } : null;
+  copy['90,866'] = { text: 'Unread page numbers, by document.', width: 720 };
   copy['90,977'] = null;
   const rowY = [457, 506, 555, 604, 653, 702];
   rowY.forEach((y, index) => {
     const row = rows[index];
     if (!row) {
       for (const x of [100, 397, 578, 688, 792, 899]) copy[`${x},${y}`] = null;
+      if (index === 0) {
+        copy['100,457'] = { text: 'not reported: the run recorded no per-document coverage, so no document is listed.', width: 1150 };
+      }
       return;
     }
     const { doc, file, unread: unreadOnDocument } = row;
     const pages = file?.page_count;
     const count = observations.get(doc.doc_id) ?? 0;
-    copy[`100,${y}`] = file?.path ?? doc.doc_id;
-    copy[`397,${y}`] = file ? (isTypeUnconfirmed(file) ? 'Not confirmed' : typeLabel(file.document_type)) : NOT_REPORTED;
+    copy[`100,${y}`] = { text: file?.path ?? documentName(doc.doc_id, d.docNames), width: 280 };
+    copy[`397,${y}`] = file ? (isTypeUnconfirmed(file) ? 'Not confirmed' : docTypeLabel(file.document_type)) : NOT_REPORTED;
     copy[`578,${y}`] = pages === null || pages === undefined ? NOT_REPORTED : String(pages);
     copy[`688,${y}`] = pages === null || pages === undefined || unreadOnDocument > pages
       ? (unreadOnDocument === 0 ? 'None unread' : `${unreadOnDocument} unread`)
@@ -234,8 +318,19 @@ export function documentSheet(d: WorkbenchData): { copy: CopyMap; hotspots: Hots
     ? { text: `"${header.observed_header}" needs a field match.`, width: 480 }
     : 'All column headers are mapped.';
   copy['924,893'] = null;
+  // The page-readability card lists the unread pages of each document, or says why it cannot.
+  const unreadLines = rows
+    .filter((row) => (row.doc.unreadable_pages ?? []).length > 0)
+    .map((row) => `${row.file?.path ?? documentName(row.doc.doc_id, d.docNames)}: pages ${[...new Set(row.doc.unreadable_pages ?? [])].join(', ')}`);
+  const readability = rows.length === 0
+    ? 'not reported: the run recorded no per-document coverage, so page readability is not known.'
+    : unreadLines.length === 0
+      ? 'Every page of every document was read.'
+      : unreadLines.join('   ·   ');
+  const overlay = readabilityOverlay(readability);
   return {
     copy,
+    overlay,
     hotspots: [{ key: 'coverage', x: 925, y: 940, w: 210, h: 40, label: 'Inspect coverage', to: '/coverage' }],
   };
 }

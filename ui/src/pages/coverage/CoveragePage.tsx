@@ -1,6 +1,7 @@
 
 import { Link } from 'react-router-dom';
-import { getCoverage } from '../../api/client';
+import { getCoverage, getOverview } from '../../api/client';
+import { documentName, documentNames, pageClassLabel } from '../../api/labels';
 import type { CoverageRecord, CoverageResponse, DocumentCoverageRecord } from '../../api/types';
 import { StampBand, StatePanel } from '../../components/kit';
 import { plural, useProjectResource } from './useProjectResource';
@@ -8,8 +9,22 @@ import { AbstentionsPanel } from './AbstentionsPanel';
 import { MACHINE_GENERATED_COPY } from './TemplateCanvas';
 import './coverage.css';
 
+interface CoverageScreen {
+  coverage: CoverageResponse;
+  /** Document id to file name, from the run overview; empty when the overview is unavailable. */
+  names: Map<string, string>;
+}
+
+async function loadCoverageScreen(projectId: string): Promise<CoverageScreen> {
+  const [coverage, overview] = await Promise.all([
+    getCoverage(projectId),
+    getOverview(projectId).then((value) => value, () => null),
+  ]);
+  return { coverage, names: documentNames(overview?.documents) };
+}
+
 export function CoveragePage() {
-  const [resource, retry] = useProjectResource(getCoverage);
+  const [resource, retry] = useProjectResource(loadCoverageScreen);
   return (
     <div className="coverage-page">
       <StampBand text={MACHINE_GENERATED_COPY} />
@@ -27,25 +42,29 @@ export function CoveragePage() {
       {resource.state === 'empty' && (
         <StatePanel kind="empty" title="No coverage yet" text="Import a package to produce a coverage record." />
       )}
-      {resource.state === 'ready' && resource.data.records.length === 0 && (
+      {resource.state === 'ready' && resource.data.coverage.records.length === 0 && (
         <StatePanel kind="empty" title="No coverage records" text="The run recorded no coverage records." />
       )}
-      {resource.state === 'ready' && resource.data.records.length > 0 && <CoverageRecordView data={resource.data} />}
+      {resource.state === 'ready' && resource.data.coverage.records.length > 0 && (
+        <CoverageRecordView data={resource.data.coverage} names={resource.data.names} />
+      )}
       <AbstentionsPanel />
     </div>
   );
 }
 
-function CoverageRecordView({ data }: { data: CoverageResponse }) {
+function CoverageRecordView({ data, names }: { data: CoverageResponse; names: ReadonlyMap<string, string> }) {
   const records = data.records;
   const documents = data.documents ?? [];
   const unreadCount = documents.length > 0
     ? documents.reduce((sum, document) => sum + unreadablePages(document).length, 0)
     : new Set(records.flatMap((record) => unreadablePages(record))).size;
-  const unassessedCount = records.reduce((sum, record) => sum + record.unassessed, 0)
-    || documents.reduce((sum, document) => sum + document.unassessed, 0);
-
+  // The headline reads the Rules table below (and the Workbench's "Checked n of m"): one source, counted in items.
+  // A rule's items are the pages and sheets of the documents it reads, so one page can count under several rules.
+  const unassessedCount = records.reduce((sum, record) => sum + record.unassessed, 0);
   const eligibleCount = records.reduce((sum, record) => sum + record.eligible, 0);
+  // The Document table counts every page, sheet or document unit once. It is a different unit, so it is reported on its own line.
+  const documentUnassessed = documents.reduce((sum, document) => sum + document.unassessed, 0);
 
   const title = unreadCount > 0
     ? `${unreadCount} ${plural(unreadCount, 'page was', 'pages were')} not read`
@@ -61,21 +80,29 @@ function CoverageRecordView({ data }: { data: CoverageResponse }) {
       : eligibleCount === 0
         ? 'Every rule shows zero eligible inputs, so no rule result is claimed for this run.'
         : 'No eligible item was left unassessed.';
+  const documentNote = unreadCount === 0 && unassessedCount === 0 && documentUnassessed > 0
+    ? `${documentUnassessed} ${plural(documentUnassessed, 'unit', 'units')} (pages, sheets or whole documents) in the Document table ${plural(documentUnassessed, 'was', 'were')} not read; no rule reads ${plural(documentUnassessed, 'it', 'them')}.`
+    : null;
 
   return (
     <>
       <h2 className="coverage-headline">{title}</h2>
       <p className="coverage-lede">{lede}</p>
+      {documentNote && <p className="coverage-lede" data-testid="coverage-document-note">{documentNote}</p>}
+      <p className="coverage-note" data-testid="coverage-units">
+        Units: the Rules table counts items, meaning the pages and sheets of the documents each rule reads, so one page can count
+        under several rules. The Document table counts every page, sheet or document once.
+      </p>
 
       <h3 className="coverage-section">Rules</h3>
       <table className="coverage-table">
         <thead>
           <tr>
             <th scope="col">Rule</th>
-            <th scope="col" className="coverage-num">Eligible</th>
-            <th scope="col" className="coverage-num">Checked</th>
-            <th scope="col" className="coverage-num">Unassessed</th>
-            <th scope="col" className="coverage-num">Reviewed</th>
+            <th scope="col" className="coverage-num">Eligible (items)</th>
+            <th scope="col" className="coverage-num">Checked (items)</th>
+            <th scope="col" className="coverage-num">Unassessed (items)</th>
+            <th scope="col" className="coverage-num">Reviewed (findings)</th>
             <th scope="col">Unreadable pages</th>
           </tr>
         </thead>
@@ -100,7 +127,7 @@ function CoverageRecordView({ data }: { data: CoverageResponse }) {
           <tbody>
             {(data.pages ?? []).map((row) => (
               <tr key={row.page_class} data-page-class={row.page_class}>
-                <td className="coverage-doc">{row.page_class}</td>
+                <td className="coverage-doc" title={row.page_class}>{pageClassLabel(row.page_class)}</td>
                 <td className="coverage-num">{row.processed}</td>
                 <td className="coverage-num">{row.unreadable}</td>
                 <td className="coverage-num">{row.not_requested}</td>
@@ -115,7 +142,7 @@ function CoverageRecordView({ data }: { data: CoverageResponse }) {
         <ul className="coverage-page-list">
           {(data.unassessed_pages ?? []).map((page) => (
             <li key={`${page.doc_id}-${page.page}`}>
-              <span className="coverage-doc">{page.doc_id}</span> page {page.page} ({page.page_class}): {page.reason}
+              <span className="coverage-doc" title={page.doc_id}>{documentName(page.doc_id, names)}</span> page {page.page} ({pageClassLabel(page.page_class)}): {page.reason}
             </li>
           ))}
         </ul>
@@ -127,16 +154,16 @@ function CoverageRecordView({ data }: { data: CoverageResponse }) {
           <thead>
             <tr>
               <th scope="col">Document</th>
-              <th scope="col" className="coverage-num">Eligible</th>
-              <th scope="col" className="coverage-num">Checked</th>
-              <th scope="col" className="coverage-num">Unassessed</th>
+              <th scope="col" className="coverage-num">Eligible (units)</th>
+              <th scope="col" className="coverage-num">Checked (units)</th>
+              <th scope="col" className="coverage-num">Unassessed (units)</th>
               <th scope="col">Unreadable pages</th>
               <th scope="col">Flags</th>
             </tr>
           </thead>
           <tbody>
             {documents.map((document) => (
-              <DocumentRow key={document.doc_id} document={document} />
+              <DocumentRow key={document.doc_id} document={document} names={names} />
             ))}
           </tbody>
         </table>
@@ -169,12 +196,12 @@ function RuleRow({ record }: { record: CoverageRecord }) {
   );
 }
 
-function DocumentRow({ document }: { document: DocumentCoverageRecord }) {
+function DocumentRow({ document, names }: { document: DocumentCoverageRecord; names: ReadonlyMap<string, string> }) {
   const pages = unreadablePages(document);
   const flags = flagsOf(document);
   return (
     <tr data-document={document.doc_id}>
-      <td className="coverage-doc" title={document.doc_id}>{document.doc_id}</td>
+      <td className="coverage-doc" title={document.doc_id}>{documentName(document.doc_id, names)}</td>
       <td className="coverage-num">{document.eligible}</td>
       <td className="coverage-num">{document.checked}</td>
       <td className="coverage-num">{document.unassessed}</td>

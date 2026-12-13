@@ -52,3 +52,23 @@ export function funnelOverlay(values: FunnelValues): ReactNode {
     </>
   );
 }
+
+/** The page-readability card's text, set where the template's placeholder bar was. */
+export function readabilityOverlay(text: string): ReactNode {
+  return (
+    <div
+      data-testid="page-readability"
+      style={{
+        position: 'absolute',
+        left: 90,
+        top: 904,
+        width: 740,
+        fontFamily: "'Hanken Grotesk', Arial, sans-serif",
+        fontSize: 16,
+        lineHeight: '24px',
+      }}
+    >
+      {text}
+    </div>
+  );
+}

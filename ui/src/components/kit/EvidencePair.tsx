@@ -1,3 +1,4 @@
+import { basisLabel } from '../../api/labels';
 import type { ReactNode } from 'react';
 
 export interface EvidenceReading {
@@ -25,7 +26,7 @@ function Panel({ reading, side }: { reading: EvidenceReading; side: 'left' | 'ri
       {reading.badge}
       <span className="evidence__value tnum">{reading.value}</span>
       {reading.normalised && <span className="evidence__normalised">normalised: {reading.normalised}</span>}
-      {reading.basis && <span className="evidence__normalised">basis: {reading.basis}</span>}
+      {reading.basis && <span className="evidence__normalised">basis: {basisLabel(reading.basis)}</span>}
       <span className="muted">extracted from source; numbers copied, not inferred</span>
     </div>
   );

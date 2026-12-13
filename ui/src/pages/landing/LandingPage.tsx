@@ -20,7 +20,7 @@ export function LandingPage() {
   const mode = modeLabel(meta);
 
   return (
-    <main className="page" aria-label="Home">
+    <section className="page" aria-label="Home">
       <StampBand />
       {meta.status === 'error' && <StatePanel kind="error" title="API unreachable" text={meta.message} />}
       <div className="page__inner home">
@@ -34,7 +34,7 @@ export function LandingPage() {
             </p>
             <p className="muted">Data mode: {mode}</p>
             <div className="intake-actions">
-              <Link className="btn btn--filled" to="/intake">New workspace</Link>
+              <Link className="btn btn--filled" to="/intake?new=1">New workspace</Link>
               <Link className="btn btn--ghost" to="/workbench">Open workbench</Link>
             </div>
           </div>
@@ -54,6 +54,6 @@ export function LandingPage() {
           ))}
         </ol>
       </div>
-    </main>
+    </section>
   );
 }

@@ -33,8 +33,9 @@ function lineFor(claim: Claim): string {
 
 export function buildStructureMatrix(matrix: StructureMatrixResponse): StructureMatrix {
   const documents = [...new Set(matrix.rows.flatMap((row) => row.cells.map((cell) => cell.doc_id)))].sort();
-  const rows = matrix.rows.map((row): MatrixRow => ({
-    key: row.id,
+  // The row's own id plus its position: two rows can share a member set, and a React key must still be unique.
+  const rows = matrix.rows.map((row, index): MatrixRow => ({
+    key: `${row.id}#${index}`,
     label: row.label,
     chainage: row.chainage ?? null,
     status: row.status,

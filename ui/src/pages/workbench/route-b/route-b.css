@@ -282,11 +282,11 @@
   background: #ffffff;
   font-family: 'Hanken Grotesk', Arial, sans-serif;
 }
-.rb-excerpt img { display: block; max-width: 100%; max-height: 100%; margin: 0 auto; object-fit: contain; }
+.rb-excerpt img { display: block; width: 100%; max-width: none; height: 100%; min-height: 0; margin: 0 auto; object-fit: contain; border: 0; border-radius: 0; }
 .rb-excerpt .rb-evidence__note { padding: 8px 10px; font-size: 12px; line-height: 1.35; }
 .rb-facts__wide { grid-column: 1 / -1; }
 .rb-evidence__figure { margin: 0; display: grid; gap: 6px; }
-.rb-evidence__image { max-width: 100%; border: 1px solid #000; border-radius: 20px; background: #ffffff; }
+.rb-evidence__image { display: block; width: 100%; max-width: 960px; height: auto; min-height: 160px; object-fit: contain; border: 1px solid #000; border-radius: 20px; background: #ffffff; }
 .rb-evidence__note { margin: 0; }
 .rb-evidence__figure figcaption { display: grid; gap: 2px; font-family: 'Hanken Grotesk', Arial, sans-serif; font-size: 15px; }
 

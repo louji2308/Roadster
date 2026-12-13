@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { Finding } from '../../api/types';
+import { useReadable } from '../../api/DocNames';
 import type { ReviewStatus } from '../../design/tokens';
 import { NOT_REPORTED, reviewLabel, severityLabel, shortId } from './route-b/format';
 import {
@@ -36,6 +37,7 @@ function countsText(counts: TreeCounts, filtered: boolean): string {
  * collapsed one stays collapsed until the reviewer opens it or a selection inside it is made.
  */
 export function FindingsTree({ tree, statusById, selected, filtered }: FindingsTreeProps) {
+  const readable = useReadable();
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set());
   const selectedId = selected?.id ?? null;
 
@@ -111,7 +113,7 @@ export function FindingsTree({ tree, statusById, selected, filtered }: FindingsT
                                 data-finding-id={finding.id}
                               >
                                 <span className="ftree__leaf-id">{shortId(finding.id)}</span>
-                                <span className="ftree__leaf-text">{finding.observation_text || NOT_REPORTED}</span>
+                                <span className="ftree__leaf-text">{finding.observation_text ? readable(finding.observation_text) : NOT_REPORTED}</span>
                                 <span className="ftree__leaf-meta">
                                   {severityLabel(finding.severity)} · {reviewLabel(statusOf(finding, statusById))}
                                 </span>

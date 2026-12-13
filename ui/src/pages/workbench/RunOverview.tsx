@@ -1,10 +1,8 @@
-import { getOverview, isRouteUnavailable } from '../../api/client';
 import type { FindingFilter } from '../../api/client';
 import type { LabelledCount, OverviewDocument, RunOverviewResponse } from '../../api/types';
-import { NOT_RUN_COPY } from '../../api/workspace';
-import { StampBand, StatePanel } from '../../components/kit';
+import { StampBand } from '../../components/kit';
 import { VERDICT_LABEL } from '../../design/tokens';
-import { useProjectResource } from '../coverage/useProjectResource';
+import { docTypeLabel } from '../../api/labels';
 import { NOT_REPORTED, severityLabel } from './route-b/format';
 import './runOverview.css';
 
@@ -46,6 +44,8 @@ export function textOr(value: string | null | undefined): string {
 }
 
 interface RunOverviewProps {
+  /** The overview the workbench already loaded; the workspace summary above reads the same one. Null when the API has none. */
+  overview: RunOverviewResponse | null;
   filter: FindingFilter;
   /** Rule ids the findings list offers in its Rule filter. */
   rules: readonly string[];
@@ -53,58 +53,8 @@ interface RunOverviewProps {
   onFilter: (next: FindingFilter) => void;
 }
 
-async function loadOverview(projectId: string): Promise<RunOverviewResponse | null> {
-  try {
-    return await getOverview(projectId);
-  } catch (error) {
-    if (isRouteUnavailable(error)) return null;
-    throw error;
-  }
-}
-
-export function RunOverview({ filter, rules, onFilter }: RunOverviewProps) {
-  const [resource, retry] = useProjectResource(loadOverview);
-
-  if (resource.state === 'loading') {
-    return (
-      <section className="run-overview" aria-label="Run overview">
-        <StatePanel kind="loading" title="Loading run overview" text="Reading the run's counts from the API." />
-      </section>
-    );
-  }
-
-  if (resource.state === 'error') {
-    return (
-      <section className="run-overview" aria-label="Run overview">
-        <section className="run-overview__alert" role="alert">
-          <h2>Run overview unavailable</h2>
-          <p>{resource.message}</p>
-          <p>The workspace summary and observation register are still available.</p>
-          <div>
-            <button type="button" onClick={retry}>Try again</button>
-          </div>
-        </section>
-      </section>
-    );
-  }
-
-  if (resource.state === 'not-run') {
-    return (
-      <section className="run-overview" aria-label="Run overview">
-        <StatePanel kind="empty" title="Not run" text={NOT_RUN_COPY} />
-      </section>
-    );
-  }
-
-  if (resource.state === 'empty') {
-    return (
-      <section className="run-overview" aria-label="Run overview">
-        <StatePanel kind="empty" title="No project loaded" text="Import a project from Intake, then run the check." />
-      </section>
-    );
-  }
-
-  if (resource.data === null) {
+export function RunOverview({ overview, filter, rules, onFilter }: RunOverviewProps) {
+  if (overview === null) {
     return (
       <section className="run-overview" aria-label="Run overview">
         <p className="run-overview__muted">
@@ -114,7 +64,7 @@ export function RunOverview({ filter, rules, onFilter }: RunOverviewProps) {
     );
   }
 
-  return <OverviewBody overview={resource.data} filter={filter} rules={rules} onFilter={onFilter} />;
+  return <OverviewBody overview={overview} filter={filter} rules={rules} onFilter={onFilter} />;
 }
 
 function OverviewBody({ overview, filter, rules, onFilter }: RunOverviewProps & { overview: RunOverviewResponse }) {
@@ -296,7 +246,7 @@ function DocumentTable({ documents }: { documents: readonly OverviewDocument[] }
           {documents.map((document) => (
             <tr key={document.doc_id}>
               <td>{document.label}</td>
-              <td>{textOr(document.document_type)}</td>
+              <td>{docTypeLabel(textOr(document.document_type))}</td>
               <td>{textOr(document.revision)}</td>
               <td>{document.findings}</td>
               <td>{`${document.pages_read} of ${document.pages_read + document.pages_unread}`}</td>

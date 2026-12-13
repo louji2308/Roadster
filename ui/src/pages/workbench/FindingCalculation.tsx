@@ -1,4 +1,6 @@
 import type { Anchor, Claim, Finding } from '../../api/types';
+import { useDocNames, useReadable } from '../../api/DocNames';
+import { boxText, claimLabel, operandLabel } from '../../api/labels';
 import { anchorDocument, anchorText, NOT_REPORTED } from './route-b/format';
 import { canonicalFamily } from './findingTree';
 import './findingCalculation.css';
@@ -10,19 +12,6 @@ export function isCalculation(finding: Finding): boolean {
   return CALCULATION_FAMILIES.has(canonicalFamily(finding));
 }
 
-/** "quantity" from "quantity_m", and a plain label for any attribute the run names. */
-function humanize(attribute: string): string {
-  const words = attribute.replace(/[_-]+/g, ' ').trim().toLowerCase();
-  return words ? words.charAt(0).toUpperCase() + words.slice(1) : '';
-}
-
-function operandLabel(claim: Claim | undefined, index: number): string {
-  const attribute = claim?.attribute ? humanize(claim.attribute) : '';
-  const key = claim?.entity_key ?? '';
-  if (!attribute && !key) return `Operand ${index + 1}`;
-  return [`Operand ${index + 1}`, attribute, key].filter(Boolean).join(' · ');
-}
-
 /** The box or cell the run recorded for this operand, or null when it recorded none. */
 export function recordedPlace(anchor: Anchor | undefined): string | null {
   if (!anchor) return null;
@@ -32,7 +21,7 @@ export function recordedPlace(anchor: Anchor | undefined): string | null {
   }
   if ('page' in location) {
     const box = Array.isArray(location.bbox) && location.bbox.length === 4 ? location.bbox : null;
-    return box ? `p. ${location.page} · box ${box.join(', ')}` : null;
+    return box ? `p. ${location.page} · box ${boxText(box)}` : null;
   }
   return null;
 }
@@ -51,11 +40,13 @@ function refusalOf(claim: Claim | undefined): string {
  */
 export function FindingCalculation({ finding, claimsById }: { finding: Finding; claimsById: ReadonlyMap<string, Claim> }) {
   const rounding = finding.rounding;
+  const docNames = useDocNames();
+  const readable = useReadable();
   return (
     <section className="rb-calc" aria-labelledby="finding-calc-title">
       <h2 id="finding-calc-title">Calculation</h2>
       <p className="rb-calc__statement">
-        <strong>Comparison:</strong> {finding.observation_text || NOT_REPORTED}
+        <strong>Comparison:</strong> {finding.observation_text ? readable(finding.observation_text) : NOT_REPORTED}
       </p>
       {rounding && (
         <p className="rb-calc__rounding">
@@ -74,14 +65,15 @@ export function FindingCalculation({ finding, claimsById }: { finding: Finding; 
             const unit = value.unit ? ` ${value.unit}` : '';
             return (
               <li key={`${value.claim_id}-${index}`} className="rb-calc__operand">
-                <strong>{operandLabel(claim, index)}</strong>
+                <strong>{`Operand ${index + 1} · ${operandLabel(claim, index)}`}</strong>
+                {claim && <span>Claim: {claimLabel(claim, docNames)}</span>}
                 <span>Extracted: {value.literal || NOT_REPORTED}{unit}</span>
                 <span>Normalised: {value.normalized_decimal ? `${value.normalized_decimal}${unit}` : NOT_REPORTED}</span>
                 {place ? (
                   <span>Recorded place: {place}</span>
                 ) : (
                   <>
-                    <span>Recorded place: {NOT_REPORTED}. Reference: {anchorDocument(anchor)} · {anchorText(anchor)}</span>
+                    <span>Recorded place: {NOT_REPORTED}. Reference: {anchorDocument(anchor, docNames)} · {anchorText(anchor)}</span>
                     <span>Why no place: {refusalOf(claim)}</span>
                   </>
                 )}

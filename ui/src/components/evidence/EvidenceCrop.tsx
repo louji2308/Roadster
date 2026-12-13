@@ -11,9 +11,6 @@ type CropState =
 function reasonOf(error: unknown): string {
   const raw = error instanceof Error ? error.message : 'the evidence page could not be read';
   const reason = raw.replace(/^[A-Z][A-Z0-9_]*:\s*/, '');
-  if (reason === 'the cited region on the page is empty') {
-    return 'no position on the page was recorded for this value, so no region can be drawn';
-  }
   return reason;
 }
 

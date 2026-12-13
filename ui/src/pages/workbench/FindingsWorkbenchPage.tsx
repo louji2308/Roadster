@@ -3,6 +3,8 @@ import { Link, useSearchParams } from 'react-router-dom';
 import type { FindingFilter } from '../../api/client';
 import type { Finding } from '../../api/types';
 import { isNotRunMessage, NOT_RUN_COPY } from '../../api/workspace';
+import { DocNamesProvider } from '../../api/DocNames';
+import { readableText } from '../../api/labels';
 import { SEVERITIES, VERDICTS, VERDICT_LABEL } from '../../design/tokens';
 import type { ReviewStatus } from '../../design/tokens';
 import { StatePanel } from '../../components/kit';
@@ -15,7 +17,6 @@ import { TemplateSheet } from './route-b/TemplateSheet';
 import {
   DOCUMENT_CUTS,
   documentSheet,
-  OVERVIEW_CUTS,
   overviewSheet,
   PAGE_SIZE,
   REGISTER_CUTS,
@@ -54,6 +55,15 @@ export function FindingsWorkbenchPage() {
   const data = state.data;
   const review = useFindingReview(() => state.reload());
   const runId = data?.runId ?? null;
+
+  /** Moves the list into view; a filter picked from the strip at the page bottom would otherwise change something out of sight. */
+  function showList() {
+    window.setTimeout(() => {
+      const list = document.getElementById('findings-list');
+      list?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      list?.focus({ preventScroll: true });
+    }, 0);
+  }
 
   function clearSelection() {
     const next = new URLSearchParams(search);
@@ -132,7 +142,7 @@ export function FindingsWorkbenchPage() {
   }
 
   const tableArea = listView ? (
-    <TemplateSheet sheet={10} copy={register.copy} hotspots={register.hotspots} cuts={REGISTER_CUTS}>
+    <TemplateSheet sheet={10} copy={register.copy} hotspots={register.hotspots} cuts={[...REGISTER_CUTS, ...register.cuts]}>
       <ol className="rb-rows" aria-label="Findings">
         {shown.map((finding, index) => (
           <li key={finding.id} style={{ top: ROW_Y[index] - 12 }}>
@@ -141,7 +151,7 @@ export function FindingsWorkbenchPage() {
               aria-label={`Open finding ${shortId(finding.id)} ${finding.rule_id}`}
             />
             <span className="rb-row__cell rb-row__id">{shortId(finding.id)}</span>
-            <span className="rb-row__cell rb-row__text">{finding.observation_text}</span>
+            <span className="rb-row__cell rb-row__text">{readableText(finding.observation_text, data.docNames)}</span>
             <span className="rb-row__cell rb-row__meta">{rowMeta(finding)}</span>
             <span className="rb-row__cell rb-row__chainage">{findingChainage(finding, data.claimsById)}</span>
             <span className="rb-row__cell rb-row__severity">{severityLabel(finding.severity)}</span>
@@ -201,6 +211,7 @@ export function FindingsWorkbenchPage() {
   );
 
   return (
+    <DocNamesProvider names={data.docNames}>
     <section className="rb-page" aria-labelledby="workbench-title">
       <h1 id="workbench-title" className="rb-sr-only">Officer Workbench</h1>
       <div className="rb-banner" role="note">
@@ -286,12 +297,29 @@ export function FindingsWorkbenchPage() {
         />
       ) : null}
 
-      {listView || data.all.length > 0 ? tableArea : null}
+      {listView || data.all.length > 0 ? (
+        <div id="findings-list" tabIndex={-1}>{tableArea}</div>
+      ) : null}
 
-      <TemplateSheet sheet={8} copy={overview.copy} hotspots={overview.hotspots} overlay={overview.overlay} cuts={OVERVIEW_CUTS} />
-      <TemplateSheet sheet={9} copy={documents.copy} hotspots={documents.hotspots} cuts={DOCUMENT_CUTS} />
-      <RunOverview filter={filter} rules={rules} onFilter={changeFilter} />
+      <TemplateSheet sheet={8} copy={overview.copy} hotspots={overview.hotspots} overlay={overview.overlay} cuts={overview.cuts} />
+      <TemplateSheet
+        sheet={9}
+        copy={documents.copy}
+        hotspots={documents.hotspots}
+        overlay={documents.overlay}
+        cuts={DOCUMENT_CUTS}
+      />
+      <RunOverview
+        overview={data.overview}
+        filter={filter}
+        rules={rules}
+        onFilter={(next) => {
+          changeFilter(next);
+          showList();
+        }}
+      />
     </section>
+    </DocNamesProvider>
   );
 }
 

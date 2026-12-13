@@ -64,6 +64,8 @@ export interface CutRect {
   y: number;
   w: number;
   h: number;
+  /** The colour of the card the cut sits on; the page background when omitted. */
+  fill?: string;
 }
 
 function inCut(span: TemplateSpan, cuts: CutRect[]): boolean {
@@ -82,15 +84,17 @@ interface SheetProps {
   overlay?: ReactNode;
   /** Template-only artwork and text removed from the sheet (for example, decorative placeholders). */
   cuts?: CutRect[];
+  /** The region's accessible name. The template's own label names sample artwork, so a page that has its own name passes it. */
+  label?: string;
 }
 
-export function TemplateSheet({ sheet, copy = {}, hotspots = [], onAction, children, overlay, cuts = [] }: SheetProps) {
+export function TemplateSheet({ sheet, copy = {}, hotspots = [], onAction, children, overlay, cuts = [], label }: SheetProps) {
   const data = TEMPLATE_SHEETS[sheet];
   return (
     <div
       className="rb-window"
       role="region"
-      aria-label={data.label}
+      aria-label={label ?? data.label}
       data-sheet={sheet}
       style={{ height: data.height - APP_HEADER_CUT }}
     >
@@ -111,7 +115,7 @@ export function TemplateSheet({ sheet, copy = {}, hotspots = [], onAction, child
           <div
             key={`${cut.x},${cut.y}`}
             aria-hidden="true"
-            style={{ position: 'absolute', left: cut.x, top: cut.y, width: cut.w, height: cut.h, background: 'var(--paper)' }}
+            style={{ position: 'absolute', left: cut.x, top: cut.y, width: cut.w, height: cut.h, background: cut.fill ?? 'var(--paper)' }}
           />
         ))}
         {overlay}

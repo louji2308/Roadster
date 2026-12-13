@@ -191,12 +191,14 @@ function AbstentionList({ screen }: { screen: AbstentionScreen }) {
                         {plural(item.claim_ids.length, 'claim', 'claims')}
                       </summary>
                       <ul className="abstentions-claims">
-                        {item.claim_ids.map((claimId) => {
+                        {item.claim_ids.map((claimId, claimIndex) => {
+                          // A claim is named by its place in this abstention and its document, never by its internal id.
+                          const name = `Claim ${claimIndex + 1} of ${item.claim_ids.length}, ${documentsText(item.doc_ids, labels)}`;
                           // Only claims anchored on a PDF page get a crop button; others are plain text.
                           if (!pdfClaimIds(item).has(claimId)) {
                             return (
                               <li key={claimId}>
-                                <span className="abstentions-claim-text">{claimId}</span>
+                                <span className="abstentions-claim-text">{name} (not on a PDF page, so no page image)</span>
                               </li>
                             );
                           }
@@ -209,9 +211,9 @@ function AbstentionList({ screen }: { screen: AbstentionScreen }) {
                                 aria-expanded={open}
                                 onClick={() => toggleClaim(claimId)}
                               >
-                                {claimId}
+                                {name}
                               </button>
-                              {open && <EvidenceCrop claimId={claimId} label={claimId} />}
+                              {open && <EvidenceCrop claimId={claimId} label={name} />}
                             </li>
                           );
                         })}

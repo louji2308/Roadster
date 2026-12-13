@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button, SeverityBadge, StampBand, StatePanel } from '../../components/kit';
+import { docTypeLabel } from '../../api/labels';
 import { shortId } from '../workbench/route-b/format';
 import { MACHINE_GENERATED_COPY } from '../coverage/TemplateCanvas';
 import { useProjectResource } from '../coverage/useProjectResource';
@@ -134,10 +135,10 @@ function MatrixTable({ rows, derived }: { rows: MatrixRow[]; derived: DerivedMat
           <tr>
             <th scope="col">Structure</th>
             <th scope="col">Chainage</th>
-            {derived.columns.map((column) => (
-              <th scope="col" key={column.docId} className="matrix-col">
+            {derived.columns.map((column, columnIndex) => (
+              <th scope="col" key={`${columnIndex}:${column.docId}`} className="matrix-col">
                 <span className="matrix-col__label">{column.label ?? NOT_REPORTED}</span>
-                <span className="matrix-col__meta">Type: {column.documentType ?? NOT_REPORTED}</span>
+                <span className="matrix-col__meta">Type: {docTypeLabel(column.documentType)}</span>
                 <span className="matrix-col__meta">Revision: {column.revision ?? NOT_REPORTED}</span>
                 {column.revisionSeries && <span className="matrix-chip">revision series</span>}
               </th>
@@ -153,23 +154,23 @@ function MatrixTable({ rows, derived }: { rows: MatrixRow[]; derived: DerivedMat
                 {row.reason && <span className="matrix-col__meta">{row.reason}</span>}
               </th>
               <td>{row.chainage ?? NOT_REPORTED}</td>
-              {derived.columns.map((column) => {
+              {derived.columns.map((column, columnIndex) => {
                 const cell = row.cells[column.docId];
                 if (!cell) {
                   return (
-                    <td key={column.docId} className="matrix-cell matrix-cell--empty">
+                    <td key={`${columnIndex}:${column.docId}`} className="matrix-cell matrix-cell--empty">
                       <span className="matrix-empty">{NOT_REPORTED}</span>
                     </td>
                   );
                 }
                 const refs = findingsForClaims(cell.claimIds, derived.byClaim);
                 return (
-                  <td key={column.docId} className={refs.length > 0 ? 'matrix-cell matrix-cell--flagged' : 'matrix-cell'}>
-                    {cell.lines.map((line) => (
-                      <div key={line}>{line}</div>
+                  <td key={`${columnIndex}:${column.docId}`} className={refs.length > 0 ? 'matrix-cell matrix-cell--flagged' : 'matrix-cell'}>
+                    {cell.lines.map((line, lineIndex) => (
+                      <div key={`${lineIndex}:${line}`}>{line}</div>
                     ))}
-                    {refs.map((ref) => (
-                      <span className="matrix-flag" key={ref.id}>
+                    {refs.map((ref, refIndex) => (
+                      <span className="matrix-flag" key={`${refIndex}:${ref.id}`}>
                         <SeverityBadge severity={ref.severity} />
                         <span className="matrix-flag__rule">{ref.ruleId}</span>
                         <Link className="matrix-link" to={`/findings/${encodeURIComponent(ref.id)}`}>

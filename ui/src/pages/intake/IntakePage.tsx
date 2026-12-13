@@ -9,6 +9,7 @@ import { messageOf, useServerMeta } from '../landing/template/serverState';
 import { AddPackageScreen, IdentifyScreen, ReviewScreen } from './IntakeEntryScreens';
 import { ProcessingScreen, RunPausedScreen } from './IntakeRunScreens';
 import {
+  EMPTY_DRAFT,
   buildProject,
   draftFromProject,
   loadDraft,
@@ -33,14 +34,17 @@ export function IntakePage({ active }: { active: boolean }) {
   const location = useLocation();
   const navigate = useNavigate();
   const requestedStep = parseStep(new URLSearchParams(location.search).get('step'));
+  const wantsNew = new URLSearchParams(location.search).get('new') === '1';
   const [entryStep] = useState(requestedStep);
+  // A visit to Intake that names no step, or asks for a new workspace, starts at a blank Identify form.
+  // A stored workspace is reopened only by a link that names its step (for example ?step=review).
+  const [startsBlank] = useState(wantsNew || requestedStep === null);
   const [step, setStep] = useState<Step>(entryStep ?? 'identify');
   const route = useRef({ active, navigate });
-  const resumePackage = useRef(false);
   const meta = useServerMeta();
   const mode = modeLabel(meta);
 
-  const [draft, setDraft] = useState<IntakeDraft>(loadDraft);
+  const [draft, setDraft] = useState<IntakeDraft>(() => (startsBlank ? { ...EMPTY_DRAFT } : loadDraft()));
   const [project, setProject] = useState<Project | null>(null);
   const [zipFiles, setZipFiles] = useState<File[]>([]);
   const [manifest, setManifest] = useState<PackageManifest | null>(null);
@@ -76,9 +80,24 @@ export function IntakePage({ active }: { active: boolean }) {
     saveDraft(draft);
   }, [draft]);
 
-  // On the first visit, restore the selected workspace when the browser has one.
+  // "New workspace" while Intake is already open: forget the open workspace and return to a blank Identify form.
+  useLayoutEffect(() => {
+    if (!active || !wantsNew) return;
+    setDraft({ ...EMPTY_DRAFT });
+    setProject(null);
+    setManifest(null);
+    setZipFiles([]);
+    setJob(null);
+    setError(null);
+    setTypeNotice(null);
+    setUploadFraction(null);
+    setStep('identify');
+    navigate('/intake?step=identify', { replace: true });
+  }, [active, wantsNew, location.key, navigate]);
+
+  // When a link names a step after Identify, restore the selected workspace the browser has.
   useEffect(() => {
-    if (project !== null || entryStep === 'identify') return;
+    if (project !== null || entryStep === null || entryStep === 'identify') return;
     let pending = true;
     listProjects()
       .then((listed) => {
@@ -86,7 +105,6 @@ export function IntakePage({ active }: { active: boolean }) {
         const found = pickWorkspace(listed.items);
         if (found === null) return;
         rememberWorkspace(found.id);
-        resumePackage.current = entryStep === null;
         setProject(found);
         // Keep what the officer already typed for this workspace; fill the rest from the server.
         setDraft((current) => (current.code.trim() === found.code ? current : draftFromProject(found)));
@@ -107,25 +125,21 @@ export function IntakePage({ active }: { active: boolean }) {
       .then((stored) => {
         if (!active) return;
         setManifest(stored);
-        if (resumePackage.current) goTo('review', true);
       })
       .catch((caught: unknown) => {
         if (!active) return;
         const missing = caught instanceof Error && caught.message.startsWith('NO_PACKAGE:');
         if (!missing) setError(messageOf(caught));
-        if (resumePackage.current) goTo('package', true);
       });
     return () => {
       active = false;
     };
-  }, [goTo, project]);
+  }, [project]);
 
   const patch = (next: Partial<IntakeDraft>) => setDraft((current) => ({ ...current, ...next }));
 
   const chainage = parseChainage(draft.chainage);
-  const chainageError = draft.chainage.trim() !== '' && !chainage.ok
-    ? 'Chainage must read like 0+000 to 5+000.'
-    : null;
+  const chainageError = draft.chainage.trim() !== '' && !chainage.ok ? chainage.message : null;
 
   function chooseZip(files: File[]) {
     setZipFiles(files);
@@ -142,7 +156,6 @@ export function IntakePage({ active }: { active: boolean }) {
       const created = await createProject(buildProject(draft, meta.value.mode, chainage.limits));
       if (!alive.current) return;
       rememberWorkspace(created.id);
-      resumePackage.current = false;
       setProject(created);
       setManifest(null);
       setZipFiles([]);
