@@ -261,12 +261,14 @@ export async function restoreRule(ruleId: string): Promise<RuleRestoreResponse> 
   });
 }
 
-export function exportUrl(projectId: string, kind: 'letter' | 'workbook'): string {
+export type ExportKind = 'letter' | 'workbook' | 'dashboard';
+
+export function exportUrl(projectId: string, kind: ExportKind): string {
   return `${API_BASE}/api/projects/${encodeURIComponent(projectId)}/export?kind=${kind}`;
 }
 
 /** Fetches the real export file and saves it. A refusal rejects with the API's "CODE: reason". */
-export async function downloadExport(projectId: string, kind: 'letter' | 'workbook'): Promise<void> {
+export async function downloadExport(projectId: string, kind: ExportKind): Promise<void> {
   const response = await fetch(exportUrl(projectId, kind));
   if (!response.ok) {
     throw await errorFrom(response);
@@ -276,7 +278,7 @@ export async function downloadExport(projectId: string, kind: 'letter' | 'workbo
   const url = URL.createObjectURL(await response.blob());
   const anchor = document.createElement('a');
   anchor.href = url;
-  anchor.download = named?.[1] ?? `roadster-${kind}`;
+  anchor.download = named?.[1] ?? `roadster-${kind}.${kind === 'workbook' ? 'xlsx' : 'pdf'}`;
   document.body.appendChild(anchor);
   anchor.click();
   anchor.remove();

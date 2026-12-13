@@ -219,15 +219,19 @@ test('the officer path from identify to a persisted review and the exports', asy
     await expect(match).toHaveCount(0);
   });
 
-  await test.step('export the letter and the workbook', async () => {
+  await test.step('export the dashboard, letter and workbook', async () => {
     await page.goto('/exports');
     await expect(page.getByRole('heading', { name: 'Reports and exports' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Download letter (.pdf)' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Download workbook (.xlsx)' })).toBeVisible();
+    const dashboardDownload = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Download dashboard (.pdf)' }).click();
+    expect((await dashboardDownload).suggestedFilename()).toBe(`${CODE}-dashboard.pdf`);
     const projectId = await projectIdFor(page, CODE);
     const exports = [
       { kind: 'letter', type: 'application/pdf', magic: '%PDF-' },
       { kind: 'workbook', type: XLSX_TYPE, magic: 'PK' },
+      { kind: 'dashboard', type: 'application/pdf', magic: '%PDF-' },
     ];
     for (const item of exports) {
       const response = await page.request.get(`${API_BASE}/api/projects/${projectId}/export?kind=${item.kind}`);

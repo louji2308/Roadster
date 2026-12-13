@@ -17,7 +17,7 @@ A local-first workbench for reviewing a real highway Detailed Project Report.
 3. Deterministic engines compare values inside and across documents: schedule arithmetic (Clause 1.3 rounding), numerals versus words, chainage order and limits, cross-document counts and attributes, workbook error cells, project identity, and rule cards with provenance.
 4. Each candidate finding must survive the refutation tests (Skeptic). Severity comes from a policy file, not from a model.
 5. The officer sees evidence first: two source crops side by side, extracted values, the governing source, the suggested action and a MACHINE-GENERATED marking. Review actions persist.
-6. The officer exports a letter (PDF) and a workbook (XLSX), both marked for officer review.
+6. The officer exports a one-page review dashboard (PDF), a detailed letter (PDF) or a workbook (XLSX), each marked for officer review.
 7. Accuracy is reported only from real evidence: officer-verified precision on the run, coverage certificate, runtime and abstention. Recall is stated as not measured unless a labelled set exists.
 
 Hard rules for the final product:
@@ -305,4 +305,5 @@ The executor does not decide these. It records the default, proceeds with the de
 | 13 Dec 2026 | P12-08 counts unread pages by document, handles an older API without the overview route, and excludes saved cross-document row-number comparisons from review. | The Workbench showed inconsistent totals and legacy comparisons. |
 | 13 Dec 2026 | P10-16 connects printed references and declared KMZ alignments to normal intake, compares explicit station correspondences, distinguishes width definitions, and reads labelled vertical clearances. | An unresolved reference stays in Coverage. A station equation applies at its stated point. Alignment comparison needs a single declared design line and explicit project design limits. Span and clearance limits still need an approved governing source. |
 | 14 Dec 2026 | P10-17 moves Matrix row selection to the backend structure matcher (contract 2.4.0). An eligible row needs two usable identifiers from structure code, type and normalized chainage. Accepted matches share a row, unresolved matches show their reason separately, and findings link through the claims they cite. | An unreadable document-local row appeared as a structure at chainage zero. |
+| 14 Dec 2026 | P10-18 adds a one-page landscape review dashboard (contract 2.5.0). All findings contribute to the counts by severity, verdict, family and review status. The dashboard shows saved coverage, with up to three open or follow-up findings ordered by severity and then follow-up status. The detailed letter splits overlong evidence rows, and the workbook stores source strings as text. | The officer asked for a short visual export. Auditing the existing downloads exposed a letter pagination failure and spreadsheet source strings being interpreted as formulas. |
 

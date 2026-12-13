@@ -160,3 +160,17 @@ def test_exports_keep_every_finding_when_the_list_is_filtered(tmp_path: Path) ->
     assert _export(client, "letter")[:5] == b"%PDF-"
     response = client.get(f"/api/projects/{PROJECT}/export", params={"kind": "workbook"})
     assert response.headers["content-type"] == WORKBOOK_TYPE
+
+
+def test_dashboard_uses_the_same_findings_and_latest_review_statuses(tmp_path: Path) -> None:
+    client, stored = _setup(tmp_path)
+    [dashboard] = _letter_pages(_export(client, "dashboard"))
+    assert MACHINE_LINE in dashboard
+    assert "Showing 2 of 2 open or follow-up" in dashboard
+    assert set(_listed(client, status="OPEN")) == {item.id for item in stored[2:]}
+    assert all(item.id in dashboard for item in stored[2:])
+    assert all(item.id not in dashboard for item in stored[:2])
+    _review(client, stored[2].id, "RESOLVED")
+    [updated] = _letter_pages(_export(client, "dashboard"))
+    assert "Showing 1 of 1 open or follow-up" in updated
+    assert stored[2].id not in updated and stored[3].id in updated

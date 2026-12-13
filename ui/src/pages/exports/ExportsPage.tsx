@@ -1,13 +1,11 @@
 import { useState } from 'react';
 import { Navigate } from 'react-router-dom';
-import { downloadExport, listFindings } from '../../api/client';
+import { downloadExport, listFindings, type ExportKind } from '../../api/client';
 import type { FindingListResponse } from '../../api/types';
 import { StampBand, StatePanel } from '../../components/kit';
 import { plural, useProjectResource } from '../coverage/useProjectResource';
 import { MACHINE_GENERATED_COPY } from '../coverage/TemplateCanvas';
 import './exports.css';
-
-type ExportKind = 'letter' | 'workbook';
 
 interface ExportState {
   projectId: string;
@@ -15,6 +13,12 @@ interface ExportState {
 }
 
 const EXPORTS: ReadonlyArray<{ kind: ExportKind; title: string; text: string; button: string }> = [
+  {
+    kind: 'dashboard',
+    title: 'DPR review dashboard',
+    text: 'A one-page PDF with finding breakdowns, review progress, coverage gaps and the first findings to review.',
+    button: 'Download dashboard (.pdf)',
+  },
   {
     kind: 'letter',
     title: 'Draft review letter',

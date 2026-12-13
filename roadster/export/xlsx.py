@@ -9,6 +9,7 @@ from __future__ import annotations
 import io
 
 from openpyxl import Workbook
+from openpyxl.cell.cell import Cell
 from openpyxl.styles import Font
 from openpyxl.worksheet.worksheet import Worksheet
 
@@ -59,6 +60,14 @@ def _header_row(sheet: Worksheet, headers: tuple[str, ...]) -> None:
     sheet.freeze_panes = f"A{sheet.max_row + 1}"
 
 
+def _append_evidence(sheet: Worksheet, values: list[str | int]) -> None:
+    cells = [Cell(sheet, value=value) for value in values]
+    for cell in cells:
+        if isinstance(cell.value, str):
+            cell.data_type = "s"
+    sheet.append(cells)
+
+
 def build_workbook_xlsx(context: ExportContext) -> bytes:
     workbook = Workbook()
     findings = workbook.active
@@ -70,7 +79,8 @@ def build_workbook_xlsx(context: ExportContext) -> bytes:
     if not context.rows:
         findings.append([MACHINE_LINE, EMPTY_LINE])
     for row in context.rows:
-        findings.append(
+        _append_evidence(
+            findings,
             [
                 MACHINE_LINE,
                 row.finding_id,
@@ -100,7 +110,8 @@ def build_workbook_xlsx(context: ExportContext) -> bytes:
     if not context.coverage:
         coverage.append(["no rule was assessed in this run"])
     for line in context.coverage:
-        coverage.append(
+        _append_evidence(
+            coverage,
             [
                 line.rule_id,
                 line.eligible,
@@ -115,7 +126,7 @@ def build_workbook_xlsx(context: ExportContext) -> bytes:
     _head(run, context)
     _header_row(run, RUN_HEADERS)
     for path, value in run_record_lines(context.run_record):
-        run.append([path, value])
+        _append_evidence(run, [path, value])
     run.column_dimensions["A"].width = 48
     run.column_dimensions["B"].width = 64
 

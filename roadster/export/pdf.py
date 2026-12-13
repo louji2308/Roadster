@@ -89,6 +89,7 @@ def build_letter_pdf(context: ExportContext) -> bytes:
                 [_para("Review status", styles["label"]), _para(row.review_status, cell)],
             ],
             colWidths=[34 * mm, 136 * mm],
+            splitInRow=1,
         )
         table.setStyle(
             TableStyle(
@@ -120,7 +121,10 @@ def build_letter_pdf(context: ExportContext) -> bytes:
                     _para("; ".join(line.abstained) if line.abstained else "none", cell),
                 ]
             )
-        table = Table(rows, colWidths=[38 * mm, 16 * mm, 16 * mm, 20 * mm, 16 * mm, 64 * mm], repeatRows=1)
+        table = Table(
+            rows, colWidths=[38 * mm, 16 * mm, 16 * mm, 20 * mm, 16 * mm, 64 * mm],
+            repeatRows=1, splitInRow=1,
+        )
         table.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), ("GRID", (0, 0), (-1, -1), 0.5, INK)]))
         story.append(table)
     story.append(Spacer(1, 3 * mm))

@@ -49,6 +49,20 @@ def test_findings_sheet_reads_back_one_row_with_machine_label() -> None:
     assert first[14] == "not determined"
 
 
+def test_source_strings_are_written_as_literal_text() -> None:
+    finding = findings()[0]
+    first = finding.values[0].model_copy(update={"literal": "=1+1", "unit": None})
+    finding = finding.model_copy(update={"values": [first, *finding.values[1:]], "governing_source": "#N/A"})
+    context = build_context("SYN-PRJ-1", "REAL", [finding], lambda _: "OPEN", [], run_record={"note": "=1+2"})
+    workbook = load_workbook(io.BytesIO(build_workbook_xlsx(context)))
+    assert workbook["Findings"]["H6"].value.startswith("=1+1")
+    assert workbook["Findings"]["H6"].data_type == "s"
+    assert workbook["Findings"]["J6"].value == "#N/A"
+    assert workbook["Findings"]["J6"].data_type == "s"
+    assert workbook["Run"]["B6"].value == "=1+2"
+    assert workbook["Run"]["B6"].data_type == "s"
+
+
 def test_every_finding_row_carries_the_machine_label() -> None:
     items = findings()
     context = build_context("SYN-PRJ-1", "REAL", items, lambda _id: "NOT_REVIEWED", [])

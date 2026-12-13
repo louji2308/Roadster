@@ -1,9 +1,10 @@
 openapi: 3.1.0
 info:
   title: Roadster API
-  version: 2.4.0
+  version: 2.5.0
   description: >-
     Local-only officer review API. All findings are machine-generated for officer review.
+    Contract 2.5.0 adds a one-page review dashboard to the export endpoint.
     Contract 2.4.0 adds GET /api/projects/{project_id}/structure-matrix for matched structure rows.
     Contract 2.3.0 adds GET /api/projects/{project_id}/overview and GET /api/projects/{project_id}/abstentions
     (additive: PLAN D-64). Contract 2.2.0 adds Finding.rounding (stage, decimal places, half-up mode) so a recomputed
@@ -434,15 +435,13 @@ paths:
     get:
       operationId: exportProject
       description: >-
-        Builds an officer export from this workspace's findings only: every finding with its
-        observation, values, both evidence references, governing source, suggested action, categorical
-        confidence level (HIGH, MEDIUM or LOW; not a probability) and the review status the officer recorded, plus the run's coverage. kind=letter returns a PDF
-        (application/pdf); kind=workbook returns an XLSX (openpyxl) with a Findings sheet and a Coverage
-        sheet. Both carry the line "MACHINE-GENERATED — FOR OFFICER REVIEW". A run that raised nothing
-        exports an empty list and says so.
+        Builds an officer export from the saved run and current review statuses. kind=dashboard
+        returns a one-page PDF with finding totals, categories, coverage and priority findings.
+        kind=letter returns the full PDF review letter. kind=workbook returns an XLSX with Findings,
+        Coverage and Run sheets. Each export carries "MACHINE-GENERATED — FOR OFFICER REVIEW".
       parameters:
         - { name: project_id, in: path, required: true, schema: { type: string } }
-        - { name: kind, in: query, required: true, schema: { enum: [letter, workbook] } }
+        - { name: kind, in: query, required: true, schema: { enum: [letter, workbook, dashboard] } }
       responses:
         '200':
           description: The export file

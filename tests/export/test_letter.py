@@ -66,6 +66,16 @@ def test_letter_for_an_empty_run_says_so() -> None:
     assert MACHINE_LINE in text
 
 
+def test_letter_can_split_a_detail_taller_than_one_page() -> None:
+    finding = findings()[0].model_copy(update={"suggested_action": "Check source evidence. " * 300 + "Final instruction."})
+    context = build_context(PROJECT, "REAL", [finding], lambda _: "OPEN", [])
+    with pdfplumber.open(io.BytesIO(build_letter_pdf(context))) as document:
+        assert len(document.pages) > 1
+        pages = [page.extract_text() or "" for page in document.pages]
+        assert all(MACHINE_LINE in page for page in pages)
+        assert "Final instruction." in " ".join(pages)
+
+
 def test_letter_carries_the_coverage_certificate_with_abstentions() -> None:
     from contracts.models import CoverageRecord
 

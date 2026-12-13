@@ -49,7 +49,12 @@ from roadster.api.gate import blocked
 from roadster.api.jobs import JobRegistry
 from roadster.api.responses import error_response, json_response
 from roadster.api.store import PROJECT_ID_PATTERN, Store
-from roadster.export import build_context, build_letter_pdf, build_workbook_xlsx
+from roadster.export import (
+    build_context,
+    build_dashboard_pdf,
+    build_letter_pdf,
+    build_workbook_xlsx,
+)
 from roadster.metrics.certificate import rule_reviewed
 from roadster.metrics.precision import precision_label, run_precision
 from roadster.metrics.recall import recall_statement
@@ -611,28 +616,30 @@ def create_app(
     # -- export ----------------------------------------------------------
     @app.get("/api/projects/{project_id}/export")
     def export_project(
-        project_id: str, kind: Literal["letter", "workbook"] = Query(...)
+        project_id: str, kind: Literal["letter", "workbook", "dashboard"] = Query(...)
     ) -> Response:
         project = require_project(project_id)
         if (refused := blocked(repo, registry, project_id)) is not None:
             return refused
-        mode = repo.mode_for(project_id)
         view = repo.workspace_view(project_id)
+        mode = view.mode
+        findings = repo.list_findings(project_id=project_id)
         coverage = rule_reviewed(view.coverage, view.findings, repo.reviews)
-        context = build_context(
-            project.code,
-            mode.value,
-            repo.list_findings(project_id=project_id),
-            lambda finding_id: repo.status_of(finding_id).value,
-            coverage,
-            run_record=view.run_record,
-            claims=view.claims,
-        )
         stem = safe_stem(project.code)
-        if kind == "letter":
-            body, media_type, name = build_letter_pdf(context), "application/pdf", f"{stem}-letter.pdf"
+        if kind == "dashboard":
+            body = build_dashboard_pdf(
+                project.code, mode.value, view.run_id, findings, repo.status_of, coverage, view.units,
+            )
+            media_type, name = "application/pdf", f"{stem}-dashboard.pdf"
         else:
-            body, media_type, name = build_workbook_xlsx(context), XLSX_TYPE, f"{stem}-workbook.xlsx"
+            context = build_context(
+                project.code, mode.value, findings, lambda finding_id: repo.status_of(finding_id).value,
+                coverage, run_record=view.run_record, claims=view.claims,
+            )
+            if kind == "letter":
+                body, media_type, name = build_letter_pdf(context), "application/pdf", f"{stem}-letter.pdf"
+            else:
+                body, media_type, name = build_workbook_xlsx(context), XLSX_TYPE, f"{stem}-workbook.xlsx"
         return Response(
             content=body,
             media_type=media_type,
