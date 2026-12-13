@@ -3,9 +3,13 @@ from __future__ import annotations
 from collections import defaultdict
 from itertools import combinations
 
-from contracts.models import Candidate, Claim, Mode
+from contracts.models import Basis, Candidate, Claim, Mode
 from contracts.protocols import RunContext, register_engine
 
+from roadster.ledger.units import comparable_quantities, source_unit, unit_input, unit_key
+from roadster.pipeline.engines import record_abstention
+
+RULE = "UNIT-MISMATCH"
 
 @register_engine("units", ("UNIT-MISMATCH",))
 class UnitMismatchEngine:
@@ -15,25 +19,44 @@ class UnitMismatchEngine:
     def run(self, ctx: RunContext) -> list[Candidate]:
         groups: dict[tuple[str, str], list[Claim]] = defaultdict(list)
         for claim in ctx.claims:
-            if claim.unit is None:
+            if not unit_input(claim):
                 continue
             groups[(claim.entity_key, claim.attribute)].append(claim)
         out: list[Candidate] = []
-        for _key, items in groups.items():
-            units = {c.unit for c in items}
+        lineage = getattr(ctx, "document_lineage", {}) or {}
+        for items in groups.values():
+            units = {unit_key(c.unit) for c in items}
             if len(units) <= 1:
                 continue
             for left, right in combinations(items, 2):
                 if left.anchor.doc_id == right.anchor.doc_id:
                     continue
-                if left.unit == right.unit:
+                if {left.basis, right.basis} == {Basis.EXISTING, Basis.DESIGN}:
                     continue
+                left_series = lineage.get(left.anchor.doc_id)
+                if left_series and left_series == lineage.get(right.anchor.doc_id):
+                    continue
+                if unit_key(left.unit) == unit_key(right.unit):
+                    continue
+                a, b = source_unit(left), source_unit(right)
+                if a is None or b is None:
+                    record_abstention(RULE, "source units could not be resolved", [left.id, right.id])
+                    continue
+                if a == b:
+                    continue
+                if a.canonical == b.canonical:
+                    values = comparable_quantities(left, right)
+                    if values is None:
+                        record_abstention(RULE, "quantities could not be converted", [left.id, right.id])
+                        continue
+                    if values[0] == values[1]:
+                        continue
                 out.append(
                     Candidate(
-                        rule_id="UNIT-MISMATCH",
-                        family="UNIT-MISMATCH",
+                        rule_id=RULE,
+                        family=RULE,
                         claim_ids=[left.id, right.id],
-                        reason_code=f"UNIT_MISMATCH:{left.unit} vs {right.unit}",
+                        reason_code="UNIT_MISMATCH",
                         mode=self.mode,
                     )
                 )

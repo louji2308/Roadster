@@ -3,10 +3,9 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-from decimal import ROUND_HALF_UP, Decimal
 from typing import Literal
 
-from contracts.models import Candidate, Claim, Provenance, Severity, Verdict
+from contracts.models import Candidate, Provenance, Severity, Verdict
 
 from roadster.ledger.confidence import EXACT_TEXT, TEXT_WITHOUT_POSITION
 from roadster.skeptic.policy import RulePolicy, SeverityPolicy
@@ -44,17 +43,6 @@ def confidence_level(
     if raw >= TEXT_WITHOUT_POSITION and not refuted:
         return "MEDIUM"
     return "LOW"
-
-
-def agreeing_reads(claims: Sequence[Claim]) -> int:
-    tally: dict[tuple[str, str, str], set[tuple[str, str]]] = {}
-    for claim in claims:
-        if claim.value_decimal is None:
-            continue
-        value = claim.value_decimal.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-        key = (claim.entity_key, claim.attribute, str(value))
-        tally.setdefault(key, set()).add((claim.anchor.doc_id, claim.anchor.extractor))
-    return max((len(reads) for reads in tally.values()), default=0)
 
 
 def _provenance_cap(

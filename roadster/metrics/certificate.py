@@ -13,6 +13,8 @@ from typing import Any
 
 from contracts.models import CoverageRecord, Finding, Review, ReviewStatus
 
+from roadster.skeptic.engine import finding_rule_ids
+
 
 def rule_reviewed(
     records: Iterable[CoverageRecord],
@@ -21,7 +23,7 @@ def rule_reviewed(
 ) -> list[CoverageRecord]:
     """Each rule's record with `reviewed` set to the rule's findings that have a review (not OPEN).
 
-    A finding counts for a rule when the rule is its rule_id or its family.
+    A finding counts for each rule it carries and for its family.
     """
     reviewed_findings = [
         finding
@@ -34,7 +36,7 @@ def rule_reviewed(
                 "reviewed": sum(
                     1
                     for finding in reviewed_findings
-                    if record.rule_id in (finding.rule_id, finding.family)
+                    if record.rule_id in finding_rule_ids(finding) or record.rule_id == finding.family
                 )
             }
         )

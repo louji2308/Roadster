@@ -450,6 +450,9 @@ its own done-criterion and evidence line. Nothing here may use sample content (D
 - [x] P10-12 Consultant-ready export — done when: the PDF letter and XLSX workbook carry the MACHINE-GENERATED marking, the coverage certificate and the abstentions, and the export test checks each of them.
   - Evidence (13 Dec): the PDF letter now carries a Coverage certificate with the abstained reasons, under the machine-generated line (`roadster/export/pdf.py`); the XLSX Coverage sheet gains an Abstained column (`roadster/export/xlsx.py`); `CoverageLine.abstained` in `roadster/export/model.py`. Tests `tests/export/test_letter.py` and `tests/export/test_workbook.py`. `tests/export` all pass.
 
+- [x] P10-14 Correct comparison noise and inconsistent coverage in public exports — done when: unit coverage reflects eligible inputs, equivalent units and local serial numbers produce no cross-document findings, and drift and precedence citing the same claims and verdict share a review item.
+  - Evidence: replayed 407,759 stored public claims from PUBLIC-03. Review rows fell from 4,140 to 1,071, including 871 grouped precedence results, zero serial number flags, and seven unit findings. Unit coverage recorded 489 eligible, 355 checked and 134 unassessed. Targeted regression suite: 279 passed, two existing expected failures. Python and UI type checks passed.
+
 **Phase P10 exit:** each item is `[x]` with evidence, or is cut with a logged reason in the change log.
 
 ---
@@ -513,6 +516,7 @@ item: the claims, records, unmapped headers and page map must be byte-identical 
 | 8 Dec 2026 | Initial TODO written from PLAN v2.0. | Final plan. |
 | 13 Dec 2026 | P4-25 handled after the officer reported that Workbench could not load a completed upload. | Fix a rejected coverage record and repeated decoding of the full run during the initial request burst. |
 | 13 Dec 2026 | P4-26 requested after returning to Intake showed Start reading again. | Keep the Intake session and its job polling alive during app navigation. |
+| 13 Dec 2026 | P10-14 corrects public workbook comparison quality. | Make coverage reflect the check inputs and consolidate review of matching evidence. |
 | 12 Dec 2026 | P9 added (U-1-01…U-8-01) from the owner's upgraded architecture (`docs/ARCHITECTURE-TARGET.md`, PLAN D-46). The rest of P0–P8 is untouched; P9 does not replace any open item. | The owner supplied a target design on 12 Dec and asked for it to be stored, planned and implemented. Splitting it from the as-built phase list keeps the freeze checks in P7 valid. |
 | 12 Dec 2026 | P1-16 closed with `templateSheets.ts` kept (PLAN D-57). | The item was written before P4-08 chose the template geometry as the live workbench layout; its goal (no template data shown as results) is met and the file is the renderer, not data. |
 | 12 Dec 2026 | U-1-01, U-1-02, U-1-03 and U-5-01 completed; U-1-04 partly (page map only). Cut within U-1-03: a chunk is one child process with its own timeout, not one child per page, so a crash loses up to 40 pages rather than one. | One process per page reopens the PDF per page and measured slower on the public set; the target's own acceptance ("loses only its page") is not met by this cut and the item says so. |

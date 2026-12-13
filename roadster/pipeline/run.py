@@ -65,7 +65,7 @@ from roadster.skeptic import Unchallenged
 from roadster.skeptic.refutations import SkepticContext
 
 ENGINES_VERSION = "3"
-SKEPTIC_VERSION = "3"
+SKEPTIC_VERSION = "4"
 # A rule with no card checks the document against itself (its own sums, numbers, chainages).
 # The governing source is primary, so these rules may raise CRITICAL or MAJOR (PLAN D-20).
 INTERNAL_PROVENANCE = Provenance.A

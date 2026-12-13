@@ -24,6 +24,8 @@ from contracts.models import (
     RefutationTest,
 )
 
+from roadster.ledger.units import canonical_quantity, comparable_quantities, source_unit, unit_key
+
 CENT = Decimal("0.01")
 NON_COMPLIANT_CODES = frozenset({"BELOW_THRESHOLD", "NON_COMPLIANT"})
 
@@ -106,20 +108,26 @@ def check_definition(candidate: Candidate, claims: Sequence[Claim], ctx: Skeptic
     return Check(RefutationTest.DEFINITION, applicable, refuted, True, note)
 
 
-def check_read(candidate: Candidate, claims: Sequence[Claim], ctx: SkepticContext) -> Check:
-    unreadable = [c.id for c in claims if c.empty_state is EmptyState.UNREADABLE]
-    # Count independent agreeing reads of the same value (D-52): a Critical or Major
-    # finding needs two. Record the count so a single-read downgrade is never silent.
-    from decimal import ROUND_HALF_UP, Decimal
-
-    tally: dict[tuple[str, str, str], set[tuple[str, str]]] = {}
+def agreeing_reads(claims: Sequence[Claim]) -> int:
+    """Count agreeing numeric reads after accounting for their unit and scale."""
+    tally: dict[tuple[str, str, str, Decimal], set[tuple[str, str]]] = {}
     for claim in claims:
         if claim.value_decimal is None:
             continue
-        value = claim.value_decimal.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-        key = (claim.entity_key, claim.attribute, str(value))
+        unit = source_unit(claim)
+        converted = canonical_quantity(claim, unit) if unit is not None else None
+        if unit is not None and converted is not None:
+            measure, value = unit.canonical, converted
+        else:
+            measure, value = unit_key(claim.unit), _quantize(claim.value_decimal)
+        key = (claim.entity_key, claim.attribute, measure, value)
         tally.setdefault(key, set()).add((claim.anchor.doc_id, claim.anchor.extractor))
-    reads = max((len(v) for v in tally.values()), default=0)
+    return max((len(v) for v in tally.values()), default=0)
+
+
+def check_read(candidate: Candidate, claims: Sequence[Claim], ctx: SkepticContext) -> Check:
+    unreadable = [c.id for c in claims if c.empty_state is EmptyState.UNREADABLE]
+    reads = agreeing_reads(claims)
     base_note = "unreadable reads: " + ", ".join(unreadable) if unreadable else "all reads readable"
     if reads < 2:
         base_note = base_note + f"; single read ({reads} agreeing reads; 2 required for Critical/Major)"
@@ -138,7 +146,8 @@ def check_provision(candidate: Candidate, claims: Sequence[Claim], ctx: SkepticC
 
 def check_subtotal(candidate: Candidate, claims: Sequence[Claim], ctx: SkepticContext) -> Check:
     values = _values(claims)
-    applicable = any(c.derived_from for c in claims) and len(values) >= 2
+    mixed_units = len({unit_key(c.unit) for c, _ in values if c.unit}) > 1
+    applicable = not mixed_units and any(c.derived_from for c in claims) and len(values) >= 2
     refuted = False
     if applicable:
         (first, a), (second, b) = values[0], values[1]
@@ -152,6 +161,13 @@ def check_subtotal(candidate: Candidate, claims: Sequence[Claim], ctx: SkepticCo
 
 
 def check_rounding(candidate: Candidate, claims: Sequence[Claim], ctx: SkepticContext) -> Check:
+    if len(claims) == 2 and all(c.unit for c in claims) and unit_key(claims[0].unit) != unit_key(claims[1].unit):
+        normalised = comparable_quantities(claims[0], claims[1])
+        if normalised is None:
+            return Check(RefutationTest.ROUNDING, False, False, True, "no common unit for rounding")
+        equal = normalised[0] == normalised[1]
+        note = "converted values agree at 2 dp" if equal else "converted values differ at 2 dp"
+        return Check(RefutationTest.ROUNDING, True, equal, True, note)
     values = [_quantize(v) for _, v in _values(claims)]
     applicable = len(values) >= 2
     refuted = applicable and max(values) - min(values) <= CENT

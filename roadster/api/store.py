@@ -34,6 +34,7 @@ from roadster import REPO_ROOT
 from roadster.api.deploy import deployed_data_dir, is_deployed
 from roadster.metrics.breaker import COUNTED_STATUSES, DEMOTED_TO, decide
 from roadster.registry.loader import bind_sources, load_provisions, load_rule_cards
+from roadster.skeptic.engine import finding_rule_ids
 from roadster.skeptic.policy import SeverityPolicy, load_policy
 from roadster.workspace.packages import RUN_DIR
 from roadster.workspace.view import VIEW_FILE, WorkspaceView, load_view
@@ -360,7 +361,7 @@ class Store:
                 continue
             if verdict and finding.verdict.value != verdict.upper():
                 continue
-            if rule and finding.rule_id != rule:
+            if rule and rule not in finding_rule_ids(finding):
                 continue
             if status and self.status_of(finding.id).value != status.upper():
                 continue

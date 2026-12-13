@@ -27,6 +27,7 @@ from typing import Any
 
 from contracts.models import Claim, CoveragePageClass, CoverageRecord, UnassessedPage
 
+from roadster.ledger.units import unit_input
 from roadster.pipeline.engines import Abstention
 from roadster.registry.loader import load_bindings, load_rule_cards
 from roadster.skeptic.policy import load_policy
@@ -49,12 +50,14 @@ class RuleInput:
     entity_types: frozenset[str] = frozenset()
     attributes: frozenset[str] = frozenset()
     attribute_prefixes: tuple[str, ...] = ()
+    unit_comparison: bool = False
 
     def matches(self, claim: Claim) -> bool:
         return (
             claim.entity_type in self.entity_types
             or claim.attribute in self.attributes
             or claim.attribute.startswith(self.attribute_prefixes)
+            or (self.unit_comparison and unit_input(claim))
         )
 
 
@@ -92,7 +95,7 @@ RULE_INPUTS: dict[str, RuleInput] = {
         )
     ),
     "REVISION-CHANGE": RuleInput(),
-    "UNIT-MISMATCH": RuleInput(),
+    "UNIT-MISMATCH": RuleInput(unit_comparison=True),
     "ALIGNMENT-LENGTH": RuleInput(attributes=frozenset({"alignment_length_m", "chainage_span_m"})),
     "STRUCT-MISSING": RuleInput(attributes=frozenset({"structure_type"})),
     "SPAN-LIMIT": RuleInput(attributes=frozenset({"span_m"})),

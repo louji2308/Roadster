@@ -20,7 +20,8 @@ import yaml
 from contracts.models import Basis, Candidate, Claim, Mode
 from contracts.protocols import RunContext, register_engine
 
-from roadster.ledger.keys import is_document_local
+from roadster.ledger.keys import LOCAL_ROW_ATTRIBUTES, is_document_local
+from roadster.ledger.units import values_differ
 
 RULE_AMBIGUOUS = "PREC-AMBIGUOUS"
 NO_SINGLE_SOURCE = "PRECEDENCE AMBIGUOUS: NO SINGLE GOVERNING SOURCE"
@@ -115,10 +116,12 @@ def _value(claim: Claim) -> Decimal | str | None:
     return text or None
 
 
-def _conflicts(claims: tuple[Claim, ...]) -> Iterator[tuple[Claim, Claim]]:
+def _conflicts(
+    claims: tuple[Claim, ...], lineage: dict[str, str]
+) -> Iterator[tuple[Claim, Claim]]:
     groups: dict[tuple[str, ...], list[Claim]] = defaultdict(list)
     for claim in claims:
-        if _value(claim) is None:
+        if claim.attribute in LOCAL_ROW_ATTRIBUTES or _value(claim) is None:
             continue
         key: tuple[str, ...]
         if claim.attribute in CROSS_ENTITY:
@@ -134,9 +137,12 @@ def _conflicts(claims: tuple[Claim, ...]) -> Iterator[tuple[Claim, Claim]]:
         for left, right in combinations(groups[key], 2):
             if left.anchor.doc_id == right.anchor.doc_id:
                 continue
+            series = lineage.get(left.anchor.doc_id)
+            if series and series == lineage.get(right.anchor.doc_id):
+                continue
             if {left.basis, right.basis} == {Basis.DESIGN, Basis.EXISTING}:
                 continue  # EXISTING vs DESIGN is a legitimate difference, not a source conflict
-            if _value(left) != _value(right):
+            if values_differ(left, right, _value(left), _value(right)):
                 yield left, right
 
 
@@ -151,7 +157,8 @@ class PrecedenceEngine:
         document_types: dict[str, str] = dict(getattr(ctx, "document_types", {}) or {})
         mode = _mode(ctx)
         out: list[Candidate] = []
-        for left, right in _conflicts(tuple(ctx.claims)):
+        lineage = getattr(ctx, "document_lineage", {}) or {}
+        for left, right in _conflicts(tuple(ctx.claims), lineage):
             _, reason = _resolve(left, right, document_types, registry)
             if reason is not None:
                 out.append(

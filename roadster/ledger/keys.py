@@ -12,6 +12,7 @@ from decimal import Decimal
 from roadster.ledger.chainage import format_chainage
 
 LOCAL_PREFIX = "local:"
+LOCAL_ROW_ATTRIBUTES = frozenset({"serial_no"})
 
 
 def shared_key(*, code: str | None, chainage_m: Decimal | None) -> str | None:

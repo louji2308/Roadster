@@ -295,4 +295,5 @@ The executor does not decide these. It records the default, proceeds with the de
 | 13 Dec 2026 | P10-02, P10-07, P10-08 and P10-10 closed; P10-09 stays open (needs independent labels). D-62: structure-list heuristics and name-based revision lineage. | Owner asked for accuracy and demonstration work across the open P10 items. |
 | 13 Dec 2026 | P4-25 uses a cached run summary for Workbench and adds slide and placemark coverage units to the API contract. The full chainage spine remains available to its other callers. | Fix the reported Workbench failure when reopening a completed package. |
 | 13 Dec 2026 | P4-26 keeps Intake mounted after the first visit until the browser reloads the page. Its progress continues while other pages are open, and returning to Intake restores the current step. | Preserve the officer's place through app navigation. |
+| 13 Dec 2026 | P10-14 aligns unit coverage with the rule's inputs, preserves source units alongside normalized values, treats row serials as document-local, and groups drift and precedence when the exact claims and verdict agree. | The public workbook exposed misleading coverage and repeated review items. |
 

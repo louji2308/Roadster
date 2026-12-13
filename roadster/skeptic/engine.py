@@ -19,12 +19,12 @@ from contracts.models import (
     Verdict,
 )
 
+from roadster.ledger.units import comparable_quantities, source_unit
 from roadster.scribe import render
 from roadster.skeptic.policy import SeverityPolicy, load_policy
-from roadster.skeptic.refutations import SkepticContext, run_checks
+from roadster.skeptic.refutations import SkepticContext, agreeing_reads, run_checks
 from roadster.skeptic.scribe_check import ScribeRejected, check_wording
 from roadster.skeptic.verdict import (
-    agreeing_reads,
     assign_severity,
     assign_verdict,
     confidence_level,
@@ -32,6 +32,7 @@ from roadster.skeptic.verdict import (
 
 ENGINE_VERSION = "skeptic-1"
 LADDER_RULES = frozenset({"PREC-AMBIGUOUS"})
+PRECEDENCE_PREFIX = "PRECEDENCE AMBIGUOUS: "
 # Rules whose evidence is a recomputation or a comparison made under Clause 1.3.
 ROUNDING_RULES = frozenset({"ARITH-TOTAL", "NUM-WORDS", "DERIVATION", "BOQ-QTY-LENGTH"})
 ROUNDING_STAGE = "clause 1.3 recomputation and comparison at two decimal places"
@@ -48,6 +49,13 @@ SUGGESTED_ACTION: dict[Verdict, str] = {
 def finding_id(rule_id: str, claim_ids: Iterable[str]) -> str:
     body = json.dumps([rule_id, sorted(set(claim_ids))], separators=(",", ":"))
     return sha256(body.encode("utf-8")).hexdigest()
+
+
+def finding_rule_ids(finding: Finding) -> tuple[str, ...]:
+    """Rule results exposed by this review item, including a grouped precedence check."""
+    if finding.rule_id == "ATTR-DRIFT" and finding.prediction_at_dpr_stage:
+        return (finding.rule_id, "PREC-AMBIGUOUS")
+    return (finding.rule_id,)
 
 
 def _provision_for(candidate: Candidate, ctx: SkepticContext) -> Provision | None:
@@ -72,6 +80,26 @@ def _reading(claim: Claim) -> tuple[object, str]:
     if value is None:
         value = " ".join((claim.value_text or claim.literal).split()).lower()
     return value, claim.unit or ""
+
+
+def _unit_note(left: Claim, right: Claim) -> str:
+    labels = f"Source A uses {left.unit}. Source B uses {right.unit}."
+    a, b = source_unit(left), source_unit(right)
+    if a and b and a.canonical != b.canonical:
+        return f"{labels} These units measure different quantities and cannot be converted."
+    values = comparable_quantities(left, right)
+    if a is None or values is None:
+        return f"{labels} A common unit could not be established."
+    return f"{labels} Converted at two decimal places, A is {values[0]} {a.canonical} and B is {values[1]} {a.canonical}."
+
+
+def _precedence_note(candidate: Candidate) -> str:
+    detail = candidate.reason_code.removeprefix(PRECEDENCE_PREFIX)
+    if detail == candidate.reason_code:
+        detail = "no single governing source was established"
+    elif detail.isupper():
+        detail = detail.lower()
+    return f"DPR precedence check (PREC-AMBIGUOUS): {detail}."
 
 
 def _first_difference(group: list[Claim]) -> tuple[Claim, Claim] | None:
@@ -152,6 +180,13 @@ def challenge(
         "provision": provision.id if provision else "not determined",
         "threshold": f"{provision.threshold} {provision.unit}" if provision else "not determined",
     }
+    wording = render(verdict, payload)
+    if candidate.rule_id == "UNIT-MISMATCH":
+        payload["unit_comparison"] = _unit_note(*pair)
+        wording += " " + payload["unit_comparison"]
+    elif candidate.rule_id in LADDER_RULES:
+        payload["precedence"] = _precedence_note(candidate)
+        wording += " " + payload["precedence"]
     return Finding(
         id=finding_id(candidate.rule_id, candidate.claim_ids),
         rule_id=candidate.rule_id,
@@ -180,7 +215,7 @@ def challenge(
             rule_version=f"policy-v{policy.version}",
             engine_version=ENGINE_VERSION,
         ),
-        observation_text=_verified_wording(render(verdict, payload), payload),
+        observation_text=_verified_wording(wording, payload),
         mode=candidate.mode,
     )
 
@@ -197,15 +232,31 @@ def run_detailed(
     policy = load_policy() if policy is None else policy
     index = {claim.id: claim for claim in claims}
     findings: dict[str, Finding] = {}
+    precedence_matches: dict[str, tuple[str, str]] = {}
     unchallenged: list[Unchallenged] = []
     for candidate in candidates:
         finding = challenge(candidate, index, ctx, policy)
         if finding is not None:
             findings.setdefault(finding.id, finding)
+            if candidate.rule_id in LADDER_RULES and len(set(candidate.claim_ids)) == 2:
+                drift_id = finding_id("ATTR-DRIFT", candidate.claim_ids)
+                precedence_matches.setdefault(finding.id, (drift_id, _precedence_note(candidate)))
             continue
         _, all_found = _anchored_group(candidate, index)
         reason = ONE_READING_REASON if all_found else MISSING_CLAIM_REASON
         unchallenged.append(Unchallenged(candidate.rule_id, reason, tuple(candidate.claim_ids)))
+    for precedence_id, (drift_id, note) in precedence_matches.items():
+        drift = findings.get(drift_id)
+        precedence = findings[precedence_id]
+        if drift is None or drift.verdict != precedence.verdict:
+            continue
+        if {value.claim_id for value in drift.values} != {value.claim_id for value in precedence.values}:
+            continue
+        findings[drift_id] = drift.model_copy(update={
+            "prediction_at_dpr_stage": True,
+            "observation_text": f"{drift.observation_text} {note}",
+        })
+        del findings[precedence_id]
     return list(findings.values()), unchallenged
 
 

@@ -23,8 +23,14 @@ import { useLoad } from './route-b/useLoad';
 
 const REVIEW_FILTERS: ReviewStatus[] = ['OPEN', 'CONFIRMED', 'FOLLOW_UP', 'NOT_USEFUL', 'RESOLVED'];
 
+function findingRules(finding: Finding): string[] {
+  return finding.rule_id === 'ATTR-DRIFT' && finding.prediction_at_dpr_stage
+    ? [finding.rule_id, 'PREC-AMBIGUOUS']
+    : [finding.rule_id];
+}
+
 function rowMeta(finding: Finding): string {
-  return `${finding.rule_id}   ·   ${VERDICT_LABEL[finding.verdict]}   ·   confidence ${finding.confidence_level}`;
+  return `${findingRules(finding).join(' + ')}   ·   ${VERDICT_LABEL[finding.verdict]}   ·   confidence ${finding.confidence_level}`;
 }
 
 export function FindingsWorkbenchPage() {
@@ -72,7 +78,7 @@ export function FindingsWorkbenchPage() {
   const pages = Math.max(1, Math.ceil(data.items.length / PAGE_SIZE));
   const safePage = Math.min(page, pages - 1);
   const shown = data.items.slice(safePage * PAGE_SIZE, safePage * PAGE_SIZE + PAGE_SIZE);
-  const rules = [...new Set(data.all.map((finding) => finding.rule_id))].sort();
+  const rules = [...new Set(data.all.flatMap(findingRules))].sort();
   const register = registerSheet(data, safePage);
   const overview = overviewSheet(data);
   const documents = documentSheet(data);

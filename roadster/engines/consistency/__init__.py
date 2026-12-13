@@ -17,7 +17,8 @@ from itertools import combinations
 from contracts.models import Basis, Candidate, Claim, EmptyState, Mode, Provision
 from contracts.protocols import RunContext, register_engine
 
-from roadster.ledger.keys import is_document_local
+from roadster.ledger.keys import LOCAL_ROW_ATTRIBUTES, is_document_local
+from roadster.ledger.units import values_differ
 from roadster.pipeline.engines import record_abstention
 from roadster.registry.edition import find_citations, in_force_on
 
@@ -32,6 +33,7 @@ RULE_DRIFT = "ATTR-DRIFT"
 CHAINAGE_ATTRS = frozenset({"chainage", "kmz_marker"})
 COUNT_ATTRS = frozenset({"structure_count"})
 EDITION_ATTRS = frozenset({"edition_citation"})
+DRIFT_EXCLUDED_ATTRIBUTES = CHAINAGE_ATTRS | COUNT_ATTRS | EDITION_ATTRS | LOCAL_ROW_ATTRIBUTES
 _EDITION = re.compile(r"^(?P<standard>.+?)-(?P<year>\d{4})$")
 
 
@@ -96,6 +98,8 @@ def _chainage_pairs(claims: tuple[Claim, ...], mode: Mode, lineage: dict[str, st
                     )
                 continue
             if equal:
+                continue
+            if not values_differ(left, right, left.chainage_m, right.chainage_m):
                 continue
             if _integer_digits(left) == _integer_digits(right):
                 out.append(
@@ -263,9 +267,7 @@ def _attribute_drift(claims: tuple[Claim, ...], mode: Mode, lineage: dict[str, s
     lineage = lineage or {}
     groups: dict[tuple[str, str], list[Claim]] = defaultdict(list)
     for claim in claims:
-        if claim.attribute in CHAINAGE_ATTRS or claim.attribute in COUNT_ATTRS:
-            continue
-        if claim.attribute in EDITION_ATTRS or is_document_local(claim.entity_key):
+        if claim.attribute in DRIFT_EXCLUDED_ATTRIBUTES or is_document_local(claim.entity_key):
             continue
         if _value(claim) is None:
             continue
@@ -281,7 +283,7 @@ def _attribute_drift(claims: tuple[Claim, ...], mode: Mode, lineage: dict[str, s
                 continue
             if _different_items(left, right, descriptions):
                 continue
-            if _value(left) != _value(right):
+            if values_differ(left, right, _value(left), _value(right)):
                 out.append(
                     _candidate(
                         RULE_DRIFT,
