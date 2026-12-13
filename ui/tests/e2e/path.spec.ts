@@ -19,6 +19,7 @@ test('the officer path from identify to a persisted review and the exports', asy
   const intake = nav.getByRole('link', { name: 'Intake', exact: true });
   const workbench = nav.getByRole('link', { name: 'Workbench', exact: true });
   let servedIds: string[] = [];
+  let boqIds: string[] = [];
 
   await test.step('identify the workspace', async () => {
     await createWorkspace(page, CODE);
@@ -112,7 +113,7 @@ test('the officer path from identify to a persisted review and the exports', asy
 
     const projectId = await projectIdFor(page, CODE);
     const served = (await (await page.request.get(`${API_BASE}/api/projects/${projectId}/findings`)).json()) as {
-      items: { id: string }[];
+      items: { id: string; rule_id: string }[];
     };
     servedIds = served.items.map((item) => item.id);
     expect(servedIds.length, 'the run serves findings').toBeGreaterThan(0);
@@ -127,6 +128,42 @@ test('the officer path from identify to a persisted review and the exports', asy
     );
     expect(new Set(leafIds).size, 'each finding appears once in the tree').toBe(leafIds.length);
     expect([...leafIds].sort(), 'every served finding is reachable in the tree').toEqual([...servedIds].sort());
+
+    // The two generated inputs fill two different branches: the report's length (chainage) and the cost workbook's row.
+    const populated = await branchesWithLeaves.evaluateAll(
+      (elements) => elements.map((element) => element.getAttribute('data-branch') ?? ''),
+    );
+    expect(populated, 'the chainage branch and the cost branch both hold findings').toEqual(
+      expect.arrayContaining(['chainage', 'quantities']),
+    );
+
+    boqIds = served.items.filter((item) => item.rule_id === 'ARITH-TOTAL').map((item) => item.id);
+    expect(boqIds, 'the cost workbook row 2 x 5 recorded as 12 serves one BOQ line-amount finding').toHaveLength(1);
+    const cost = page.locator('details[data-branch="quantities"]');
+    await expect(cost).toHaveCount(1);
+    await expect(cost.getByText('Quantities, costs, and workbooks', { exact: true })).toBeVisible();
+    await expect(cost).toHaveJSProperty('open', true);
+    await expect(cost.locator('[data-finding-id]'), 'the cost branch holds the BOQ finding and nothing else').toHaveCount(1);
+    await expect(cost.locator(`[data-finding-id="${boqIds[0]}"]`)).toHaveCount(1);
+    await expect(page.locator(`[data-finding-id="${boqIds[0]}"]`), 'the BOQ finding is reachable exactly once').toHaveCount(1);
+    await expect(cost.locator('details[data-family="ARITH-TOTAL"]')).toHaveCount(1);
+  });
+
+  await test.step('the BOQ finding opens with its calculation and three labelled operands', async () => {
+    await page.goto(`/workbench?finding=${encodeURIComponent(boqIds[0])}`);
+    await expect(page.locator(`[data-finding-id="${boqIds[0]}"]`)).toHaveAttribute('aria-current', 'true');
+    const calculation = page.locator('#selected-finding .rb-calc');
+    await expect(calculation.getByRole('heading', { name: 'Calculation' })).toBeVisible();
+    await expect(calculation.locator('.rb-calc__statement')).toContainText('stated amount 12');
+    await expect(calculation.locator('.rb-calc__statement')).toContainText('calculated amount 10.00 = quantity 2 x rate 5');
+    const operands = calculation.locator('.rb-calc__operand');
+    await expect(operands).toHaveCount(3);
+    await expect(operands.nth(0)).toContainText('Operand 1 · Boq amount');
+    await expect(operands.nth(0)).toContainText('Extracted: 12');
+    await expect(operands.nth(1)).toContainText('Operand 2 · Boq quantity');
+    await expect(operands.nth(1)).toContainText('Extracted: 2');
+    await expect(operands.nth(2)).toContainText('Operand 3 · Boq rate');
+    await expect(operands.nth(2)).toContainText('Extracted: 5');
   });
 
   const target = servedIds[0];
@@ -158,6 +195,8 @@ test('the officer path from identify to a persisted review and the exports', asy
     await page.goto('/workbench');
     await page.getByRole('button', { name: 'List view' }).click();
     await expect(page.getByRole('button', { name: 'List view' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('link', { name: /^Open finding \S+ ARITH-TOTAL$/ }), 'the list shows the BOQ finding once').toHaveCount(1);
+    await expect(page.getByRole('link', { name: /^Open finding / })).toHaveCount(servedIds.length);
     await page.getByRole('link', { name: /^Open finding / }).first().click();
     await expect(page).toHaveURL(/\/findings\//);
     await expect(page.locator('dl dt:text-is("Review status") + dd')).toBeVisible();
