@@ -1,63 +1,73 @@
 # Hackathon demonstration plan
 
-## Readiness
+## What the judges should be able to explore
 
-**The review workflow works. The demonstration still needs a verified cross-document case and clearer evidence presentation.** The current build passed a browser run from upload through a saved officer review and both downloads. That run used a generated QA package and exercised one chainage-length conflict. It verifies the workflow. The submission needs independently checked cases from a permitted real DPR package.
+The demonstration should open a completed run of a permitted real DPR package and give the judges access to **every observation in that run**. Each observation should lead directly to its evidence, the reason Roadster raised it, and the officer action. The presenter should open every populated category and let the judges choose observations to inspect.
 
-The [hackathon notice](Hackathon%20Notice.pdf) calls for technical-schedule validation, cross-document consistency checks, and sample outputs with traceable evidence. The demo should show a discrepancy, how the reviewer checks its source, and how the decision reaches an export.
+The [hackathon notice](Hackathon%20Notice.pdf) calls for technical-schedule validation, cross-document consistency checks, and sample outputs with traceable evidence. The current browser rehearsal verified upload, review persistence, and both downloads. Its generated QA package exercised one chainage-length conflict, which establishes the workflow but gives no evidence of the breadth of a real submission run.
 
-| Current observation | Why it matters | Demo readiness |
-| --- | --- | --- |
-| The findings register follows two large template sections and a second run overview. At 1280 × 720 the first screen shows filters and totals, with the findings below it. | Judges have to scroll to reach the work the officer came to do. | Put the review queue first. |
-| The generated length case was detected, but the detail displayed the stated length beside the start chainage. The rule actually compares it with the length derived from both endpoints. | A reviewer can leave with the wrong explanation of the discrepancy. | Fix and verify the displayed comparison before using a derived finding. |
-| The register offers severity, verdict, rule, status, and search filters. The current list path preserves source order. The overview labels aggregate rule checks as page checks and counts inconclusive findings in its survived total. | Priority order and count labels need to be trustworthy at a glance. | Make order and counts explicit and verify them against the stored run. |
-| Evidence crops, workbook cells, coverage, abstentions, officer review, and exports are available. The PDF currently includes every observation. | Review is demonstrable. A high-volume run can produce a letter too long for the demonstration. | Prepare a short selected-observation letter and retain the full workbook. |
-| The local API at port 8000 reported contract 2.2.0 at inspection. The current checkout declares 2.3.0, which exposes the detailed overview route. | A browser connected to the older process cannot show the complete overview. | Rehearse against the intended build and verify the API before recording. |
-
-## Proposed officer dashboard
+## Proposed Workbench
 
 ```text
-Project · completed run ID · document scope      Open Coverage    Exports
-Pages read / total   Checks made / eligible   Open reviews   Unassessed checks
+Project · completed run ID · pages read · findings · reviews · coverage
+Search           Verdict     Severity     Document     Chainage     Review status
 
-Review queue       Verdict   Severity   Category   Document   Status   Search
-Observation                        Location     Sources        Severity       State
-[Issue in plain language]          [Km / cell]   [A and B]      [Tier]          [Open]
-                                                Open evidence →
+FINDINGS TREE                                  SELECTED FINDING
 
-More detail        Documents     Coverage and abstentions     Rules     Accuracy
+Run                                            Plain-language issue and location
+├─ Findings                                    Severity · Verdict · Review status
+│  ├─ Document consistency
+│  │  ├─ Width and dimension differences       Source A             Source B
+│  │  │  └─ Each actual observation            Page or cell         Page or cell
+│  │  └─ Conflicting source or revision        Marked source        Marked source
+│  ├─ Road chainage and schedules              Stated value         Comparable value
+│  ├─ Structures and counts
+│  ├─ Quantities, cost and spreadsheets        How the rule reached this result
+│  └─ Other results in this run                Governing source or ambiguity
+└─ Coverage                                    Suggested action · Review controls
+   ├─ Unresolved assessments                   Related observations · Export link
+   └─ Unread or unassessed material
 ```
 
-- **Queue.** Show an actionable row on the first screen at 1280 × 720. Sort open observations by severity, with a stable secondary order. Use plain-language category labels with rule IDs available on demand. Each row should identify the location, the source documents, the verdict, and the review state. Move register pagination beside the register.
-- **Counts.** Use one summary for the stored run. Keep page counts per document, checked and eligible counts per rule input, and officer review states distinct. Keep unread material and abstentions visible and linked to Coverage. A zero severity tier should remain a genuine zero. An unavailable count should read “not reported.”
-- **Evidence.** Keep both marked source locations together with raw values, comparable units, basis, and revision where recorded. Derived checks should show the calculation and its operands. Show the applicable source or governing ambiguity, the reason the rule raised the observation, and the next review action. Retain the machine-generated marking.
-- **Drill-down.** Use the matrix to explain a cross-document structure case. Keep the main queue broad enough for chainage, quantities, workbook, and other findings. Move document inventory, rule details, and assurance figures below the queue or behind focused links.
+- **Tree and counts.** Group by issue area, then by rule, then by finding. Use plain-language labels with rule IDs available on demand. Show a unique finding total and open count on each branch. Every finding has one primary location in the tree. A related item can link to that location. Include a fallback branch for any rule that has no display label yet.
+- **Breadth and priority.** Show all findings by default. Filters include severity, verdict, review status, source document, and chainage or asset when recorded. Within a branch, put open items first and order them by severity with a stable secondary order. Empty branches can be explained from Coverage when applicable. Counts for filtered results and the full run are labelled separately.
+- **Selection and navigation.** Keep the tree visible while an observation is open. Give each finding a stable link in its run and expand the matching branch when the link is opened. Preserve the selected finding, filters, and expanded branches when returning from a source page. Support keyboard expansion, selection, and focus. Load evidence crops for the selected leaf so browsing a large run stays responsive.
+- **Coverage branch.** Give unread pages, unresolved references, and skipped or ambiguous assessments their own drill-down with the reason and source location where available. Keep those counts separate from the findings total. An inconclusive finding remains in its rule branch and retains its verdict.
+- **Work area.** Put the tree and an open finding on the first screen at 1280 × 720. Use one compact summary. Keep the document inventory, aggregate charts, rules, and assurance figures available through focused links.
 
-## Prepare the cases in this order
+### What every finding needs
+
+| Evidence section | What the reviewer should be able to verify |
+| --- | --- |
+| Issue and location | What disagrees or needs attention, where it occurs, and which documents are involved. |
+| Source readings | Clickable source locations with the raw wording or numbers, units, basis, and revision where recorded. |
+| Reasoning | The actual values or operands the rule used. For a derived length, show both endpoints and the computed span beside the stated length. For a quantity or cost finding, show the inputs and recomputed amount. |
+| Governance and uncertainty | The applicable source or governing ambiguity, relevant refutation results, and why the verdict and confidence level apply. |
+| Decision and traceability | Suggested action, officer review controls and saved history, related observations, and the finding ID used in exports. |
+
+The current generated length case displays the stated length beside the start chainage, while the rule compares it with the length calculated from both endpoints. Correct the detail and export together. Apply the same evidence audit across the populated branches before recording.
+
+## Build and rehearsal gates
 
 | Priority | Work | Acceptance check |
 | --- | --- | --- |
-| P0 | Fix the evidence display for the chosen cases. Check the register, detail, PDF, and XLSX from the same fresh run. | Reported values have the same meaning in all four places. A derived length names the two endpoints and displays their computed difference. |
-| P0 | Put the queue first and fix ordering and misleading metrics. | The first screen shows a reviewable row. Sort order stays stable after filtering and paging. Summary, register, and full workbook totals reconcile. |
-| P0 | Preflight a permitted real package on the current build. Select verified observations only after opening the original sources. | Have one schedule-to-report or drawing conflict, one independent non-structure finding, and one Coverage example. Record the run ID, observation IDs, source locations, and expected dispositions locally. |
-| P0 | Prepare the outputs. | The short PDF covers the chosen observations, sources, suggested action, and coverage summary. The full XLSX includes the corresponding IDs and the complete run record. If a selected PDF export is still pending, use the workbook as the full register and label any separately prepared demonstration excerpt. |
-| P1 | Add one legitimate difference and one authority ambiguity where the chosen package supports them. | A conversion, revision, or basis difference is handled appropriately, and governing ambiguity is visible without a guessed authority. Keep disabled or unsupported checks out of the claimed demo results. |
+| P0 | Build the findings tree from the current run's API results. Reuse the existing finding detail and review actions in the selection pane. | On a fresh run, the tree exposes every finding ID exactly once. Each leaf opens its evidence in one click. Search can recover any included finding, and a direct link opens the correct leaf. |
+| P0 | Verify evidence across every populated category. | For every finding in the demonstration run, the owner checks that the evidence opens, supports the stated issue, and shows the right calculation or authority context. Review outcomes remain visible. Unread evidence and unsettled authority carry their actual status. |
+| P0 | Reconcile the metrics and outputs. | Findings, branch totals, review states, and the full XLSX reconcile by finding ID. Rule-input checks are labelled as checks. Unread pages and abstentions reconcile with Coverage. Any short PDF states its selection and points to the complete workbook. |
+| P0 | Run and rehearse a permitted real DPR package on the intended API build. | Confirm the run ID, file roles, actual populated branches, and selected review state. The recorded environment supports the full overview route. The previous check found API 2.2.0 on port 8000, while this checkout declares 2.3.0. |
+| P1 | Add jump links for related findings, plus alternate grouping by document or chainage where it helps. | Each alternate view opens the same finding IDs and preserves the same total for the same filter. |
 
-## Six-minute walkthrough
+## Demonstration sequence
 
-| Time | Show | Judge takeaway |
-| --- | --- | --- |
-| 0:00–0:35 | Identify the project, its document types, and the completed run. Briefly show Intake or the recorded processing stages. | The results came from one uploaded DPR package. |
-| 0:35–2:15 | Open a schedule-to-report or drawing conflict. Show both source locations, the matched item, comparable values, and which source governs or remains unresolved. | The judge can trace the inconsistency to its source. |
-| 2:15–3:15 | Switch categories to a chainage, quantity, or cost issue. Show the relevant interval or arithmetic and its evidence. | Review spans multiple types of DPR problems. |
-| 3:15–4:10 | Open Coverage. Show one unread page, unresolved reference, or skipped assessment with its reason. Include a legitimate difference if available. | The judge can see the boundary of what was assessed. |
-| 4:10–5:05 | Record one justified officer decision with a short note. Reopen the finding to show the status persisted. | The prototype supports an accountable review workflow. |
-| 5:05–6:00 | Open the short draft letter and full workbook. Follow one observation ID from the queue to an export. Close with coverage, the limitations, and any measured review figures. | The observations are usable in a review and remain traceable. |
+1. **Open the run and expand the tree.** Show overall findings, review progress, and coverage. Expand every category with results so the judges see the actual mix across the package. Use the category counts to set the scope of the walkthrough.
+2. **Walk the populated branches.** In each branch, show its findings and open the evidence that proves the kind of discrepancy it reports. Use the real run to determine the order. Include schedule-to-report or drawing comparisons, chainage or intervals, and BOQ or cost work wherever the package produces verified findings. Show an authority or revision issue if present and supported.
+3. **Let judges choose the next leaf.** Open the issue they select, jump to both sources, explain the comparison, and return to the same branch. Search by document, station, or finding ID during questions. The complete tree and workbook support inspecting every remaining finding after the guided walk.
+4. **Show how uncertainty and review are handled.** Open Coverage, explain an actual unresolved item with its reason, and record a justified officer decision. Reopen the selected finding and show the updated branch count or status.
+5. **Hand over the complete record.** Open the full workbook grouped by issue category, with the same finding IDs as the tree. Show a concise draft letter or index keyed to the full record. Keep the approved local run available for self-directed exploration whenever the presentation setup permits.
 
-## Recording and submission checks
+## Recording checks
 
-- Rehearse on the updated API. If processing exceeds the presentation slot, show the processing stage briefly, then open an explicitly identified pre-completed run of the same package.
-- Keep the generated QA run and tests as engineering evidence. For the submission, use evidence cleared for the intended audience. The owner handles any restricted sample on their machine.
-- Show actual severities. A verified Minor conflict is a useful case. Give review precision only with its reviewed denominator. Treat recall as unmeasured without an independently labelled set.
-- Check the concept note, demonstration, evidence outputs, validation documentation, and source archive against the [notice map](NOTICE-MAP.md). Update stale claims about extraction and rule-card status from the build being demonstrated.
-- Keep a local backup of the authorized evidence outputs and the same run ID for a live demo. Use the existing [setup instructions](../README.md) for the local API and UI.
+- Use actual severities, verdicts and counts from the approved run. Cover every populated category, and be ready to open any individual finding. The owner handles restricted DPR material on their machine.
+- Rehearse the tree at presentation resolution and at the full finding count. Have the completed run and authorized exports available locally for a reliable handoff.
+- Keep the generated QA package for regression tests. Use real, permitted evidence for the judging demonstration and submission artifacts.
+- Check all submission components against the [notice map](NOTICE-MAP.md) and use the [setup instructions](../README.md) for the local API and UI.
