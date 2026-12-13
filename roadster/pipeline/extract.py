@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from decimal import Decimal
 from hashlib import sha256
@@ -272,6 +272,15 @@ def _read_pdf(document: PackageDocument, reader: PageReader | None):
     return extract_pdf_isolated(document.path)
 
 
+def _page_reason(page: Any) -> str | None:
+    """Why a page is not a clean read; a missing second OCR read is recorded on a page that was read."""
+    if page.kind != CHECKED_PAGE_KIND:
+        return page.kind if not page.ocr_errors else page.kind + ": " + "; ".join(page.ocr_errors)
+    if page.ocr and not page.second_words and page.ocr_errors:
+        return "single OCR read: " + "; ".join(page.ocr_errors)
+    return None
+
+
 def _read_tables(
     document: PackageDocument, reader: PageReader | None = None
 ) -> tuple[list[LedgerTable], str, list[ReadUnit], tuple[WorkbookCell, ...]]:
@@ -290,7 +299,7 @@ def _read_tables(
                 kind="page",
                 ref=page.number,
                 read=page.kind == CHECKED_PAGE_KIND,
-                reason=None if page.kind == CHECKED_PAGE_KIND else page.kind,
+                reason=_page_reason(page),
             )
             for page in result.pages
         ]
@@ -476,6 +485,38 @@ def _alias(claim: Claim, attribute: str, **changes: Any) -> Claim:
     return claim.model_copy(update={"id": identifier, "attribute": attribute, **changes})
 
 
+def _as_read(claim: Claim, engine: str) -> Claim:
+    """A claim from one OCR read: its id and extractor carry the engine, so two reads never collide."""
+    return claim.model_copy(
+        update={
+            "id": f"{engine}:{claim.id}",
+            "anchor": claim.anchor.model_copy(update={"extractor": engine}),
+        }
+    )
+
+
+def _ocr_read_claims(document: PackageDocument, page: Any) -> list[Claim]:
+    """Claims from each OCR read of one scanned page; the skeptic counts the reads (D-52)."""
+    from roadster.extract.ocr import PRIMARY_ENGINE, SECOND_ENGINE
+
+    primary = page.ocr_engine or PRIMARY_ENGINE
+    second = SECOND_ENGINE if primary == PRIMARY_ENGINE else PRIMARY_ENGINE
+    reads = [(primary, page.words)]
+    if page.second_words:
+        reads.append((second, page.second_words))
+    out: list[Claim] = []
+    for engine, words in reads:
+        read = replace(page, words=words, characters=words, tables=(), ocr=False)
+        found = [
+            *claims_from_pdf_pages(document.id, document.revision, document.type.value, [read]),
+            *derivation_claims(document.id, document.revision, [read]),
+            *reference_claims(document.id, document.revision, [read]),
+            *claims_from_prose(document.id, document.revision, [read]),
+        ]
+        out.extend(_as_read(claim, engine) for claim in found)
+    return out
+
+
 def _pdf_engine_claims(
     document: PackageDocument, reader: PageReader | None = None
 ) -> tuple[list[Claim], set[int]]:
@@ -492,18 +533,22 @@ def _pdf_engine_claims(
         for page in result.pages
     )
     inconclusive: set[int] = set()
+    plain = [page for page in result.pages if not page.ocr]
     claims = claims_from_pdf_pages(
-        document.id, document.revision, document.type.value, result.pages
+        document.id, document.revision, document.type.value, plain
     )
-    derived = derivation_claims(document.id, document.revision, result.pages)
+    derived = derivation_claims(document.id, document.revision, plain)
     claims.extend(derived)
-    claims.extend(reference_claims(document.id, document.revision, result.pages))
+    claims.extend(reference_claims(document.id, document.revision, plain))
     claims.extend(
         _alias(c, "project_length_km", entity_type="PROJECT", entity_key="PROJECT")
         for c in derived
         if c.entity_type == "stated_length"
     )
-    claims.extend(claims_from_prose(document.id, document.revision, result.pages))
+    claims.extend(claims_from_prose(document.id, document.revision, plain))
+    for page in result.pages:
+        if page.ocr:
+            claims.extend(_ocr_read_claims(document, page))
     for page in result.pages:
         for table_index, table in enumerate(page.tables):
             claims.extend(_cost_claims(document, page.number, table_index, table.cells))

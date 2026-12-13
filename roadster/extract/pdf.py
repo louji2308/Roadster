@@ -51,6 +51,11 @@ class Page:
     line_count: int = 0
     rect_count: int = 0
     failed: bool = False
+    # OCR (D-52): `ocr` marks a page read by OCR; `second_words` is the second engine's read of it.
+    ocr: bool = False
+    ocr_engine: str = ""
+    second_words: tuple[Word, ...] = ()
+    ocr_errors: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -134,15 +139,31 @@ def extract_pdf(path: Path, page_numbers: Iterable[int] | None = None) -> PdfRes
             try:
                 extracted_page = _extract_page(page, number)
                 if extracted_page.kind in ("raster", "unreadable") and page.images:
-                    try:
-                        from roadster.extract.ocr import ocr_pdf_page_auto
-                        ocr_words = ocr_pdf_page_auto(path, number)
-                        if ocr_words:
-                            extracted_page = extracted_page.__class__(
-                                **{**extracted_page.__dict__, "words": tuple(ocr_words), "characters": tuple(ocr_words), "kind": "text"}
-                            )
-                    except Exception:
-                        pass
+                    from roadster.extract.ocr import PRIMARY_ENGINE as PRIMARY_OCR
+                    from roadster.extract.ocr import SECOND_ENGINE as SECOND_OCR
+                    from roadster.extract.ocr import ocr_pdf_page_reads
+
+                    reads = ocr_pdf_page_reads(path, number)
+                    if reads.primary or reads.second:
+                        primary_engine = PRIMARY_OCR if reads.primary else SECOND_OCR
+                        primary = reads.primary or reads.second
+                        second = reads.second if reads.primary else ()
+                        extracted_page = extracted_page.__class__(
+                            **{
+                                **extracted_page.__dict__,
+                                "words": primary,
+                                "characters": primary,
+                                "kind": "text",
+                                "ocr": True,
+                                "ocr_engine": primary_engine,
+                                "second_words": second,
+                                "ocr_errors": reads.errors,
+                            }
+                        )
+                    else:
+                        extracted_page = extracted_page.__class__(
+                            **{**extracted_page.__dict__, "ocr_errors": reads.errors}
+                        )
                 pages.append(extracted_page)
                 if pages[-1].kind != "text":
                     unreadable.append(number)
