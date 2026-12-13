@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import type { FindingFilter } from '../../api/client';
 import type { Finding } from '../../api/types';
 import { isNotRunMessage, NOT_RUN_COPY } from '../../api/workspace';
@@ -7,6 +7,9 @@ import { SEVERITIES, VERDICTS, VERDICT_LABEL } from '../../design/tokens';
 import type { ReviewStatus } from '../../design/tokens';
 import { StatePanel } from '../../components/kit';
 import { loadWorkbench } from './findingData';
+import { FindingPanel, useFindingReview } from './FindingPanel';
+import { FindingsTree } from './FindingsTree';
+import { buildFindingTree } from './findingTree';
 import { RunOverview } from './RunOverview';
 import { TemplateSheet } from './route-b/TemplateSheet';
 import {
@@ -19,7 +22,14 @@ import {
   registerSheet,
   ROW_Y,
 } from './route-b/registerCopy';
-import { findingChainage, MACHINE_GENERATED_BAND, reviewLabel, severityLabel, shortId } from './route-b/format';
+import {
+  findingChainage,
+  findingPlace,
+  MACHINE_GENERATED_BAND,
+  reviewLabel,
+  severityLabel,
+  shortId,
+} from './route-b/format';
 import { useLoad } from './route-b/useLoad';
 
 const REVIEW_FILTERS: ReviewStatus[] = ['OPEN', 'CONFIRMED', 'FOLLOW_UP', 'NOT_USEFUL', 'RESOLVED'];
@@ -37,8 +47,34 @@ function rowMeta(finding: Finding): string {
 export function FindingsWorkbenchPage() {
   const [filter, setFilter] = useState<FindingFilter>({});
   const [page, setPage] = useState(0);
+  const [listView, setListView] = useState(false);
+  const [search, setSearch] = useSearchParams();
+  const selectedId = search.get('finding');
   const state = useLoad(() => loadWorkbench(filter), JSON.stringify(filter));
   const data = state.data;
+  const review = useFindingReview(() => state.reload());
+  const runId = data?.runId ?? null;
+
+  function clearSelection() {
+    const next = new URLSearchParams(search);
+    next.delete('finding');
+    setSearch(next, { replace: true });
+  }
+
+  // A selection that belongs to another run is cleared: either the run identity changed while this page
+  // was open, or the identified run does not contain the selected finding.
+  const seenRunId = useRef<string | null>(null);
+  useEffect(() => {
+    if (!runId) return;
+    const previous = seenRunId.current;
+    seenRunId.current = runId;
+    if (previous !== null && previous !== runId && selectedId) clearSelection();
+  }, [runId]);
+
+  useEffect(() => {
+    if (!data || !selectedId || !runId) return;
+    if (!data.all.some((finding) => finding.id === selectedId)) clearSelection();
+  }, [data, selectedId, runId]);
 
   if (data === undefined) {
     if (isNotRunMessage(state.error)) {
@@ -83,11 +119,86 @@ export function FindingsWorkbenchPage() {
   const register = registerSheet(data, safePage);
   const overview = overviewSheet(data);
   const documents = documentSheet(data);
+  const filtered = Object.values(filter).some(Boolean);
+  const tree = buildFindingTree(data.all, data.items, data.statusById);
+  const selected = selectedId ? data.all.find((finding) => finding.id === selectedId) ?? null : null;
+  const selectedShown = selected ? data.items.some((finding) => finding.id === selected.id) : false;
+  const selectedStatus: ReviewStatus = selected ? data.statusById.get(selected.id) ?? 'OPEN' : 'OPEN';
+  const selectedPlace = selected ? findingPlace(selected, data.claimsById) : null;
 
   function changeFilter(next: FindingFilter) {
     setPage(0);
     setFilter(next);
   }
+
+  const tableArea = listView ? (
+    <TemplateSheet sheet={10} copy={register.copy} hotspots={register.hotspots} cuts={REGISTER_CUTS}>
+      <ol className="rb-rows" aria-label="Findings">
+        {shown.map((finding, index) => (
+          <li key={finding.id} style={{ top: ROW_Y[index] - 12 }}>
+            <Link
+              to={`/findings/${encodeURIComponent(finding.id)}`}
+              aria-label={`Open finding ${shortId(finding.id)} ${finding.rule_id}`}
+            />
+            <span className="rb-row__cell rb-row__id">{shortId(finding.id)}</span>
+            <span className="rb-row__cell rb-row__text">{finding.observation_text}</span>
+            <span className="rb-row__cell rb-row__meta">{rowMeta(finding)}</span>
+            <span className="rb-row__cell rb-row__chainage">{findingChainage(finding, data.claimsById)}</span>
+            <span className="rb-row__cell rb-row__severity">{severityLabel(finding.severity)}</span>
+            <span className="rb-row__cell rb-row__state">{reviewLabel(data.statusById.get(finding.id))}</span>
+          </li>
+        ))}
+      </ol>
+    </TemplateSheet>
+  ) : (
+    <div className="findings-workspace" id="findings-workspace">
+      <div className="findings-workspace__tree">
+        <div className="findings-workspace__head">
+          <h2 className="findings-workspace__title">Findings tree</h2>
+          {selected && <a className="findings-workspace__jump" href="#selected-finding">Go to selected finding</a>}
+        </div>
+        <p className="findings-workspace__note">
+          Open means status OPEN. Follow-up is counted separately. Each finding appears once.
+        </p>
+        <FindingsTree tree={tree} statusById={data.statusById} selected={selected} filtered={filtered} />
+      </div>
+
+      <div className="findings-workspace__panel" id="selected-finding" aria-labelledby="selected-finding-title">
+        {selected === null ? (
+          <div className="findings-workspace__empty">
+            <h2 id="selected-finding-title" className="findings-workspace__title">Selected finding</h2>
+            <p>Choose a finding in the tree to see its evidence, its calculation where it has one, and the review controls.</p>
+          </div>
+        ) : (
+          <>
+            {!selectedShown && (
+              <div className="findings-workspace__selection-notice" role="status">
+                <p>This finding is outside the current filters.</p>
+                <div>
+                  <button type="button" onClick={() => changeFilter({})}>Clear filters</button>
+                </div>
+              </div>
+            )}
+            <h2 id="selected-finding-title" className="findings-workspace__title">
+              Finding {shortId(selected.id)} · {selected.rule_id}
+            </h2>
+            <p className="findings-workspace__note">
+              {severityLabel(selected.severity)} · {VERDICT_LABEL[selected.verdict]} · {reviewLabel(selectedStatus)}
+              {' · '}
+              {selectedPlace && `${selectedPlace.label} ${selectedPlace.value}`}
+            </p>
+            <FindingPanel
+              finding={selected}
+              status={selectedStatus}
+              claimsById={data.claimsById}
+              form={review}
+              showBarButtons
+            />
+          </>
+        )}
+      </div>
+    </div>
+  );
 
   return (
     <section className="rb-page" aria-labelledby="workbench-title">
@@ -151,14 +262,21 @@ export function FindingsWorkbenchPage() {
           />
         </label>
         <button type="button" onClick={() => changeFilter({})}>Clear filters</button>
-        <span className="rb-toolbar__page">Page {safePage + 1} of {pages}</span>
-        <button type="button" onClick={() => setPage(safePage - 1)} disabled={safePage === 0}>Previous</button>
-        <button type="button" onClick={() => setPage(safePage + 1)} disabled={safePage >= pages - 1}>Next</button>
+        <button type="button" aria-pressed={listView} onClick={() => setListView((value) => !value)}>
+          List view
+        </button>
+        {listView && (
+          <>
+            <span className="rb-toolbar__page">Page {safePage + 1} of {pages}</span>
+            <button type="button" onClick={() => setPage(safePage - 1)} disabled={safePage === 0}>Previous</button>
+            <button type="button" onClick={() => setPage(safePage + 1)} disabled={safePage >= pages - 1}>Next</button>
+          </>
+        )}
       </form>
 
       {data.all.length === 0 ? (
         <StatePanel kind="empty" title="No findings for this run" text="The latest run raised no observations." />
-      ) : data.items.length === 0 ? (
+      ) : data.items.length === 0 && !listView ? (
         <StatePanel
           kind="empty"
           title="No findings match"
@@ -168,27 +286,11 @@ export function FindingsWorkbenchPage() {
         />
       ) : null}
 
+      {listView || data.all.length > 0 ? tableArea : null}
+
       <TemplateSheet sheet={8} copy={overview.copy} hotspots={overview.hotspots} overlay={overview.overlay} cuts={OVERVIEW_CUTS} />
       <TemplateSheet sheet={9} copy={documents.copy} hotspots={documents.hotspots} cuts={DOCUMENT_CUTS} />
       <RunOverview filter={filter} rules={rules} onFilter={changeFilter} />
-      <TemplateSheet sheet={10} copy={register.copy} hotspots={register.hotspots} cuts={REGISTER_CUTS}>
-        <ol className="rb-rows" aria-label="Findings">
-          {shown.map((finding, index) => (
-            <li key={finding.id} style={{ top: ROW_Y[index] - 12 }}>
-              <Link
-                to={`/findings/${encodeURIComponent(finding.id)}`}
-                aria-label={`Open finding ${shortId(finding.id)} ${finding.rule_id}`}
-              />
-              <span className="rb-row__cell rb-row__id">{shortId(finding.id)}</span>
-              <span className="rb-row__cell rb-row__text">{finding.observation_text}</span>
-              <span className="rb-row__cell rb-row__meta">{rowMeta(finding)}</span>
-              <span className="rb-row__cell rb-row__chainage">{findingChainage(finding, data.claimsById)}</span>
-              <span className="rb-row__cell rb-row__severity">{severityLabel(finding.severity)}</span>
-              <span className="rb-row__cell rb-row__state">{reviewLabel(data.statusById.get(finding.id))}</span>
-            </li>
-          ))}
-        </ol>
-      </TemplateSheet>
     </section>
   );
 }

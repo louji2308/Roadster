@@ -11,8 +11,21 @@ import sys
 import zipfile
 from pathlib import Path
 
+from openpyxl import Workbook
 from reportlab.lib.pagesizes import A4
 from reportlab.pdfgen import canvas
+
+
+def _cost_workbook() -> bytes:
+    """A one-row cost workbook whose recorded amount (12) does not equal quantity x rate (2 x 5)."""
+    workbook = Workbook()
+    sheet = workbook.active
+    sheet.title = "BOQ"
+    sheet.append(["Item code", "Quantity", "Rate", "Amount"])
+    sheet.append(["E2E-EW-01", 2, 5, 12])
+    buffer = io.BytesIO()
+    workbook.save(buffer)
+    return buffer.getvalue()
 
 
 def _pdf(lines: list[str], pages: int) -> bytes:
@@ -36,6 +49,7 @@ def build(output: Path) -> None:
         ),
         "dpr/schedule_b.pdf": _pdf(["Generated test package - Schedule B", "Item 1 Earthworks 1200.00 m3"], 1),
         "dpr/annex.pdf": _pdf(["Generated test package - annex"], 1),
+        "dpr/cost.xlsx": _cost_workbook(),
     }
     output.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED) as archive:

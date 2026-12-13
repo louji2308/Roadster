@@ -18,8 +18,7 @@ test('the officer path from identify to a persisted review and the exports', asy
   const nav = page.getByRole('navigation', { name: 'Primary' });
   const intake = nav.getByRole('link', { name: 'Intake', exact: true });
   const workbench = nav.getByRole('link', { name: 'Workbench', exact: true });
-  const firstFinding = page.getByRole('link', { name: /^Open finding / }).first();
-  let findingCount = 0;
+  let servedIds: string[] = [];
 
   await test.step('identify the workspace', async () => {
     await createWorkspace(page, CODE);
@@ -106,27 +105,63 @@ test('the officer path from identify to a persisted review and the exports', asy
     await intake.click();
   });
 
-  await test.step('open the first finding in the workbench', async () => {
+  await test.step('the tree has findings in at least two categories, each open and reachable once', async () => {
     await workbench.click();
-    const empty = page.getByText('No findings for this run', { exact: true });
-    await expect(firstFinding.or(empty)).toBeVisible({ timeout: 30_000 });
-    findingCount = await page.getByRole('link', { name: /^Open finding / }).count();
-    if (findingCount === 0) {
-      await expect(empty).toBeVisible();
+    const branchesWithLeaves = page.locator('[data-branch]').filter({ has: page.locator('[data-finding-id]') });
+    await expect.poll(() => branchesWithLeaves.count(), { timeout: 30_000 }).toBeGreaterThanOrEqual(2);
+
+    const projectId = await projectIdFor(page, CODE);
+    const served = (await (await page.request.get(`${API_BASE}/api/projects/${projectId}/findings`)).json()) as {
+      items: { id: string }[];
+    };
+    servedIds = served.items.map((item) => item.id);
+    expect(servedIds.length, 'the run serves findings').toBeGreaterThan(0);
+
+    const branchCount = await branchesWithLeaves.count();
+    for (let index = 0; index < branchCount; index += 1) {
+      await expect(branchesWithLeaves.nth(index)).toHaveJSProperty('open', true);
     }
+
+    const leafIds = await page.locator('[data-finding-id]').evaluateAll(
+      (elements) => elements.map((element) => element.getAttribute('data-finding-id') ?? ''),
+    );
+    expect(new Set(leafIds).size, 'each finding appears once in the tree').toBe(leafIds.length);
+    expect([...leafIds].sort(), 'every served finding is reachable in the tree').toEqual([...servedIds].sort());
   });
 
-  if (findingCount > 0) {
-    await test.step('record a CONFIRMED review and check it after reload', async () => {
-      await firstFinding.click();
-      await expect(page).toHaveURL(/\/findings\//);
-      await page.getByLabel('Officer', { exact: true }).fill('E2E Officer');
-      await page.getByRole('button', { name: 'Confirm finding' }).click();
-      await expect(page.getByRole('status').filter({ hasText: 'Saved: Confirmed' })).toBeVisible();
-      await page.reload();
-      await expect(page.locator('dl dt:text-is("Review status") + dd')).toHaveText('Confirmed');
-    });
-  }
+  const target = servedIds[0];
+  const leafOf = (id: string) => page.locator(`[data-finding-id="${id}"]`);
+  const branchOf = (id: string) => page.locator(`details[data-branch]:has([data-finding-id="${id}"])`);
+
+  await test.step('a direct link opens its leaf', async () => {
+    await page.goto(`/workbench?finding=${encodeURIComponent(target)}`);
+    await expect(leafOf(target)).toHaveAttribute('aria-current', 'true');
+    await expect(branchOf(target)).toHaveJSProperty('open', true);
+    await expect(page.locator('#selected-finding').getByRole('heading', {
+      name: new RegExp(`^Finding ${target.slice(0, 10).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`),
+    })).toBeVisible();
+  });
+
+  await test.step('the selection and its branch survive a CONFIRMED review', async () => {
+    await page.getByLabel('Officer', { exact: true }).fill('E2E Officer');
+    await page.getByRole('button', { name: 'Confirm finding' }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'Saved: Confirmed' })).toBeVisible();
+    expect(new URL(page.url()).searchParams.get('finding')).toBe(target);
+    await expect(leafOf(target)).toHaveAttribute('aria-current', 'true');
+    await expect(leafOf(target)).toContainText('Confirmed');
+    await expect(branchOf(target)).toHaveJSProperty('open', true);
+    await page.reload();
+    await expect(page.locator('#selected-finding dl dt:text-is("Review status") + dd')).toHaveText('Confirmed');
+  });
+
+  await test.step('the list view still opens each finding', async () => {
+    await page.goto('/workbench');
+    await page.getByRole('button', { name: 'List view' }).click();
+    await expect(page.getByRole('button', { name: 'List view' })).toHaveAttribute('aria-pressed', 'true');
+    await page.getByRole('link', { name: /^Open finding / }).first().click();
+    await expect(page).toHaveURL(/\/findings\//);
+    await expect(page.locator('dl dt:text-is("Review status") + dd')).toBeVisible();
+  });
 
   await test.step('export the letter and the workbook', async () => {
     await page.goto('/exports');

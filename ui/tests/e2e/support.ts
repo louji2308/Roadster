@@ -46,6 +46,7 @@ export async function confirmFileTypes(page: Page): Promise<void> {
   await page.getByLabel('Type for dpr/annex.pdf').selectOption('DRAWING');
   await expect(page.getByRole('status').filter({ hasText: 'dpr/annex.pdf is now Drawing' })).toBeVisible();
   await expect(files.getByRole('row', { name: /dpr\/annex\.pdf/ })).toContainText('Drawing');
+  await expect(files.getByRole('row', { name: /dpr\/cost\.xlsx/ })).toContainText('Cost workbook');
 }
 
 /** Review step: starts the run and waits on the processing screen for COMPLETED, or fails with the run's error. */

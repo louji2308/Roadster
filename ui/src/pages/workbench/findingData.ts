@@ -2,6 +2,7 @@ import {
   getChainageSpine,
   getCoverage,
   getFinding,
+  getOverview,
   getPackage,
   getUnmappedHeaders,
   listFindings,
@@ -49,6 +50,8 @@ export interface WorkbenchData {
   /** The project's design chainage as "0+000 to 5+000", or null when the project has no limits. */
   chainage: string | null;
   headers: UnmappedHeader[];
+  /** The recorded run's identity from the overview; null when the API does not report one. */
+  runId: string | null;
 }
 
 export interface FindingScreenData {
@@ -75,6 +78,14 @@ async function loadStatuses(projectId: string): Promise<Map<string, ReviewStatus
   return map;
 }
 
+async function loadRunId(projectId: string): Promise<string | null> {
+  try {
+    return (await getOverview(projectId)).run_id ?? null;
+  } catch {
+    return null;
+  }
+}
+
 async function loadPackageFiles(projectId: string): Promise<PackageFile[]> {
   try {
     return (await getPackage(projectId)).files;
@@ -99,13 +110,14 @@ export async function loadWorkbench(filter: FindingFilter): Promise<WorkbenchDat
   const project = await loadProject();
   if (!project) return null;
   const allFindings = listFindings(project.id);
-  const [all, items, statusById, coverage, headers, files] = await Promise.all([
+  const [all, items, statusById, coverage, headers, files, runId] = await Promise.all([
     allFindings,
     Object.values(filter).some(Boolean) ? listFindings(project.id, filter) : allFindings,
     loadStatuses(project.id),
     getCoverage(project.id),
     getUnmappedHeaders(project.id),
     loadPackageFiles(project.id),
+    loadRunId(project.id),
   ]);
   const spine = all.items.length === 0 ? { claims: [] } : await getChainageSpine(project.id, true);
   const claimsById = new Map(spine.claims.map((claim) => [claim.id, claim]));
@@ -123,6 +135,7 @@ export async function loadWorkbench(filter: FindingFilter): Promise<WorkbenchDat
     files,
     chainage: chainageLimitsText(project.chainage_limits_m),
     headers: headers.items,
+    runId,
   };
 }
 

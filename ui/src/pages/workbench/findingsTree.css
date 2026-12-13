@@ -1,0 +1,218 @@
+/* Findings tree and the side-by-side selection layout. Tokens only; no shadows or gradients. */
+
+.findings-workspace {
+  display: grid;
+  grid-template-columns: minmax(360px, 460px) minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+  padding: 0 64px;
+  box-sizing: border-box;
+  font-family: var(--font-body);
+  color: var(--ink);
+}
+
+.findings-workspace__tree,
+.findings-workspace__panel {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.findings-workspace__panel {
+  scroll-margin-top: var(--space-4);
+}
+
+.findings-workspace__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.findings-workspace__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-h3);
+  font-weight: 400;
+  line-height: var(--leading-tight);
+}
+
+.findings-workspace__note {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.findings-workspace__jump {
+  font-size: 13px;
+}
+
+.findings-workspace__selection-notice {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: var(--outline);
+  border-radius: var(--radius-card-sm);
+  background: var(--paper);
+}
+
+.findings-workspace__selection-notice p {
+  margin: 0;
+}
+
+.findings-workspace__empty {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: var(--outline);
+  border-radius: var(--radius-card-sm);
+  background: var(--paper);
+}
+
+.findings-workspace__empty p {
+  margin: 0;
+  color: var(--muted);
+}
+
+/* Disclosure tree */
+
+.ftree {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.ftree__branch,
+.ftree__family {
+  border: var(--outline);
+  border-radius: var(--radius-card-sm);
+  background: var(--paper);
+}
+
+.ftree__family {
+  margin: var(--space-2) var(--space-2) var(--space-2);
+  border-color: var(--line);
+  background: transparent;
+}
+
+.ftree__summary {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  cursor: pointer;
+  list-style: none;
+}
+
+.ftree__summary::-webkit-details-marker {
+  display: none;
+}
+
+.ftree__summary::before {
+  content: "\25B8";
+  display: inline-block;
+  margin-right: var(--space-1);
+  transition: transform 120ms ease;
+}
+
+.ftree details[open] > .ftree__summary::before {
+  transform: rotate(90deg);
+}
+
+.ftree__summary--family {
+  padding-left: var(--space-2);
+}
+
+.ftree__label {
+  font-family: var(--font-display);
+  font-size: var(--text-body, 16px);
+  font-weight: 400;
+}
+
+.ftree__summary--family .ftree__label {
+  font-family: var(--font-body);
+  font-weight: 600;
+}
+
+.ftree__counts {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--muted);
+  text-align: right;
+}
+
+.ftree__families {
+  display: grid;
+  gap: var(--space-1);
+  padding: 0 var(--space-2) var(--space-2);
+}
+
+.ftree__leaves {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0 0 var(--space-2);
+  list-style: none;
+}
+
+.ftree__leaf {
+  display: grid;
+  gap: 2px;
+  padding: var(--space-2) var(--space-3);
+  border: var(--outline);
+  border-radius: 16px;
+  background: var(--paper);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.ftree__leaf:hover {
+  background: var(--band-sky, var(--paper));
+}
+
+.ftree__leaf[aria-current="true"] {
+  border-width: 2px;
+  background: var(--sticker-sunburst, var(--paper));
+}
+
+.ftree__leaf-id {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.ftree__leaf-text {
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.ftree__leaf-meta {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.ftree__none {
+  margin: 0;
+  padding: 0 var(--space-3) var(--space-2);
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* Keyboard focus: visible on every control in the tree and the layout. */
+.ftree summary:focus-visible,
+.ftree__leaf:focus-visible,
+.findings-workspace a:focus-visible,
+.findings-workspace button:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
+/* Narrow widths: the tree and the selected finding stack, and the selection stays one link away. */
+@media (max-width: 900px) {
+  .findings-workspace {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0 var(--space-3);
+  }
+}
