@@ -16,6 +16,8 @@ from typing import Any
 
 from contracts.models import Candidate, Claim, Mode, Provision
 
+from roadster.match.structure_links import StructureMatches
+
 ENGINES_PACKAGE = "roadster.engines"
 SKEPTIC_MODULE = "roadster.skeptic"
 
@@ -51,6 +53,7 @@ class RunContext:
     document_types: dict[str, str] = field(default_factory=dict)
     document_lineage: dict[str, str] = field(default_factory=dict)
     mode: Mode = Mode.REAL
+    structure_matches: StructureMatches | None = None
 
 
 @dataclass(frozen=True)

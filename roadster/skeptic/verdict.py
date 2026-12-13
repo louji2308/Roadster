@@ -57,13 +57,14 @@ def _provenance_cap(
     return policy.order[0]
 
 
-def critical_allowed(
+def high_severity_allowed(
     checks: Sequence[Check], provenance: Provenance | None, reads: int, policy: SeverityPolicy
 ) -> bool:
     return (
         provenance is not None
+        and provenance in (Provenance.A, Provenance.B)
         and provenance in policy.critical_provenance
-        and reads >= policy.critical_min_reads
+        and reads >= max(2, policy.critical_min_reads)
         and not any(c.refuted for c in checks)
     )
 
@@ -83,19 +84,8 @@ def assign_severity(
     base = rule.base_severity if rule is not None else policy.default_max_without_provenance
     cap = _provenance_cap(provenance, policy, rule)
     severity = policy.order[max(policy.rank(base), policy.rank(cap))]
-    if severity is Severity.CRITICAL and not critical_allowed(checks, provenance, reads, policy):
-        severity = Severity.MAJOR
-    # U-2-02 (D-52): a finding whose rule is MAJOR and whose value has only one
-    # independent read is downgraded to MINOR, because MAJOR needs two agreeing reads.
-    # A rule whose base is CRITICAL is already handled above (CRITICAL -> MAJOR).
-    rule = policy.rules.get(candidate.family)
-    base = rule.base_severity if rule is not None else policy.default_max_without_provenance
-    if (
-        severity is Severity.MAJOR
-        and base is Severity.MAJOR
-        and reads < policy.critical_min_reads
-        and provenance is not None
-        and provenance in policy.critical_provenance
+    if severity in (Severity.CRITICAL, Severity.MAJOR) and not high_severity_allowed(
+        checks, provenance, reads, policy
     ):
         severity = Severity.MINOR
     return severity

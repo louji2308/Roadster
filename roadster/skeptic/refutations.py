@@ -17,14 +17,14 @@ from contracts.models import (
     Basis,
     Candidate,
     Claim,
-    EmptyState,
     Provenance,
     Provision,
     RefutationOutcome,
     RefutationTest,
 )
 
-from roadster.ledger.units import canonical_quantity, comparable_quantities, source_unit, unit_key
+from roadster.ledger.units import comparable_quantities, unit_key
+from roadster.skeptic.reads import ReadEvidence, ReadIndex
 
 CENT = Decimal("0.01")
 NON_COMPLIANT_CODES = frozenset({"BELOW_THRESHOLD", "NON_COMPLIANT"})
@@ -35,6 +35,7 @@ class SkepticContext:
     provisions: tuple[Provision, ...] = ()
     bid_date: date | None = None
     provenance: dict[str, Provenance] = field(default_factory=dict)
+    read_evidence: ReadEvidence | None = None
 
 
 @dataclass(frozen=True)
@@ -108,30 +109,20 @@ def check_definition(candidate: Candidate, claims: Sequence[Claim], ctx: Skeptic
     return Check(RefutationTest.DEFINITION, applicable, refuted, True, note)
 
 
-def agreeing_reads(claims: Sequence[Claim]) -> int:
-    """Count agreeing numeric reads after accounting for their unit and scale."""
-    tally: dict[tuple[str, str, str, Decimal], set[tuple[str, str]]] = {}
-    for claim in claims:
-        if claim.value_decimal is None:
-            continue
-        unit = source_unit(claim)
-        converted = canonical_quantity(claim, unit) if unit is not None else None
-        if unit is not None and converted is not None:
-            measure, value = unit.canonical, converted
-        else:
-            measure, value = unit_key(claim.unit), _quantize(claim.value_decimal)
-        key = (claim.entity_key, claim.attribute, measure, value)
-        tally.setdefault(key, set()).add((claim.anchor.doc_id, claim.anchor.extractor))
-    return max((len(v) for v in tally.values()), default=0)
-
-
 def check_read(candidate: Candidate, claims: Sequence[Claim], ctx: SkepticContext) -> Check:
-    unreadable = [c.id for c in claims if c.empty_state is EmptyState.UNREADABLE]
-    reads = agreeing_reads(claims)
-    base_note = "unreadable reads: " + ", ".join(unreadable) if unreadable else "all reads readable"
-    if reads < 2:
-        base_note = base_note + f"; single read ({reads} agreeing reads; 2 required for Critical/Major)"
-    return Check(RefutationTest.READ, bool(claims), bool(unreadable), False, base_note)
+    reads = ctx.read_evidence
+    if reads is None:
+        ledger = {claim.id: claim for claim in claims}
+        reads = ReadIndex(ledger, ledger).for_claims(claims)
+    if reads.unreadable:
+        note = "A material source value is unreadable or missing."
+    elif reads.disputed:
+        note = "Independent reads disagree at a material source location."
+    else:
+        note = f"Minimum agreeing reads per source value: {reads.minimum}. Major and Critical require at least 2."
+    if reads.region_read:
+        note += " An independent PDF parser read the cited region."
+    return Check(RefutationTest.READ, bool(claims), reads.unreadable or reads.disputed, False, note)
 
 
 def check_provision(candidate: Candidate, claims: Sequence[Claim], ctx: SkepticContext) -> Check:

@@ -19,6 +19,7 @@ from contracts.protocols import RunContext, register_engine
 
 from roadster.ledger.keys import LOCAL_ROW_ATTRIBUTES, is_document_local
 from roadster.ledger.units import values_differ
+from roadster.match.structure_links import STRUCTURAL_ENTITIES, StructureMatches, matches_for
 from roadster.pipeline.engines import record_abstention
 from roadster.registry.edition import find_citations, in_force_on
 
@@ -67,8 +68,9 @@ def _integer_digits(claim: Claim) -> list[str]:
     return sorted(str(int(claim.chainage_m)))
 
 
-def _chainage_pairs(claims: tuple[Claim, ...], mode: Mode, lineage: dict[str, str] | None = None) -> list[Candidate]:
-    lineage = lineage or {}
+def _chainage_pairs(
+    claims: tuple[Claim, ...], mode: Mode, lineage: dict[str, str], matches: StructureMatches
+) -> list[Candidate]:
     by_key: dict[str, list[Claim]] = defaultdict(list)
     for claim in claims:
         if (
@@ -88,6 +90,9 @@ def _chainage_pairs(claims: tuple[Claim, ...], mode: Mode, lineage: dict[str, st
             equal = left.chainage_m == right.chainage_m
             if _basis_differs(left, right):
                 if equal:
+                    if reason := matches.abstention(left, right):
+                        record_abstention(RULE_BASIS, reason, (left.id, right.id))
+                        continue
                     out.append(
                         _candidate(
                             RULE_BASIS,
@@ -100,6 +105,9 @@ def _chainage_pairs(claims: tuple[Claim, ...], mode: Mode, lineage: dict[str, st
             if equal:
                 continue
             if not values_differ(left, right, left.chainage_m, right.chainage_m):
+                continue
+            if reason := matches.abstention(left, right):
+                record_abstention(RULE_CHAINAGE, reason, (left.id, right.id))
                 continue
             if _integer_digits(left) == _integer_digits(right):
                 out.append(
@@ -263,8 +271,9 @@ def _different_items(left: Claim, right: Claim, descriptions: dict[tuple[str, st
     return left_text != right_text
 
 
-def _attribute_drift(claims: tuple[Claim, ...], mode: Mode, lineage: dict[str, str] | None = None) -> list[Candidate]:
-    lineage = lineage or {}
+def _attribute_drift(
+    claims: tuple[Claim, ...], mode: Mode, lineage: dict[str, str], matches: StructureMatches
+) -> list[Candidate]:
     groups: dict[tuple[str, str], list[Claim]] = defaultdict(list)
     for claim in claims:
         if claim.attribute in DRIFT_EXCLUDED_ATTRIBUTES or is_document_local(claim.entity_key):
@@ -281,9 +290,12 @@ def _attribute_drift(claims: tuple[Claim, ...], mode: Mode, lineage: dict[str, s
                 continue
             if lineage and lineage.get(left.anchor.doc_id) and lineage.get(left.anchor.doc_id) == lineage.get(right.anchor.doc_id):
                 continue
-            if _different_items(left, right, descriptions):
-                continue
             if values_differ(left, right, _value(left), _value(right)):
+                if reason := matches.abstention(left, right):
+                    record_abstention(RULE_DRIFT, reason, (left.id, right.id))
+                    continue
+                if left.entity_type not in STRUCTURAL_ENTITIES and _different_items(left, right, descriptions):
+                    continue
                 out.append(
                     _candidate(
                         RULE_DRIFT,
@@ -305,12 +317,13 @@ class Consistency:
         mode = _mode(ctx)
         claims = tuple(ctx.claims)
         lineage = getattr(ctx, "document_lineage", {}) or {}
+        matches = matches_for(ctx, claims)
         return [
-            *_chainage_pairs(claims, mode, lineage),
+            *_chainage_pairs(claims, mode, lineage, matches),
             *_structure_sets(claims, mode),
             *_counts(claims, mode),
             *_editions(claims, tuple(ctx.provisions), ctx.bid_date, mode),
-            *_attribute_drift(claims, mode, lineage),
+            *_attribute_drift(claims, mode, lineage, matches),
         ]
 
 

@@ -4,7 +4,9 @@ from __future__ import annotations
 
 from decimal import Decimal
 
+from contracts.models import Basis
 from roadster.match.structure_links import (
+    AMBIGUOUS,
     CHAINAGE_CONFLICT,
     LINKED,
     TYPE_CONFLICT,
@@ -15,7 +17,7 @@ from roadster.match.structure_links import (
 
 
 def _s(doc: str, key: str, chainage: str | None, kind: str | None) -> Structure:
-    return Structure(doc, key, Decimal(chainage) if chainage else None, kind)
+    return Structure(doc, key, Decimal(chainage) if chainage else None, kind, Basis.DESIGN)
 
 
 def test_the_same_code_in_two_documents_links() -> None:
@@ -56,7 +58,7 @@ def test_the_same_code_at_different_chainages_is_not_linked() -> None:
 
 def test_the_same_chainage_with_no_type_on_one_side_is_not_linked() -> None:
     links = link_structures([_s("A", "X1", "9000", None), _s("B", "X2", "9000", "culvert")])
-    assert all(link.status == UNLINKED for link in links)
+    assert [link.status for link in links] == [AMBIGUOUS, UNLINKED, UNLINKED]
 
 
 def test_a_bridge_in_a_schedule_and_in_a_report_match_on_chainage_and_type() -> None:

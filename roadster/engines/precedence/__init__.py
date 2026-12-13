@@ -22,6 +22,8 @@ from contracts.protocols import RunContext, register_engine
 
 from roadster.ledger.keys import LOCAL_ROW_ATTRIBUTES, is_document_local
 from roadster.ledger.units import values_differ
+from roadster.match.structure_links import StructureMatches, matches_for
+from roadster.pipeline.engines import record_abstention
 
 RULE_AMBIGUOUS = "PREC-AMBIGUOUS"
 NO_SINGLE_SOURCE = "PRECEDENCE AMBIGUOUS: NO SINGLE GOVERNING SOURCE"
@@ -117,7 +119,7 @@ def _value(claim: Claim) -> Decimal | str | None:
 
 
 def _conflicts(
-    claims: tuple[Claim, ...], lineage: dict[str, str]
+    claims: tuple[Claim, ...], lineage: dict[str, str], matches: StructureMatches
 ) -> Iterator[tuple[Claim, Claim]]:
     groups: dict[tuple[str, ...], list[Claim]] = defaultdict(list)
     for claim in claims:
@@ -143,6 +145,9 @@ def _conflicts(
             if {left.basis, right.basis} == {Basis.DESIGN, Basis.EXISTING}:
                 continue  # EXISTING vs DESIGN is a legitimate difference, not a source conflict
             if values_differ(left, right, _value(left), _value(right)):
+                if len(key) > 1 and (reason := matches.abstention(left, right)):
+                    record_abstention(RULE_AMBIGUOUS, reason, (left.id, right.id))
+                    continue
                 yield left, right
 
 
@@ -158,7 +163,8 @@ class PrecedenceEngine:
         mode = _mode(ctx)
         out: list[Candidate] = []
         lineage = getattr(ctx, "document_lineage", {}) or {}
-        for left, right in _conflicts(tuple(ctx.claims), lineage):
+        claims = tuple(ctx.claims)
+        for left, right in _conflicts(claims, lineage, matches_for(ctx, claims)):
             _, reason = _resolve(left, right, document_types, registry)
             if reason is not None:
                 out.append(

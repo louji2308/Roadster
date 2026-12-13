@@ -7,6 +7,7 @@ from contracts.models import Basis, Candidate, Claim, Mode
 from contracts.protocols import RunContext, register_engine
 
 from roadster.ledger.units import comparable_quantities, source_unit, unit_input, unit_key
+from roadster.match.structure_links import matches_for
 from roadster.pipeline.engines import record_abstention
 
 RULE = "UNIT-MISMATCH"
@@ -17,8 +18,10 @@ class UnitMismatchEngine:
         self.mode = mode
 
     def run(self, ctx: RunContext) -> list[Candidate]:
+        claims = tuple(ctx.claims)
+        matches = matches_for(ctx, claims)
         groups: dict[tuple[str, str], list[Claim]] = defaultdict(list)
-        for claim in ctx.claims:
+        for claim in claims:
             if not unit_input(claim):
                 continue
             groups[(claim.entity_key, claim.attribute)].append(claim)
@@ -51,6 +54,9 @@ class UnitMismatchEngine:
                         continue
                     if values[0] == values[1]:
                         continue
+                if reason := matches.abstention(left, right):
+                    record_abstention(RULE, reason, (left.id, right.id))
+                    continue
                 out.append(
                     Candidate(
                         rule_id=RULE,

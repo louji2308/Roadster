@@ -61,10 +61,9 @@ def test_same_structure_set_in_both_documents_is_silent() -> None:
     assert [c for c in out if c.rule_id == "COUNT-MISMATCH"] == []
 
 
-def test_same_code_with_different_chainage_is_compared_across_documents() -> None:
+def test_same_code_with_different_chainage_does_not_establish_identity() -> None:
     first = _ledger_rows(SYN_DOC_A, [["1", "BR-02 Minor bridge", "Km 12+340", "10"]])
     second = _ledger_rows(SYN_DOC_B, [["1", "BR-02 Minor bridge", "Km 13+000", "10"]])
     out = consistency.run(ctx(*first, *second))
     drift = [c for c in out if c.reason_code == "CHAINAGE DIFFERS ACROSS DOCUMENTS"]
-    assert len(drift) == 1
-    assert drift[0].rule_id == "ATTR-DRIFT"
+    assert drift == []

@@ -2,9 +2,9 @@
 
 Each page is rendered once and read by two local engines, Tesseract and PaddleOCR. Both run on
 this machine; no page image leaves it (the PaddleOCR models are downloaded once, on first use, and
-then run offline). A value that feeds a CRITICAL or MAJOR finding needs two agreeing reads, and
-the skeptic counts reads by (document, extractor). So each engine's words are kept apart and
-labelled with its own engine name. A failed engine is recorded in `errors`, never swallowed.
+then run offline). A value that feeds a CRITICAL or MAJOR finding needs two agreeing reads at
+its source location. Each engine's words are kept apart and labelled with its engine name.
+A failed engine is recorded in `errors`.
 """
 
 from __future__ import annotations

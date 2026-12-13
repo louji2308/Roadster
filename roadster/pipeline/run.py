@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import importlib
 from collections.abc import Callable
+from contextlib import ExitStack
 from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from typing import Any
@@ -27,7 +28,12 @@ from contracts.models import (
 from roadster import REPO_ROOT, REVIEW_NOTICE
 from roadster.extract.pages import PAGE_READER_VERSION, PageReader
 from roadster.ledger.repository import Repository
-from roadster.match.structure_links import link_structures, rekey_for_engines, structures_of
+from roadster.match.structure_links import (
+    comparison_matches,
+    link_structures,
+    rekey_for_engines,
+    structures_of,
+)
 from roadster.pagemap.store import PageStore
 from roadster.pipeline.cache import (
     StepCache,
@@ -64,8 +70,8 @@ from roadster.registry.loader import LoadedRegistry, RegistryError, load_registr
 from roadster.skeptic import Unchallenged
 from roadster.skeptic.refutations import SkepticContext
 
-ENGINES_VERSION = "3"
-SKEPTIC_VERSION = "4"
+ENGINES_VERSION = "4"
+SKEPTIC_VERSION = "5"
 # A rule with no card checks the document against itself (its own sums, numbers, chainages).
 # The governing source is primary, so these rules may raise CRITICAL or MAJOR (PLAN D-20).
 INTERNAL_PROVENANCE = Provenance.A
@@ -211,6 +217,8 @@ def run_pipeline(
         f"{sum(1 for item in links if item.status == 'LINKED')} linked, "
         f"{sum(1 for item in links if item.status == 'REVISION')} revision link(s), "
         f"{sum(1 for item in links if item.status == 'TYPE_CONFLICT')} type conflict(s), "
+        f"{sum(1 for item in links if item.status == 'CHAINAGE_CONFLICT')} chainage conflict(s), "
+        f"{sum(1 for item in links if item.status == 'AMBIGUOUS')} ambiguous match(es), "
         f"{sum(1 for item in links if item.status == 'UNLINKED')} unlinked structure(s)"
     )
     candidates_path = out / "candidates.json"
@@ -230,9 +238,12 @@ def run_pipeline(
         steps["engines"] = "cached"
     else:
         notes_before_engines = len(notes)
-        linked_ctx = ctx
-        if links:
-            linked_ctx = replace(ctx, claims=tuple(rekey_for_engines(list(ctx.claims), links)))
+        linked_claims = rekey_for_engines(claims, links)
+        linked_ctx = replace(
+            ctx,
+            claims=tuple(linked_claims),
+            structure_matches=comparison_matches(claims, links, linked_claims),
+        )
         candidates = run_engines(discovery.engines, linked_ctx, notes, abstentions)
         engines_failed = len(notes) != notes_before_engines
         if disabled:
@@ -267,7 +278,7 @@ def run_pipeline(
         findings = [Finding.model_validate(item) for item in read_json(findings_path)["findings"]]
         steps["skeptic"] = "cached"
     else:
-        findings, unchallenged = _run_skeptic(candidates, ctx, registry)
+        findings, unchallenged = _run_skeptic(candidates, ctx, registry, documents)
         write_json(skeptic_abstentions_path, [asdict(item) for item in _as_abstentions(unchallenged)])
         steps["skeptic"] = "ran"
 
@@ -317,7 +328,10 @@ def _document_rows(documents: list[PackageDocument]) -> list[Document]:
 
 
 def _run_skeptic(
-    candidates: list[Candidate], ctx: RunContext, registry: LoadedRegistry
+    candidates: list[Candidate],
+    ctx: RunContext,
+    registry: LoadedRegistry,
+    documents: list[PackageDocument],
 ) -> tuple[list[Finding], list[Unchallenged]]:
     module = importlib.import_module(SKEPTIC_MODULE)
     provenance = {card.id: card.provenance for card in registry.cards}
@@ -326,7 +340,21 @@ def _run_skeptic(
     skeptic_context = SkepticContext(
         provisions=ctx.provisions, bid_date=ctx.bid_date, provenance=provenance
     )
-    findings, unchallenged = module.run_detailed(candidates, ctx.claims, ctx=skeptic_context)
+    pdfs = {
+        (document.id, document.revision): document.path
+        for document in documents
+        if document.path.suffix.lower() == ".pdf"
+    }
+    if not pdfs:
+        findings, unchallenged = module.run_detailed(candidates, ctx.claims, ctx=skeptic_context)
+        return list(findings), list(unchallenged)
+
+    from roadster.extract.region_reads import PdfRegionReader
+
+    with ExitStack() as resources:
+        findings, unchallenged = module.run_detailed(
+            candidates, ctx.claims, ctx=skeptic_context, region_reader=PdfRegionReader(pdfs, resources)
+        )
     return list(findings), list(unchallenged)
 
 

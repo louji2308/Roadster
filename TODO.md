@@ -322,8 +322,8 @@ strength of the design text: each item needs its own evidence line.
   - Evidence: `roadster/extract/ocr.py` (Tesseract default + PaddleOCR optional via ROADSTER_OCR_ENGINE); wired into `extract_pdf`; deps pymupdf, pytesseract, paddlepaddle, paddleocr added. Tesseract binary v5.4 installed. — done when: an OCR engine runs locally in the sandboxed worker, a
   garbled-font page and a hybrid page are routed to it, and the text layer is kept as the first read.
 - [x] U-2-02 Two agreeing reads for Critical or Major (D-52) — done when: a CRITICAL or MAJOR finding
-  - Evidence: `roadster/skeptic/verdict.py` (`assign_severity`: MAJOR-base rule with <2 reads and provenance A/B downgrades to MINOR; CRITICAL still demotes to MAJOR via `critical_allowed`); `roadster/skeptic/refutations.py` `check_read` now records the agreeing-read count in its note. Tests: `tests/skeptic/test_engine.py` (`test_critical_demoted_with_single_read`, `test_major_demoted_to_minor_with_single_read`); `uv run pytest tests/skeptic -q` -> all passed.
   whose value has only one read is downgraded with a recorded reason, and a test covers both outcomes.
+  - Evidence updated by P10-15: `assign_severity` applies the same two-read gate to both MAJOR and CRITICAL. See `tests/skeptic/test_engine.py` and the P10-15 verification.
 
 ### Phase 3 — safe unpack and format normalisation
 
@@ -455,6 +455,9 @@ its own done-criterion and evidence line. Nothing here may use sample content (D
 - [x] P10-14 Correct comparison noise and inconsistent coverage in public exports — done when: unit coverage reflects eligible inputs, equivalent units and local serial numbers produce no cross-document findings, and drift and precedence citing the same claims and verdict share a review item.
   - Evidence: replayed 407,759 stored public claims from PUBLIC-03. Review rows fell from 4,140 to 1,071, including 871 grouped precedence results, zero serial number flags, and seven unit findings. Unit coverage recorded 489 eligible, 355 checked and 134 unassessed. Targeted regression suite: 279 passed, two existing expected failures. Python and UI type checks passed.
 
+- [x] P10-15 Enforce structure identity and independent source reads — done when: structure drift, precedence and unit differences require an accepted link, unresolved identity or measurement context records a coverage reason, both high-severity levels require two independent agreeing reads per material value, and eligible native PDF regions receive a targeted second read when needed.
+  - Evidence: `python -m pytest -o addopts='' -q --disable-warnings` → 1,080 passed, two expected failures. The tests exercise unresolved and accepted pairs, incomplete measurement context, corroboration of both sides, conflicting reads, and a targeted second parse of PDFs generated in the test. Ruff, mypy, contracts and the path-only confidentiality check passed.
+
 **Phase P10 exit:** each item is `[x]` with evidence, or is cut with a logged reason in the change log.
 
 ---
@@ -538,6 +541,7 @@ item: the claims, records, unmapped headers and page map must be byte-identical 
 | 13 Dec 2026 | P4-25 handled after the officer reported that Workbench could not load a completed upload. | Fix a rejected coverage record and repeated decoding of the full run during the initial request burst. |
 | 13 Dec 2026 | P4-26 requested after returning to Intake showed Start reading again. | Keep the Intake session and its job polling alive during app navigation. |
 | 13 Dec 2026 | P10-14 corrects public workbook comparison quality. | Make coverage reflect the check inputs and consolidate review of matching evidence. |
+| 13 Dec 2026 | P10-15 implements the structure match and severity fixes from the engine audit. | Shared keys bypassed the match result, and one corroborated value could raise severity for an entire finding. |
 | 12 Dec 2026 | P9 added (U-1-01…U-8-01) from the owner's upgraded architecture (`docs/ARCHITECTURE-TARGET.md`, PLAN D-46). The rest of P0–P8 is untouched; P9 does not replace any open item. | The owner supplied a target design on 12 Dec and asked for it to be stored, planned and implemented. Splitting it from the as-built phase list keeps the freeze checks in P7 valid. |
 | 12 Dec 2026 | P1-16 closed with `templateSheets.ts` kept (PLAN D-57). | The item was written before P4-08 chose the template geometry as the live workbench layout; its goal (no template data shown as results) is met and the file is the renderer, not data. |
 | 12 Dec 2026 | U-1-01, U-1-02, U-1-03 and U-5-01 completed; U-1-04 partly (page map only). Cut within U-1-03: a chunk is one child process with its own timeout, not one child per page, so a crash loses up to 40 pages rather than one. | One process per page reopens the PDF per page and measured slower on the public set; the target's own acceptance ("loses only its page") is not met by this cut and the item says so. |

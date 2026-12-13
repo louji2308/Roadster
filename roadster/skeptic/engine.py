@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from hashlib import sha256
 
 from contracts.models import (
@@ -16,13 +16,15 @@ from contracts.models import (
     Provision,
     Refutation,
     Rounding,
+    Severity,
     Verdict,
 )
 
 from roadster.ledger.units import comparable_quantities, source_unit
 from roadster.scribe import render
 from roadster.skeptic.policy import SeverityPolicy, load_policy
-from roadster.skeptic.refutations import SkepticContext, agreeing_reads, run_checks
+from roadster.skeptic.reads import ReadIndex, RegionRead
+from roadster.skeptic.refutations import SkepticContext, run_checks
 from roadster.skeptic.scribe_check import ScribeRejected, check_wording
 from roadster.skeptic.verdict import (
     assign_severity,
@@ -30,7 +32,7 @@ from roadster.skeptic.verdict import (
     confidence_level,
 )
 
-ENGINE_VERSION = "skeptic-1"
+ENGINE_VERSION = "skeptic-2"
 LADDER_RULES = frozenset({"PREC-AMBIGUOUS"})
 PRECEDENCE_PREFIX = "PRECEDENCE AMBIGUOUS: "
 # Rules whose evidence is a recomputation or a comparison made under Clause 1.3.
@@ -146,11 +148,39 @@ def _anchored_group(candidate: Candidate, index: Mapping[str, Claim]) -> tuple[l
     return list(resolved.values()), not missing
 
 
+def _collect_region_reads(
+    candidates: Iterable[Candidate],
+    index: Mapping[str, Claim],
+    read_index: ReadIndex,
+    ctx: SkepticContext,
+    policy: SeverityPolicy,
+) -> None:
+    if read_index.region_reader is None or policy.critical_min_reads > 2:
+        return
+    eligible = {Severity.MAJOR, Severity.CRITICAL}
+    for candidate in candidates:
+        provenance = ctx.provenance.get(candidate.rule_id)
+        if assign_severity(candidate, Verdict.CONFLICT, (), provenance, 2, policy) not in eligible:
+            continue
+        group, complete = _anchored_group(candidate, index)
+        if not complete or _first_difference(group) is None:
+            continue
+        evidence = read_index.for_claims(group)
+        if evidence.minimum != 1:
+            continue
+        checks = run_checks(candidate, group, replace(ctx, read_evidence=evidence))
+        verdict = assign_verdict(candidate, checks, complete=True)
+        if assign_severity(candidate, verdict, checks, provenance, 2, policy) in eligible:
+            read_index.for_claims(group, reread=True)
+
+
 def challenge(
     candidate: Candidate,
     index: Mapping[str, Claim],
     ctx: SkepticContext,
     policy: SeverityPolicy,
+    *,
+    read_index: ReadIndex | None = None,
 ) -> Finding | None:
     group, all_found = _anchored_group(candidate, index)
     if len(group) < 2:
@@ -160,10 +190,12 @@ def challenge(
     pair = difference if difference is not None else (group[0], group[1])
     complete = all_found and difference is not None
 
-    checks = run_checks(candidate, group, ctx)
+    read_index = ReadIndex(index, candidate.claim_ids) if read_index is None else read_index
+    read_evidence = read_index.for_claims(group)
+    checks = run_checks(candidate, group, replace(ctx, read_evidence=read_evidence))
     verdict = assign_verdict(candidate, checks, complete=complete)
     provenance = ctx.provenance.get(candidate.rule_id)
-    reads = agreeing_reads(group)
+    reads = read_evidence.minimum
     severity = assign_severity(candidate, verdict, checks, provenance, reads, policy)
     provision = _provision_for(candidate, ctx)
 
@@ -226,16 +258,22 @@ def run_detailed(
     *,
     ctx: SkepticContext | None = None,
     policy: SeverityPolicy | None = None,
+    region_reader: RegionRead | None = None,
 ) -> tuple[list[Finding], list[Unchallenged]]:
     """Challenge each candidate. Returns the findings and every candidate that became none."""
     ctx = SkepticContext() if ctx is None else ctx
     policy = load_policy() if policy is None else policy
     index = {claim.id: claim for claim in claims}
+    candidates = list(candidates)
+    read_index = ReadIndex(
+        index, (cid for candidate in candidates for cid in candidate.claim_ids), region_reader
+    )
+    _collect_region_reads(candidates, index, read_index, ctx, policy)
     findings: dict[str, Finding] = {}
     precedence_matches: dict[str, tuple[str, str]] = {}
     unchallenged: list[Unchallenged] = []
     for candidate in candidates:
-        finding = challenge(candidate, index, ctx, policy)
+        finding = challenge(candidate, index, ctx, policy, read_index=read_index)
         if finding is not None:
             findings.setdefault(finding.id, finding)
             if candidate.rule_id in LADDER_RULES and len(set(candidate.claim_ids)) == 2:
