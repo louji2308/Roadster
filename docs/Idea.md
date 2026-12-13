@@ -1,5 +1,5 @@
 # Roadster — The Idea
-NHAI Hackathon 8.0 · DPR validation platform · prepared 5 Dec 2026 · final submission 7 Dec 2026, 11:00 AM
+NHAI Hackathon 8.0 · DPR validation platform · prepared 5 Dec 2026 · final submission 14 Dec 2026, 11:00 AM (extended from 7 Dec)
 
 Role of this file: what NHAI asks for, the problem, every problem we solve, and the full solution. Companion files: `docs/archive/Tools & technologies.md` and `docs/archive/Architecture.md`.
 
@@ -43,7 +43,7 @@ Evidence tags: [P] primary source, [S] secondary or trade press, [V] vendor-run,
 
 **Prizes.** ₹2,00,000 · ₹1,00,000 · ₹50,000.
 
-**Dates.** Problem statement and registration: 26.11.2026. Final submission: 07.12.2026, 11:00 AM.
+**Dates.** Problem statement and registration: 26.11.2026. Final submission: 14.12.2026, 11:00 AM (extended from 07.12.2026).
 
 **Terms.**
 - Teams bear all expenses of developing their solution or PoC.

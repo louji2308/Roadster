@@ -7,8 +7,27 @@ type CropState =
   | { status: 'ready'; url: string }
   | { status: 'unavailable'; message: string };
 
+/** The server's own words for a refusal, without its code, in plain terms where it is a known case. */
 function reasonOf(error: unknown): string {
-  return error instanceof Error ? error.message : 'the evidence page could not be read';
+  const raw = error instanceof Error ? error.message : 'the evidence page could not be read';
+  const reason = raw.replace(/^[A-Z][A-Z0-9_]*:\s*/, '');
+  if (reason === 'the cited region on the page is empty') {
+    return 'no position on the page was recorded for this value, so no region can be drawn';
+  }
+  return reason;
+}
+
+// One request per claim for the life of the page: the same value is drawn in more than one place,
+// and a refused crop is refused every time.
+const crops = new Map<string, Promise<Blob>>();
+
+function cropOf(claimId: string): Promise<Blob> {
+  let pending = crops.get(claimId);
+  if (!pending) {
+    pending = fetchEvidenceCrop(claimId);
+    crops.set(claimId, pending);
+  }
+  return pending;
 }
 
 /**
@@ -25,7 +44,7 @@ export function EvidenceCrop({ claimId, label, anchor }: { claimId: string; labe
     let active = true;
     let url: string | null = null;
     setState({ status: 'loading' });
-    fetchEvidenceCrop(claimId)
+    cropOf(claimId)
       .then((blob) => {
         if (!active) return;
         url = URL.createObjectURL(blob);
@@ -53,7 +72,7 @@ export function EvidenceCrop({ claimId, label, anchor }: { claimId: string; labe
   if (state.status === 'unavailable') {
     return (
       <p className="rb-evidence__note" role="status">
-        Evidence page unavailable: {state.message}
+        No page image: {state.message}.
       </p>
     );
   }

@@ -149,7 +149,11 @@ function SheetText({ span, copy }: { span: TemplateSpan; copy: CopyValue | undef
     }
   }
   return (
-    <span className="rb-text" style={style}>
+    <span
+      className="rb-text"
+      style={style}
+      title={copy && typeof copy !== 'string' && copy.width ? content : undefined}
+    >
       {content}
     </span>
   );

@@ -10,6 +10,10 @@ export function FindingFacts({ finding, status }: { finding: Finding; status: Re
     <section className="rb-facts" aria-labelledby="finding-facts-title">
       <h2 id="finding-facts-title">Finding facts</h2>
       <dl>
+        <div className="rb-facts__wide">
+          <dt>Observation</dt>
+          <dd>{finding.observation_text || NOT_REPORTED}</dd>
+        </div>
         <div>
           <dt>Rule</dt>
           <dd>{finding.rule_id || NOT_REPORTED}</dd>
@@ -28,7 +32,10 @@ export function FindingFacts({ finding, status }: { finding: Finding; status: Re
         </div>
         <div>
           <dt>Confidence</dt>
-          <dd>{finding.confidence_level} · categorical level, not a probability</dd>
+          <dd>
+            {finding.confidence_level} · categorical level, not a probability. HIGH needs two agreeing reads and no
+            refuted check; the badge on each source says only how that one value was read.
+          </dd>
         </div>
         <div>
           <dt>Governing source</dt>

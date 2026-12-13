@@ -87,6 +87,24 @@ export function findingChainage(finding: Finding, claims: Map<string, Claim>): s
   return NOT_REPORTED;
 }
 
+export interface FindingPlace {
+  label: string;
+  value: string;
+}
+
+/** Where a finding sits: a chainage with its basis when a cited claim carries one, else the asset key. */
+export function findingPlace(finding: Finding, claims: Map<string, Claim>): FindingPlace {
+  const cited = finding.values.map((value) => claims.get(value.claim_id));
+  for (const claim of cited) {
+    if (claim?.chainage_m !== undefined && claim.chainage_m !== null) {
+      const label = claim.basis === 'DESIGN' ? 'DESIGN CH.' : claim.basis === 'EXISTING' ? 'EXISTING CH.' : 'CH.';
+      return { label, value: formatChainage(claim.chainage_m) };
+    }
+  }
+  const asset = cited.find((claim) => claim?.entity_key)?.entity_key;
+  return asset ? { label: 'ASSET', value: asset } : { label: 'CH.', value: NOT_REPORTED };
+}
+
 export function valueText(literal: string | undefined, unit: string | null | undefined): string {
   if (!literal) return NOT_REPORTED;
   return unit ? `${literal} ${unit}` : literal;

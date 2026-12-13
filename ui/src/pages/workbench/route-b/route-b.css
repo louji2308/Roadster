@@ -266,7 +266,27 @@
   pointer-events: none;
 }
 
-.rb-evidence { display: grid; gap: 12px; margin: 24px 0; }
+.rb-evidence {
+  display: grid;
+  gap: 12px;
+  width: 1312px;
+  margin: 24px auto;
+  font-family: 'Hanken Grotesk', Arial, sans-serif;
+  font-size: 15px;
+}
+.rb-evidence h2 { font-size: 20px; margin: 0; }
+.rb-excerpt {
+  position: absolute;
+  top: 511px;
+  width: 314px;
+  height: 109px;
+  overflow: hidden;
+  background: #ffffff;
+  font-family: 'Hanken Grotesk', Arial, sans-serif;
+}
+.rb-excerpt img { display: block; max-width: 100%; max-height: 100%; margin: 0 auto; object-fit: contain; }
+.rb-excerpt .rb-evidence__note { padding: 8px 10px; font-size: 12px; line-height: 1.35; }
+.rb-facts__wide { grid-column: 1 / -1; }
 .rb-evidence__figure { margin: 0; display: grid; gap: 6px; }
 .rb-evidence__image { max-width: 100%; border: 1px solid #000; border-radius: 20px; background: #ffffff; }
 .rb-evidence__note { margin: 0; }

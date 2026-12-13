@@ -3,10 +3,12 @@ import { EvidenceCrop } from '../../../components/evidence/EvidenceCrop';
 import type { Claim } from '../../../api/types';
 import { VERDICT_LABEL } from '../../../design/tokens';
 import type { FindingScreenData } from '../findingData';
-import type { CopyMap, Hotspot, HotspotAction } from './TemplateSheet';
+import type { CopyMap, CutRect, Hotspot, HotspotAction } from './TemplateSheet';
+import { PILL_ROW_CUT } from './registerCopy';
 import {
   anchorText,
   findingChainage,
+  findingPlace,
   formatChainage,
   NOT_REPORTED,
   reviewLabel,
@@ -19,6 +21,7 @@ export interface FindingSheetResult {
   copy: CopyMap;
   hotspots: Hotspot[];
   overlay?: ReactNode;
+  cuts?: CutRect[];
 }
 
 interface Context {
@@ -50,6 +53,7 @@ function commonParts(d: FindingScreenData) {
     base: `/findings/${encodeURIComponent(finding.id)}`,
     sid: shortId(finding.id),
     ch: findingChainage(finding, d.claimsById),
+    place: findingPlace(finding, d.claimsById),
     claimA: d.claimsById.get(finding.values[0]?.claim_id ?? ''),
     claimB: d.claimsById.get(finding.values[1]?.claim_id ?? ''),
     a0: finding.evidence_pair[0],
@@ -65,27 +69,27 @@ export function reviewSpanSheet(sheet: 11 | 12, d: FindingScreenData, ctx: Conte
   const copy: CopyMap = {};
   const hotspots: Hotspot[] = [];
 
-  copy['64,156'] = `${p.sid}   /   ${f.rule_id}   /   DESIGN CH. ${p.ch}`;
+  copy['64,156'] = `${p.sid}   /   ${f.rule_id}   /   ${p.place.label} ${p.place.value}`;
   copy['62,181'] = { text: f.observation_text, width: 1150 };
   copy['65,257'] = { text: `Family ${f.family}   ·   confidence ${f.confidence_level} (categorical level, not a probability)`, width: 1150 };
   copy['81,444'] = p.sid;
   copy['81,472'] = { text: f.rule_id, width: 230, family: 'IBM Plex Mono', weight: 500 };
   copy['97,522.5'] = sheet === 12 ? reviewLabel(d.status) : severityLabel(f.severity);
 
-  copy['350,364'] = p.a0?.doc_id ?? NOT_REPORTED;
+  copy['350,364'] = { text: p.a0?.doc_id ?? NOT_REPORTED, width: 314 };
   copy['350,406'] = p.a0 ? anchorText(p.a0) : NOT_REPORTED;
   copy['351,452'] = `Asset       ${p.claimA?.entity_key ?? NOT_REPORTED}`;
   copy['351,481'] = claimText(p.claimA, f.values[0]?.literal, f.values[0]?.unit);
   for (const x of [383, 450, 517]) copy[`${x},521`] = null;
 
-  copy['724,364'] = p.a1?.doc_id ?? NOT_REPORTED;
+  copy['724,364'] = { text: p.a1?.doc_id ?? NOT_REPORTED, width: 314 };
   copy['724,406'] = p.a1 ? anchorText(p.a1) : NOT_REPORTED;
   copy['725,452'] = `Asset       ${p.claimB?.entity_key ?? NOT_REPORTED}`;
   copy['725,481'] = claimText(p.claimB, f.values[1]?.literal, f.values[1]?.unit);
   for (const x of [757, 824, 891, 958]) copy[`${x},521`] = null;
 
-  copy['1101,433'] = { text: `Governing source   ${f.governing_source ?? 'not determined'}`, width: 300 };
-  copy['1101,456'] = { text: `Provision   ${f.provision_ref ?? NOT_REPORTED}`, width: 300 };
+  copy['1101,433'] = { text: `Governing source   ${f.governing_source ?? 'not determined'}`, width: 250 };
+  copy['1101,456'] = { text: `Provision   ${f.provision_ref ?? NOT_REPORTED}`, width: 250 };
   copy['1101,479'] = null;
   copy['1101,502'] = null;
   if (sheet === 12) {
@@ -132,14 +136,14 @@ export function reviewSpanSheet(sheet: 11 | 12, d: FindingScreenData, ctx: Conte
   copy['365,643'] = valueText(f.values[0]?.literal, f.values[0]?.unit);
   copy['739,643'] = valueText(f.values[1]?.literal, f.values[1]?.unit);
   copy['352,756'] = `${p.verdict}   /   ${f.refutations.length} CHECKS COMPLETED`;
-  copy['352,798'] = { text: f.suggested_action, width: 740 };
+  copy['352,798'] = { text: f.suggested_action, width: 690 };
   copy['352,846'] = {
-    text: `Extracted values: ${valueText(f.values[0]?.literal, f.values[0]?.unit)} and ${valueText(f.values[1]?.literal, f.values[1]?.unit)}.`,
-    width: 740,
+    text: sentence(`Extracted values: ${valueText(f.values[0]?.literal, f.values[0]?.unit)} and ${valueText(f.values[1]?.literal, f.values[1]?.unit)}`),
+    width: 690,
   };
   copy['352,869'] = {
     text: `Model stamp: rule ${f.model_stamp.rule_version}, engine ${f.model_stamp.engine_version}.`,
-    width: 740,
+    width: 690,
   };
   copy['1117,798.5'] = reviewLabel(d.status);
   copy['1118,869.5'] = 'Open evidence';
@@ -167,7 +171,24 @@ export function reviewSpanSheet(sheet: 11 | 12, d: FindingScreenData, ctx: Conte
   const unbackedControlCover = (
     <div aria-hidden="true" style={{ position: 'absolute', left: 997, top: 1076, width: 163, height: 48, background: '#faf8f3' }} />
   );
-  return { copy, hotspots, overlay: unbackedControlCover };
+  const excerpts = [
+    { left: 351, value: f.values[0], anchor: p.a0 },
+    { left: 725, value: f.values[1], anchor: p.a1 },
+  ];
+  const excerptCards = (
+    <>
+      {excerpts.map((item) => (
+        <div key={item.left} className="rb-excerpt" style={{ left: item.left }}>
+          {item.value ? (
+            <EvidenceCrop claimId={item.value.claim_id} label={item.value.literal} anchor={item.anchor} />
+          ) : (
+            <p className="rb-evidence__note">No value was cited for this source.</p>
+          )}
+        </div>
+      ))}
+    </>
+  );
+  return { copy, hotspots, overlay: (<>{unbackedControlCover}{excerptCards}</>) };
 }
 
 export function differenceSheet(d: FindingScreenData): FindingSheetResult {
@@ -229,7 +250,7 @@ export function reviewHistorySheet(sheet: 24 | 25 | 26, d: FindingScreenData, ct
     '64,156': `${p.sid}   /   REVIEW HISTORY`,
     '62,181': HISTORY_TITLE[sheet],
     '65,257': {
-      text: `${p.claimA?.entity_key ?? f.rule_id}   ·   Design chainage ${p.ch}   ·   Revision ${p.rev}`,
+      text: `${p.claimA?.entity_key ?? f.rule_id}   ·   ${p.place.label} ${p.place.value}   ·   Revision ${p.rev}`,
       width: 1150,
     },
     '925,474': p.a0?.doc_id ?? NOT_REPORTED,
@@ -282,11 +303,16 @@ export function evidenceSheet(d: FindingScreenData): FindingSheetResult {
     '1113,748': p.claimA?.basis ?? NOT_REPORTED,
   };
   for (const key of hidden) copy[key] = null;
-  const overlay = cropId ? (
-    <div style={{ position: 'absolute', left: 96, top: 380, width: 540, height: 430 }}>
-      <EvidenceCrop claimId={cropId} label={f.values[0]?.literal ?? 'the value'} anchor={cropAnchor} />
-    </div>
-  ) : null;
+  const overlay = (
+    <>
+      <div aria-hidden="true" style={{ position: 'absolute', left: 97, top: 696, width: 315, height: 110, background: '#ffffff' }} />
+      {cropId ? (
+        <div style={{ position: 'absolute', left: 96, top: 380, width: 540, height: 430 }}>
+          <EvidenceCrop claimId={cropId} label={f.values[0]?.literal ?? 'the value'} anchor={cropAnchor} />
+        </div>
+      ) : null}
+    </>
+  );
   return {
     copy,
     overlay,
@@ -326,7 +352,18 @@ export function refutationSheet(d: FindingScreenData): FindingSheetResult {
   };
 }
 
+/** A sentence that ends in one full stop, even when its last value already carries one. */
+function sentence(text: string): string {
+  return text.endsWith('.') ? text : `${text}.`;
+}
+
+/** The template's decorative pill row is removed from every finding sheet (as on the register sheets). */
 export function findingSheetFor(sheet: number, d: FindingScreenData, ctx: Context): FindingSheetResult {
+  const result = buildFindingSheet(sheet, d, ctx);
+  return { ...result, cuts: [PILL_ROW_CUT, ...(result.cuts ?? [])] };
+}
+
+function buildFindingSheet(sheet: number, d: FindingScreenData, ctx: Context): FindingSheetResult {
   switch (sheet) {
     case 11:
     case 12:

@@ -5,6 +5,8 @@ import type { Finding } from '../../api/types';
 import type { ReviewStatus } from '../../design/tokens';
 import { StatePanel } from '../../components/kit';
 import { EvidenceCrop } from '../../components/evidence/EvidenceCrop';
+import { ReadMethodBadge } from '../../components/evidence/ReadMethodBadge';
+import { readMethodOf } from '../../api/readMethod';
 import { loadFindingScreen, saveReview } from './findingData';
 import type { FindingScreenData } from './findingData';
 import { FindingFacts } from './FindingFacts';
@@ -71,6 +73,7 @@ function EvidenceFigures({ finding, screen }: { finding: Finding; screen: Findin
               <strong>{index === 0 ? 'Source A' : 'Source B'}</strong>
               <span>Extracted: {value.literal || NOT_REPORTED}{unit}</span>
               <span>Normalised: {value.normalized_decimal ? `${value.normalized_decimal}${unit}` : NOT_REPORTED}</span>
+              {anchor && <ReadMethodBadge method={readMethodOf(anchor)} />}
             </figcaption>
             <EvidenceCrop claimId={value.claim_id} label={value.literal} anchor={anchor} />
           </figure>
@@ -181,6 +184,7 @@ export function FindingDetailPage({ findingId }: FindingDetailPageProps) {
         copy={result.copy}
         hotspots={result.hotspots}
         overlay={result.overlay}
+        cuts={result.cuts}
         onAction={act}
       />
 

@@ -11,7 +11,7 @@ export const PAGE_SIZE = 5;
 export const ROW_Y = [583, 636, 689, 742, 795];
 
 /** The template's decorative pill row at the top of each sheet. */
-const PILL_ROW_CUT: CutRect = { x: 0, y: 95, w: 1440, h: 55 };
+export const PILL_ROW_CUT: CutRect = { x: 0, y: 95, w: 1440, h: 55 };
 /** The overview's "Where observations cluster" and "Review progress" cards, which show template placeholders only. */
 export const OVERVIEW_CUTS: CutRect[] = [PILL_ROW_CUT, { x: 60, y: 1096, w: 1320, h: 260 }];
 export const DOCUMENT_CUTS: CutRect[] = [PILL_ROW_CUT];
