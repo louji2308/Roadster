@@ -23,6 +23,7 @@ from contracts.models import (
     RefutationTest,
 )
 
+from roadster.ledger.stations import STATION_MISMATCH
 from roadster.ledger.units import comparable_quantities, unit_key
 from roadster.skeptic.reads import ReadEvidence, ReadIndex
 
@@ -75,6 +76,8 @@ def _in_force(provision: Provision, on: date | None) -> bool:
 
 
 def check_basis(candidate: Candidate, claims: Sequence[Claim], ctx: SkepticContext) -> Check:
+    if candidate.reason_code == STATION_MISMATCH:
+        return Check(RefutationTest.BASIS, True, False, False, "declared station equation relates both bases")
     applicable = len(claims) >= 2
     known = {c.basis for c in claims if c.basis is not Basis.UNKNOWN}
     refuted = applicable and len(known) > 1
@@ -95,13 +98,16 @@ def check_revision(candidate: Candidate, claims: Sequence[Claim], ctx: SkepticCo
 # quantity against its own declared length and width, so a width definition cannot explain it.
 # NUM-WORDS compares a figure with its words spelling: one quantity written two ways.
 RELATION_FAMILIES = frozenset(
-    {"ARITH-TOTAL", "CHAIN-LIMIT", "CHAIN-ORDER", "INTERVAL-GAP", "DERIVATION"}
+    {"ARITH-TOTAL", "CHAIN-LIMIT", "CHAIN-ORDER", "INTERVAL-GAP", "DERIVATION", "ALIGNMENT-LENGTH"}
 )
 RELATION_RULES = frozenset({"BOQ-QTY-LENGTH", "NUM-WORDS"})
 
 
 def check_definition(candidate: Candidate, claims: Sequence[Claim], ctx: SkepticContext) -> Check:
-    relation = candidate.family in RELATION_FAMILIES or candidate.rule_id in RELATION_RULES
+    relation = (
+        candidate.family in RELATION_FAMILIES or candidate.rule_id in RELATION_RULES
+        or candidate.reason_code == STATION_MISMATCH
+    )
     applicable = len(claims) >= 2 and not relation
     attributes = {c.attribute for c in claims}
     refuted = applicable and len(attributes) > 1

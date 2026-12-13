@@ -25,6 +25,7 @@ from contracts.models import (
 )
 
 from roadster.engines.derivation.claims import claims_from_pages as derivation_claims
+from roadster.engines.geospatial.claims import alignment_claims
 from roadster.engines.identity.claims import (
     claims_from_kmz_names,
     claims_from_pdf_pages,
@@ -36,7 +37,7 @@ from roadster.engines.interval.claims import claims_from_table as interval_claim
 from roadster.engines.kmz.claims import claims_from_placemarks, claims_from_structure_table
 from roadster.engines.workbook.claims import claims_from_workbook as workbook_cell_claims
 from roadster.extract.isolation import extract_pdf_isolated
-from roadster.extract.kmz import extract_placemarks
+from roadster.extract.kmz import extract_map
 from roadster.extract.pages import PageReader
 from roadster.extract.prose import claims_from_prose
 from roadster.extract.references import reference_claims
@@ -53,7 +54,7 @@ from roadster.match.patterns import pattern
 from roadster.pipeline.cache import read_json
 
 INGEST_VERSION = "1"
-EXTRACT_VERSION = "12"
+EXTRACT_VERSION = "13"
 LEDGER_VERSION = "1"
 TABULAR_FORMATS = frozenset({"pdf", "docx", "xlsx", "xls", "csv", "ods"})
 STRUCTURED_FORMATS = frozenset({"kmz", "pptx"})
@@ -343,8 +344,9 @@ def _read_placemarks_or_slides(
     """Claims from a KMZ's placemarks or a PPTX's slide text; a failure abstains the document."""
     try:
         if document.format == "kmz":
-            placemarks = extract_placemarks(document.path)
+            placemarks, alignments = extract_map(document.path)
             claims = claims_from_placemarks(document.id, document.revision, placemarks)
+            claims.extend(alignment_claims(document.id, document.revision, alignments))
             claims.extend(
                 claims_from_kmz_names(
                     document.id,

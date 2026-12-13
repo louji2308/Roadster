@@ -70,8 +70,8 @@ from roadster.registry.loader import LoadedRegistry, RegistryError, load_registr
 from roadster.skeptic import Unchallenged
 from roadster.skeptic.refutations import SkepticContext
 
-ENGINES_VERSION = "4"
-SKEPTIC_VERSION = "5"
+ENGINES_VERSION = "5"
+SKEPTIC_VERSION = "6"
 # A rule with no card checks the document against itself (its own sums, numbers, chainages).
 # The governing source is primary, so these rules may raise CRITICAL or MAJOR (PLAN D-20).
 INTERNAL_PROVENANCE = Provenance.A

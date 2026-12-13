@@ -91,7 +91,8 @@ RULE_INPUTS: dict[str, RuleInput] = {
     ),
     "XREF-DANGLING": RuleInput(
         attributes=frozenset(
-            {"cross_reference", "table_caption", "drawing_number", "section_heading", "schedule_caption"}
+            {"cross_reference", "table_caption", "figure_caption", "drawing_number",
+             "annexure_heading", "section_heading", "schedule_caption"}
         )
     ),
     "REVISION-CHANGE": RuleInput(),

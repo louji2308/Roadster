@@ -9,6 +9,7 @@ from decimal import Decimal
 
 from contracts.models import Claim, EmptyState, PdfLocation, SheetLocation
 
+from roadster.ledger.stations import STATION_EQUATION
 from roadster.ledger.units import source_unit, unit_key
 
 Area = tuple[str, str, str, int | str, str]
@@ -48,6 +49,10 @@ def _reading(claim: Claim) -> Reading | None:
         return ("nil", "")
     if claim.empty_state is not None:
         return None
+    if claim.attribute == STATION_EQUATION:
+        if claim.chainage_m is None or claim.value_decimal is None:
+            return None
+        return (STATION_EQUATION, f"{claim.chainage_m.normalize()}={claim.value_decimal.normalize()}")
     if claim.chainage_m is not None:
         return ("m", claim.chainage_m)
     if claim.value_decimal is not None:

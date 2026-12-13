@@ -1,23 +1,24 @@
-"""Drawing numbers from a drawing's title block (P10-06, GAD title blocks).
-
-Only the drawing number is produced here. The cross-reference engine (XREF-DANGLING) needs the
-targets that table captions, section headings and schedule captions would supply; no producer of
-those exists yet, so producing `cross_reference` claims now would flag every reference as dangling.
-That producer is a logged follow-up, not part of this module.
-"""
+"""Read explicit printed references, caption labels and drawing title blocks."""
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterable
 from hashlib import sha256
 
 from contracts.models import Anchor, Basis, Claim, PdfLocation
 
 from roadster.extract.pdf import Page
+from roadster.extract.prose import line_anchor, printed_lines
 from roadster.extract.title_block import extract_title_block
+from roadster.ledger.references import LABEL, TARGET_ATTRIBUTES, is_identifier, reference_key
 
 ENTITY_TYPE = "DRAWING"
 EXTRACTOR = "title-block"
+_CITATION = re.compile(
+    rf"\b(?:see|refer\s+to|shown\s+in|listed\s+in)\s+(?:the\s+)?{LABEL}\b", re.IGNORECASE
+)
+_CAPTION = re.compile(rf"^{LABEL}(?=\s*[:\u2013\u2014]|\s+-\s+|\s*$)", re.IGNORECASE)
 
 
 def _page_text(page: Page) -> str:
@@ -47,13 +48,42 @@ def _drawing_claim(doc_id: str, revision: str, page_number: int, number: str) ->
 
 
 def reference_claims(doc_id: str, revision: str, pages: Iterable[Page]) -> list[Claim]:
-    """The drawing number labelled on the first page, when one is printed there."""
+    """Read positioned references and captions on every available page."""
 
     ordered = list(pages)
     if not ordered:
         return []
     fields = extract_title_block(_page_text(ordered[0]))
     number = fields.get("drawing_number")
-    if not number:
-        return []
-    return [_drawing_claim(doc_id, revision, ordered[0].number, number)]
+    out: list[Claim] = []
+    for page in ordered:
+        for line in printed_lines(page.words):
+            caption = _CAPTION.match(line.text)
+            hits = list(_CITATION.finditer(line.text))
+            if caption is not None:
+                hits.insert(0, caption)
+            for match in hits:
+                kind = match["kind"].casefold()
+                if not is_identifier(kind, match["number"]):
+                    continue
+                key = reference_key(kind, match["number"])
+                anchor = line_anchor(doc_id, revision, page.number, line, match)
+                attribute = TARGET_ATTRIBUTES[kind] if match is caption else "cross_reference"
+                drawing = attribute == "drawing_number"
+                identifier = sha256(
+                    repr((doc_id, revision, anchor.location, attribute, key)).encode("utf-8")
+                ).hexdigest()
+                out.append(
+                    Claim(
+                        id=identifier, entity_type=ENTITY_TYPE if drawing else "document_reference",
+                        entity_key=match["number"] if drawing else key, attribute=attribute,
+                        literal=match["number"] if drawing else match[0],
+                        value_text=match["number"] if drawing else key,
+                        basis=Basis.UNKNOWN, anchor=anchor,
+                    )
+                )
+    if number and not any(
+        item.attribute == "drawing_number" and item.value_text == number for item in out
+    ):
+        out.insert(0, _drawing_claim(doc_id, revision, ordered[0].number, number))
+    return out

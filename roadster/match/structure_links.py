@@ -19,6 +19,7 @@ from contracts.models import Basis, Claim, PdfLocation, SheetLocation
 
 from roadster.ledger.keys import is_document_local
 from roadster.ledger.units import unit_key
+from roadster.ledger.widths import width_abstention
 from roadster.match.patterns import pattern
 
 # Table rows carry entity_type table_row; a row is a structure when it has a chainage or a type.
@@ -70,8 +71,11 @@ class StructureMatches:
     accepted: frozenset[Pair]
     rejected: dict[Pair, str]
     original_keys: dict[str, str]
+    chainage_conflicts: frozenset[Pair] = frozenset()
 
-    def abstention(self, left: Claim, right: Claim) -> str | None:
+    def abstention(self, left: Claim, right: Claim, *, station_equation: bool = False) -> str | None:
+        if reason := width_abstention(left, right):
+            return reason
         left_structure = left.entity_type in STRUCTURAL_ENTITIES
         right_structure = right.entity_type in STRUCTURAL_ENTITIES
         if not (left_structure or right_structure):
@@ -82,10 +86,13 @@ class StructureMatches:
             (claim.anchor.doc_id, self.original_keys.get(claim.id, claim.entity_key))
             for claim in (left, right)
         )
-        if reason := self.rejected.get(pair):
-            return reason
-        if pair not in self.accepted:
-            return "structure comparison unresolved: no accepted match for these source rows"
+        # The linker sets this status only for the same explicit code with compatible
+        # types and conflicting locations. A declared equation can relate those bases.
+        if not (station_equation and pair in self.chainage_conflicts):
+            if reason := self.rejected.get(pair):
+                return reason
+            if pair not in self.accepted:
+                return "structure comparison unresolved: no accepted match for these source rows"
         if Basis.UNKNOWN in (left.basis, right.basis):
             return "structure comparison unresolved: measurement basis is unknown on a source row"
         if any(claim.anchor.revision.strip().casefold() in ("", "unknown") for claim in (left, right)):
@@ -106,6 +113,7 @@ def comparison_matches(
 ) -> StructureMatches:
     accepted: set[Pair] = set()
     rejected: dict[Pair, str] = {}
+    chainage_conflicts: set[Pair] = set()
     for link in links:
         for left, right in combinations(link.members, 2):
             if left[0] == right[0]:
@@ -115,12 +123,14 @@ def comparison_matches(
                 accepted.add(pair)
             else:
                 rejected[pair] = f"structure comparison unresolved: {link.reason}"
+                if link.status == CHAINAGE_CONFLICT:
+                    chainage_conflicts.add(pair)
     original_keys = {
         old.id: old.entity_key
         for old, new in zip(claims, rekeyed, strict=True)
         if old.entity_key != new.entity_key
     } if rekeyed is not None and rekeyed is not claims else {}
-    return StructureMatches(frozenset(accepted), rejected, original_keys)
+    return StructureMatches(frozenset(accepted), rejected, original_keys, frozenset(chainage_conflicts))
 
 
 def matches_for(ctx: object, claims: tuple[Claim, ...]) -> StructureMatches:

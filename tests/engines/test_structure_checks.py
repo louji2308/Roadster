@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from contracts.models import Claim
 from roadster.engines.structures.engine import engine
+from roadster.ledger.claims import TableContext, rows_to_claims
 from roadster.pipeline.engines import Abstention, DiscoveredEngine, RunContext, run_engines
 
 from tests.known_answers.builders import claim
@@ -44,6 +45,20 @@ def _run(claims: list[Claim], lineage: dict[str, str] | None = None):
     notes: list[str] = []
     candidates = run_engines([DiscoveredEngine("structures", engine, None)], ctx, notes, abstentions)
     return candidates, abstentions, notes
+
+
+def test_explicit_clearance_is_read_and_reported_as_missing_a_limit() -> None:
+    batch = rows_to_claims(
+        [["Structure", "Chainage", "Vertical clearance (m)"], ["Bridge", "Km 0+100", "5.2"]],
+        TableContext(doc_id="D1", revision="R1", extractor="pdfplumber"),
+    )
+    [clearance] = [item for item in batch.claims if item.attribute == "vertical_clearance_m"]
+    assert str(clearance.value_decimal) == "5.2"
+    candidates, abstentions, notes = _run(list(batch.claims))
+    assert candidates == [] and notes == []
+    [result] = [item for item in abstentions if item.rule_id == "CLEARANCE-LIMIT"]
+    assert result.claim_ids == (clearance.id,)
+    assert "no governing clearance limit" in result.reason
 
 
 def test_a_structure_absent_from_a_list_of_that_type_is_flagged() -> None:

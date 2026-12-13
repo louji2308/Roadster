@@ -18,6 +18,7 @@ from contracts.models import Basis, Candidate, Claim, EmptyState, Mode, Provisio
 from contracts.protocols import RunContext, register_engine
 
 from roadster.ledger.keys import LOCAL_ROW_ATTRIBUTES, is_document_local
+from roadster.ledger.stations import STATION_EQUATION, STATION_MISMATCH
 from roadster.ledger.units import values_differ
 from roadster.match.structure_links import STRUCTURAL_ENTITIES, StructureMatches, matches_for
 from roadster.pipeline.engines import record_abstention
@@ -72,7 +73,10 @@ def _chainage_pairs(
     claims: tuple[Claim, ...], mode: Mode, lineage: dict[str, str], matches: StructureMatches
 ) -> list[Candidate]:
     by_key: dict[str, list[Claim]] = defaultdict(list)
+    stations: dict[tuple[str, Decimal], list[Claim]] = defaultdict(list)
     for claim in claims:
+        if claim.attribute == STATION_EQUATION and claim.chainage_m is not None:
+            stations[(claim.anchor.doc_id, claim.chainage_m)].append(claim)
         if (
             claim.attribute in CHAINAGE_ATTRS
             and claim.chainage_m is not None
@@ -89,6 +93,28 @@ def _chainage_pairs(
                 continue
             equal = left.chainage_m == right.chainage_m
             if _basis_differs(left, right):
+                existing, design = (left, right) if left.basis is Basis.EXISTING else (right, left)
+                assert existing.chainage_m is not None
+                point = existing.chainage_m
+                equations = (
+                    stations.get((design.anchor.doc_id, point), [])
+                    + stations.get((existing.anchor.doc_id, point), [])
+                )
+                if equations:
+                    evidence = (existing.id, design.id, *(equation.id for equation in equations))
+                    expected = {equation.value_decimal for equation in equations}
+                    if len(expected) != 1 or None in expected or any(e.empty_state is not None for e in equations):
+                        record_abstention(RULE_BASIS, "station equations at this location disagree or are unreadable", evidence)
+                    elif reason := matches.abstention(existing, design, station_equation=True):
+                        record_abstention(RULE_BASIS, reason, evidence)
+                    elif design.chainage_m not in expected:
+                        out.append(_candidate(RULE_BASIS, [existing, design, equations[0]], STATION_MISMATCH, mode))
+                    continue
+                if not equal and not matches.abstention(existing, design, station_equation=True):
+                    record_abstention(
+                        RULE_BASIS, "no station equation links the existing and design chainages at this location",
+                        (existing.id, design.id),
+                    )
                 if equal:
                     if reason := matches.abstention(left, right):
                         record_abstention(RULE_BASIS, reason, (left.id, right.id))

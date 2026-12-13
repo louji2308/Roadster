@@ -20,6 +20,7 @@ from contracts.models import (
     Verdict,
 )
 
+from roadster.ledger.stations import STATION_MISMATCH
 from roadster.ledger.units import comparable_quantities, source_unit
 from roadster.scribe import render
 from roadster.skeptic.policy import SeverityPolicy, load_policy
@@ -32,7 +33,7 @@ from roadster.skeptic.verdict import (
     confidence_level,
 )
 
-ENGINE_VERSION = "skeptic-2"
+ENGINE_VERSION = "skeptic-3"
 LADDER_RULES = frozenset({"PREC-AMBIGUOUS"})
 PRECEDENCE_PREFIX = "PRECEDENCE AMBIGUOUS: "
 # Rules whose evidence is a recomputation or a comparison made under Clause 1.3.
@@ -186,7 +187,8 @@ def challenge(
     if len(group) < 2:
         # One reading cannot be compared with anything, and a Finding needs two anchors.
         return None
-    difference = _first_difference(group)
+    station_mismatch = candidate.reason_code == STATION_MISMATCH and len(group) == 3
+    difference = (group[2], group[1]) if station_mismatch else _first_difference(group)
     pair = difference if difference is not None else (group[0], group[1])
     complete = all_found and difference is not None
 
@@ -216,9 +218,21 @@ def challenge(
     if candidate.rule_id == "UNIT-MISMATCH":
         payload["unit_comparison"] = _unit_note(*pair)
         wording += " " + payload["unit_comparison"]
+    elif station_mismatch:
+        payload["station_equation"] = group[2].literal
+        if verdict is Verdict.CONFLICT:
+            wording = f"The recorded design chainage {payload['value_b']} disagrees with the declared station equation."
+        wording += f" Declared equation: {payload['station_equation']}"
+    elif candidate.rule_id == "ALIGNMENT-LENGTH" and verdict is Verdict.CONFLICT:
+        payload["chainage_span"] = f"{pair[1].value_decimal} m"
+        wording = (
+            f"The approximate mapped design alignment length is {payload['value_a']}. "
+            f"The declared project chainages span {payload['chainage_span']}."
+        )
     elif candidate.rule_id in LADDER_RULES:
         payload["precedence"] = _precedence_note(candidate)
         wording += " " + payload["precedence"]
+    displayed = (*pair, group[0]) if station_mismatch else pair
     return Finding(
         id=finding_id(candidate.rule_id, candidate.claim_ids),
         rule_id=candidate.rule_id,
@@ -231,7 +245,7 @@ def challenge(
             FindingValue(
                 claim_id=c.id, literal=c.literal, normalized_decimal=c.value_decimal, unit=c.unit
             )
-            for c in pair
+            for c in displayed
         ],
         governing_source=provision.citation if provision else None,
         prediction_at_dpr_stage=candidate.rule_id in LADDER_RULES,

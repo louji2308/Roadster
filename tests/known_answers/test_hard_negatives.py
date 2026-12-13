@@ -11,12 +11,13 @@ from datetime import date
 from typing import cast
 
 import pytest
-from contracts.models import AuthorityLevel, Basis, Candidate, Claim, EmptyState, Provision
+from contracts.models import AuthorityLevel, Basis, Candidate, Claim, EmptyState, Provision, Verdict
 from contracts.protocols import RunContext as EngineRunContext
 from roadster.engines.arithmetic import engine as arithmetic
 from roadster.engines.boq import engine as boq
 from roadster.engines.chainage_checks import engine as chainage_checks
 from roadster.engines.consistency import engine as consistency
+from roadster.skeptic import run
 
 from tests.known_answers.builders import (
     SYN_BOQ,
@@ -46,11 +47,12 @@ def _rule(candidates: list[Candidate], rule_id: str) -> list[Candidate]:
     return [c for c in candidates if c.rule_id == rule_id or c.family == rule_id]
 
 
-def _equation(offset: str) -> Claim:
+def _equation(design: str) -> Claim:
     return claim(
         "EQ-1",
         "station_equation",
-        number=offset,
+        number=design,
+        chainage="1000",
         entity="SYN-EQUATION-1",
         entity_type="station_equation",
         doc=SYN_DOC_B,
@@ -58,13 +60,6 @@ def _equation(offset: str) -> Claim:
     )
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "not implemented: station-equation model; consistency and chainage_checks skip every "
-        "EXISTING-vs-DESIGN chainage pair, so a difference no equation explains is also silent"
-    ),
-)
 def test_h01_existing_vs_design_chainage_explained_by_station_equation() -> None:
     # Would otherwise trigger: ATTR-DRIFT (chainage differs across documents) or BASIS-MIX.
     existing = claim(
@@ -73,7 +68,7 @@ def test_h01_existing_vs_design_chainage_explained_by_station_equation() -> None
         number="1000",
         chainage="1000",
         entity_type="STRUCTURE",
-        entity="BR-EXAMPLE-01",
+        entity="BR-01",
         doc=SYN_DOC_A,
         basis=Basis.EXISTING,
     )
@@ -83,16 +78,20 @@ def test_h01_existing_vs_design_chainage_explained_by_station_equation() -> None
         number="1050",
         chainage="1050",
         entity_type="STRUCTURE",
-        entity="BR-EXAMPLE-01",
+        entity="BR-01",
         doc=SYN_DOC_B,
         basis=Basis.DESIGN,
     )
-    explained = ctx(existing, design, _equation("50.00"))
+    explained = ctx(existing, design, _equation("1050.00"))
     assert consistency.run(explained) == []
     assert chainage_checks.run(explained) == []
-    # A station equation with a 0.00 offset explains nothing: the 50 m gap must be reported.
-    unexplained = ctx(existing, design, _equation("0.00"))
-    assert consistency.run(unexplained) != []
+    unexplained = ctx(existing, design, _equation("1000.00"))
+    [finding] = consistency.run(unexplained)
+    assert finding.reason_code == "STATION_EQUATION_MISMATCH"
+    assert finding.claim_ids == ["CH-EX", "CH-DS", "EQ-1"]
+    [review_item] = run([finding], unexplained.claims)
+    assert review_item.verdict is Verdict.CONFLICT
+    assert [value.claim_id for value in review_item.values] == ["EQ-1", "CH-DS", "CH-EX"]
 
 
 def test_h02_subtotal_difference_explained_by_clause_1_3_rounding() -> None:
@@ -157,13 +156,6 @@ def test_h04_deck_and_carriageway_widths_under_distinct_attributes_are_not_compa
     assert _rule(consistency.run(ctx(*same_name)), "ATTR-DRIFT") != []
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "not implemented: width-definition field on claims; ATTR-DRIFT compares 'width_m' "
-        "values from deck and carriageway definitions as if they were the same measure"
-    ),
-)
 def test_h04_same_width_label_with_different_definitions_is_not_drift() -> None:
     # Would otherwise trigger: ATTR-DRIFT. Deck width and carriageway width under one label.
     deck = claim(

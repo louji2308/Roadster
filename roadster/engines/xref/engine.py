@@ -2,52 +2,47 @@ from __future__ import annotations
 
 import re
 
-from contracts.models import Candidate, Claim, Mode
+from contracts.models import Candidate
 from contracts.protocols import RunContext, register_engine
 
-_TARGET_ATTRS = {"table_caption", "drawing_number", "section_heading", "schedule_caption"}
-_REF_RE = re.compile(
-    r"(?P<kind>Table|Drawing|Annexure|Schedule|Clause|Chapter|Figure)\s*(?:No\.?\s*)?(?P<num>[A-Za-z0-9][A-Za-z0-9.\-]*)",
-    re.IGNORECASE,
-)
+from roadster.ledger.references import DOCUMENT_LOCAL, LABEL, TARGET_ATTRIBUTES, reference_key
+from roadster.pipeline.engines import record_abstention
+
+RULE = "XREF-DANGLING"
+_LABEL = re.compile(LABEL, re.IGNORECASE)
 
 
-def _targets(claims: list[Claim]) -> set[str]:
-    out: set[str] = set()
-    for claim in claims:
-        if claim.attribute in _TARGET_ATTRS and claim.value_text:
-            out.add(claim.value_text.strip().casefold())
-    return out
-
-
-@register_engine("xref", ("XREF-DANGLING",))
+@register_engine("xref", (RULE,))
 class XrefEngine:
-    def __init__(self, mode: Mode = Mode.REAL) -> None:
-        self.mode = mode
-
     def run(self, ctx: RunContext) -> list[Candidate]:
-        claims = list(ctx.claims)
-        targets = _targets(claims)
-        out: list[Candidate] = []
-        for claim in claims:
+        targets = set()
+        attributes = set(TARGET_ATTRIBUTES.values())
+        for claim in ctx.claims:
+            if claim.attribute not in attributes or not claim.value_text:
+                continue
+            label = _LABEL.fullmatch(claim.value_text.strip())
+            if label:
+                kind = label["kind"].casefold()
+                scope = claim.anchor.doc_id if kind in DOCUMENT_LOCAL else None
+                targets.add((scope, reference_key(kind, label["number"])))
+            elif claim.attribute == "drawing_number":
+                targets.add((None, reference_key("drawing", claim.value_text.strip())))
+        unresolved: dict[tuple[str | None, str], list[str]] = {}
+        for claim in ctx.claims:
             if claim.attribute != "cross_reference" or not claim.value_text:
                 continue
-            match = _REF_RE.search(claim.value_text)
+            match = _LABEL.fullmatch(claim.value_text.strip())
             if not match:
                 continue
-            target = f"{match.group('kind').title()} {match.group('num')}".strip().casefold()
-            if target in targets:
-                continue
-            out.append(
-                Candidate(
-                    rule_id="XREF-DANGLING",
-                    family="XREF-DANGLING",
-                    claim_ids=[claim.id],
-                    reason_code=f"XREF_DANGLING:{match.group('kind').title()} {match.group('num')}",
-                    mode=self.mode,
-                )
+            kind = match["kind"].casefold()
+            target = (claim.anchor.doc_id if kind in DOCUMENT_LOCAL else None, reference_key(kind, match["number"]))
+            if target not in targets:
+                unresolved.setdefault(target, []).append(claim.id)
+        for (_, reference), ids in unresolved.items():
+            record_abstention(
+                RULE, f"reference {reference} could not be resolved in the extracted captions and titles", ids
             )
-        return out
+        return []
 
 
 engine = XrefEngine()

@@ -46,6 +46,9 @@ fields:
   - name: width_m
     kind: decimal
     synonyms: ["width", "width m", "breadth"]
+  - name: deck_width_m
+    kind: decimal
+    synonyms: ["deck width", "width of deck", "bridge deck width", "overall deck width"]
   - name: carriageway_width_m
     kind: decimal
     synonyms: ["carriageway width", "cw width", "carriageway", "cw"]
@@ -55,6 +58,9 @@ fields:
   - name: shoulder_width_m
     kind: decimal
     synonyms: ["shoulder width", "earthen shoulder", "paved shoulder", "shoulder"]
+  - name: vertical_clearance_m
+    kind: decimal
+    synonyms: ["vertical clearance", "vertical clear height", "measured vertical clearance"]
   - name: thickness_mm
     kind: decimal
     synonyms: ["thickness", "thk", "thickness mm", "depth", "layer thickness", "compact thickness"]

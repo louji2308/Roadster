@@ -7,9 +7,8 @@ nothing of any type within NEAR_M metres of the structure's chainage. A document
 something close is a possible chainage drift or type conflict: that is abstained, not flagged.
 Revisions of one document are never compared here (the revision engine reports those changes).
 
-SPAN-LIMIT and CLEARANCE-LIMIT cannot run: no provision gives a span or clearance limit and no
-document yields a vertical clearance claim. Each records an abstention, so coverage shows the check
-as not run with its reason instead of a silent clean result. The limit is an officer decision.
+SPAN-LIMIT and CLEARANCE-LIMIT record abstentions while no governing threshold is configured.
+Explicit vertical clearances can be read and cited in Coverage. The threshold is an officer decision.
 
 The two numbers are heuristics, not code limits (PLAN D-62). Severity is capped at MINOR by the
 severity policy because no provision backs the rule.
@@ -38,6 +37,7 @@ from roadster.pipeline.engines import record_abstention
 MIN_LIST = 3
 NEAR_M = Decimal("100")
 SPAN_ATTRIBUTE = "span_m"
+CLEARANCE_ATTRIBUTE = "vertical_clearance_m"
 
 RULE_MISSING = "STRUCT-MISSING"
 RULE_SPAN = "SPAN-LIMIT"
@@ -51,6 +51,7 @@ CLEARANCE_REASON = (
     "no document yields a vertical clearance claim and no provision gives a clearance limit, "
     "so clearances are not checked"
 )
+CLEARANCE_LIMIT_MISSING = "vertical clearance was read; no governing clearance limit is registered"
 
 
 def _claim_ids(claims: tuple[Claim, ...]) -> dict[tuple[str, str], list[str]]:
@@ -77,7 +78,13 @@ class StructureChecks:
         spans = [claim.id for claim in claims if claim.attribute == SPAN_ATTRIBUTE]
         if spans:
             record_abstention(RULE_SPAN, SPAN_REASON, spans)
-        if structures:
+        clearances = [
+            claim.id for claim in claims
+            if claim.attribute == CLEARANCE_ATTRIBUTE and claim.value_decimal is not None
+        ]
+        if clearances:
+            record_abstention(RULE_CLEARANCE, CLEARANCE_LIMIT_MISSING, clearances)
+        elif structures:
             record_abstention(RULE_CLEARANCE, CLEARANCE_REASON)
 
     def _missing(

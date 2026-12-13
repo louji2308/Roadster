@@ -18,10 +18,11 @@ from hashlib import sha256
 from contracts.models import Anchor, Basis, Claim, EmptyState, PdfLocation
 
 from roadster.extract.pdf import Page, Word
-from roadster.ledger.chainage import ParseProblem, read_span
+from roadster.ledger.chainage import ParseProblem, read_chainage, read_span
 from roadster.ledger.confidence import EXACT_TEXT, TEXT_WITHOUT_POSITION
 from roadster.ledger.keys import document_local_key
 from roadster.ledger.numbers import read_decimal
+from roadster.ledger.stations import STATION_EQUATION
 from roadster.match.patterns import pattern
 
 EXTRACTOR = "pdfplumber-text"
@@ -29,6 +30,15 @@ LINE_TOLERANCE = 3.0
 WORD_GAP = 12.0
 PROJECT = "PROJECT"
 _NO_BOX = (0.0, 0.0, 0.0, 0.0)
+_STATION = r"(?:km\s*)?\d{1,4}\s*\+\s*\d{1,3}(?:\.\d+)?"
+_STATION_EQUATION = re.compile(
+    rf"^station\s+equation\s*:\s*existing\s+(?P<existing>{_STATION})\s*=\s*"
+    rf"(?:design|proposed)\s+(?P<design>{_STATION})\s*\.?$",
+    re.IGNORECASE,
+)
+_PROJECT_DESIGN_LIMITS = re.compile(
+    r"^project\s+design\s+chainage\s+limits?\s*:\s*(?P<value>.+)$", re.IGNORECASE
+)
 
 
 @dataclass(frozen=True)
@@ -83,7 +93,7 @@ def _line(words: list[Word]) -> _Line:
     return _Line(text=text.rstrip(), words=tuple(words), starts=tuple(starts))
 
 
-def _lines(words: Iterable[Word]) -> list[_Line]:
+def printed_lines(words: Iterable[Word]) -> list[_Line]:
     """Words grouped into printed lines, split where the horizontal gap says two columns."""
 
     rows: list[list[Word]] = []
@@ -141,6 +151,17 @@ def _claim_id(
     return sha256("\0".join(parts).encode("utf-8")).hexdigest()
 
 
+def line_anchor(doc_id: str, revision: str, page: int, line: _Line, match: re.Match[str]) -> Anchor:
+    box = _union(_covered(line, match.start(), match.end()))
+    return Anchor(
+        doc_id=doc_id,
+        revision=revision,
+        location=PdfLocation(page=page, bbox=box or _NO_BOX),
+        extractor=EXTRACTOR,
+        confidence=EXACT_TEXT if box else TEXT_WITHOUT_POSITION,
+    )
+
+
 def _introduces_value(match: re.Match[str]) -> bool:
     """A label states a value when a colon or equals sign follows it, or a digit starts the value.
 
@@ -161,15 +182,9 @@ def _claim(
     label: _Label,
 ) -> Claim:
     value = match.group("value").strip()
-    box = _union(_covered(line, match.start(), match.end()))
-    bbox = box or _NO_BOX
-    anchor = Anchor(
-        doc_id=doc_id,
-        revision=revision,
-        location=PdfLocation(page=page, bbox=bbox),
-        extractor=EXTRACTOR,
-        confidence=EXACT_TEXT if box else TEXT_WITHOUT_POSITION,
-    )
+    anchor = line_anchor(doc_id, revision, page, line, match)
+    assert isinstance(anchor.location, PdfLocation)
+    bbox = anchor.location.bbox
     if label.shape is None:
         decimal = None
         readable = bool(value) and not isinstance(read_span(value), ParseProblem)
@@ -207,9 +222,63 @@ def claims_from_prose(doc_id: str, revision: str, pages: Iterable[Page]) -> list
 
     claims: list[Claim] = []
     for page in pages:
-        for line in _lines(page.words):
+        for line in printed_lines(page.words):
+            equation = _STATION_EQUATION.fullmatch(line.text)
+            if equation is not None:
+                claims.append(_station_claim(doc_id, revision, page.number, line, equation))
+            limits = _PROJECT_DESIGN_LIMITS.fullmatch(line.text)
+            if limits is not None:
+                claims.append(_alignment_span_claim(doc_id, revision, page.number, line, limits))
             for label in _LABELS:
                 for match in pattern(label.pattern_id).regex.finditer(line.text):
                     if _introduces_value(match):
                         claims.append(_claim(doc_id, revision, page.number, line, match, label))
     return claims
+
+
+def _station_claim(
+    doc_id: str, revision: str, page: int, line: _Line, equation: re.Match[str]
+) -> Claim:
+    first, second = (read_chainage(equation[key]) for key in ("existing", "design"))
+    readable = not isinstance(first, ParseProblem) and not isinstance(second, ParseProblem)
+    anchor = line_anchor(doc_id, revision, page, line, equation)
+    assert isinstance(anchor.location, PdfLocation)
+    return Claim(
+        id=_claim_id(doc_id, revision, page, anchor.location.bbox, equation.start(), STATION_EQUATION),
+        entity_type=STATION_EQUATION,
+        entity_key=document_local_key(doc_id, f"p{page}", repr(anchor.location.bbox)),
+        attribute=STATION_EQUATION,
+        literal=equation[0],
+        chainage_m=None if isinstance(first, ParseProblem) else first.metres,
+        value_decimal=None if isinstance(second, ParseProblem) else second.metres,
+        unit="m",
+        basis=Basis.UNKNOWN,
+        anchor=anchor,
+        empty_state=None if readable else EmptyState.UNREADABLE,
+        reason=None if readable else "one or both station equation chainages are unreadable",
+    )
+
+
+def _alignment_span_claim(
+    doc_id: str, revision: str, page: int, line: _Line, limits: re.Match[str]
+) -> Claim:
+    raw = limits["value"].rstrip(".")
+    span = read_span(raw)
+    length = None if isinstance(span, ParseProblem) else span.end_m - span.start_m
+    if length is not None and length <= 0:
+        length = None
+    anchor = line_anchor(doc_id, revision, page, line, limits)
+    assert isinstance(anchor.location, PdfLocation)
+    return Claim(
+        id=_claim_id(doc_id, revision, page, anchor.location.bbox, limits.start(), "chainage_span_m"),
+        entity_type="project_limit",
+        entity_key=raw if isinstance(span, ParseProblem) else f"{span.start_m.normalize()}:{span.end_m.normalize()}",
+        attribute="chainage_span_m",
+        literal=raw,
+        value_decimal=length,
+        unit="m",
+        basis=Basis.DESIGN,
+        anchor=anchor,
+        empty_state=EmptyState.UNREADABLE if length is None else None,
+        reason="project design chainage limits do not give a readable span" if length is None else None,
+    )

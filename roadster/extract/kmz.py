@@ -1,5 +1,6 @@
-"""Read placemark text from local KMZ archives without resolving external links."""
+"""Read points and declared alignment lines from local KMZ archives."""
 
+import re
 from dataclasses import dataclass
 from pathlib import Path
 from xml.etree import ElementTree
@@ -7,6 +8,9 @@ from zipfile import ZipFile
 
 _KML = "{http://www.opengis.net/kml/2.2}"
 _MAX_KML_BYTES = 20 * 1024 * 1024
+_ALIGNMENT = re.compile(
+    r"(?:project\s+)?(?:design|proposed)\s+(?:road\s+)?(?:alignment|cent(?:re|er)\s*line)", re.I
+)
 
 
 @dataclass(frozen=True)
@@ -15,8 +19,17 @@ class Placemark:
     coordinates: str
 
 
-def extract_placemarks(path: Path) -> tuple[Placemark, ...]:
-    results = []
+@dataclass(frozen=True)
+class Alignment:
+    label: str
+    member: str
+    element: int
+    coordinates: str
+
+
+def extract_map(path: Path) -> tuple[tuple[Placemark, ...], tuple[Alignment, ...]]:
+    points: list[Placemark] = []
+    alignments: list[Alignment] = []
     with ZipFile(path) as archive:
         for member in archive.infolist():
             if not member.filename.lower().endswith(".kml"):
@@ -31,8 +44,17 @@ def extract_placemarks(path: Path) -> tuple[Placemark, ...]:
             if "\x00" in text or "<!DOCTYPE" in text.upper():
                 raise ValueError("KML document type declarations are unsupported")
             root = ElementTree.fromstring(text)
-            for item in root.iter(f"{_KML}Placemark"):
+            for index, item in enumerate(root.iter(f"{_KML}Placemark"), start=1):
                 name = item.findtext(f"{_KML}name", default="")
-                for coordinates in item.iter(f"{_KML}coordinates"):
-                    results.append(Placemark(name=name, coordinates=coordinates.text or ""))
-    return tuple(results)
+                for point in item.iter(f"{_KML}Point"):
+                    raw = point.findtext(f"{_KML}coordinates", default="")
+                    points.append(Placemark(name, raw))
+                lines = list(item.iter(f"{_KML}LineString"))
+                if lines and _ALIGNMENT.fullmatch(name.strip()):
+                    raw = lines[0].findtext(f"{_KML}coordinates", default="") if len(lines) == 1 else ""
+                    alignments.append(Alignment(name, member.filename, index, raw))
+    return tuple(points), tuple(alignments)
+
+
+def extract_placemarks(path: Path) -> tuple[Placemark, ...]:
+    return extract_map(path)[0]
