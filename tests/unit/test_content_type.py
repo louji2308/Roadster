@@ -54,3 +54,55 @@ def test_a_non_pdf_gets_no_content_suggestion(tmp_path: Path) -> None:
     path = tmp_path / "notes.txt"
     path.write_text("Schedule A", encoding="utf-8")
     assert suggest_type(path).suggested is None
+
+
+def test_inventory_types_an_unnamed_pdf_from_its_title_page(tmp_path: Path) -> None:
+    from roadster.workspace.packages import inventory
+
+    _pdf(tmp_path / "scan_0001.pdf", ["Schedule B", "Structures on the alignment"])
+    _pdf(tmp_path / "scan_0002.pdf", ["Traffic survey notes", "sheet 3"])
+    _pdf(tmp_path / "scan_0003.pdf", ["Schedule A and Schedule B combined"])
+    _pdf(tmp_path / "Schedule C sheet.pdf", ["Detailed Project Report"])
+    by_name = {item.path: item for item in inventory(tmp_path)}
+
+    typed = by_name["scan_0001.pdf"]
+    assert typed.document_type == DocType.SCHEDULE_B.value
+    assert typed.type_reason is not None and "title phrase" in typed.type_reason
+
+    unknown = by_name["scan_0002.pdf"]
+    assert unknown.document_type == DocType.OTHER.value
+    assert unknown.type_reason is not None and "stays OTHER" in unknown.type_reason
+
+    ambiguous = by_name["scan_0003.pdf"]
+    assert ambiguous.document_type == DocType.OTHER.value
+    assert ambiguous.type_reason is not None and "more than one type" in ambiguous.type_reason
+
+    # A name that already gives a type is never overridden by the page text.
+    named = by_name["Schedule C sheet.pdf"]
+    assert named.document_type == DocType.SCHEDULE_C.value
+    assert named.type_reason is None
+
+
+def test_an_officer_confirmed_type_replaces_the_inferred_one_and_drops_its_reason(
+    tmp_path: Path,
+) -> None:
+    from roadster.workspace.packages import apply_confirmed_types, inventory
+
+    _pdf(tmp_path / "scan_0001.pdf", ["Schedule B"])
+    items = inventory(tmp_path)
+    confirmed = apply_confirmed_types(items, {"scan_0001.pdf": DocType.REPORT})
+    assert confirmed[0].document_type == DocType.REPORT.value
+
+
+def test_first_page_text_reads_only_the_first_page(tmp_path: Path) -> None:
+    from roadster.workspace.content_type import first_page_text
+
+    path = tmp_path / "two.pdf"
+    pdf = canvas.Canvas(str(path))
+    pdf.drawString(72, 800, "First page title")
+    pdf.showPage()
+    pdf.drawString(72, 800, "Second page text")
+    pdf.showPage()
+    pdf.save()
+    text = first_page_text(path)
+    assert "First page title" in text and "Second page" not in text

@@ -337,6 +337,7 @@ class PackageFile(ContractModel):
     reason: str | None = None
     page_count: int | None = Field(default=None, ge=0)
     type_confirmed: bool = False
+    type_reason: str | None = None
 
 
 class DocumentTypeRequest(ContractModel):

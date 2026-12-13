@@ -169,6 +169,7 @@ export interface PackageFile {
   reason?: string | null;
   page_count?: number | null;
   type_confirmed?: boolean;
+  type_reason?: string | null;
 }
 
 export interface ChainageSpineResponse {

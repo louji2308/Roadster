@@ -23,6 +23,7 @@ from roadster.ingest.inventory import file_sha256, file_sha256_many
 from roadster.pagemap.store import PageStore
 from roadster.pipeline.cache import read_json, write_json
 from roadster.workspace.classify import PACKAGE_MANIFEST, READABLE, classify, document_type
+from roadster.workspace.content_type import suggest_type
 from roadster.workspace.errors import WorkspaceError
 from roadster.workspace.limits import PackageLimits
 from roadster.workspace.safety import copy_folder, extract_zip
@@ -53,6 +54,7 @@ class InventoryItem:
     document_type: str | None
     revision: str
     page_count: int | None
+    type_reason: str | None = None
 
 
 def sha256_of(path: Path) -> str:
@@ -110,8 +112,16 @@ def inventory(package_dir: Path) -> list[InventoryItem]:
         pages = counts.get(path)
         if status != PACKAGE_MANIFEST:
             doc_id = _doc_id(relative, digest)
+        type_reason: str | None = None
         if status == READABLE:
-            doc_type = document_type(relative).value
+            guessed = document_type(relative)
+            if guessed is DocType.OTHER and path.suffix.lower() == ".pdf":
+                # The name gave no type: read page 1 only. A single title phrase types it as a
+                # machine-inferred suggestion the officer still confirms; otherwise it stays OTHER.
+                suggestion = suggest_type(path)
+                guessed = suggestion.suggested or DocType.OTHER
+                type_reason = suggestion.reason
+            doc_type = guessed.value
         items.append(
             InventoryItem(
                 path=relative,
@@ -124,6 +134,7 @@ def inventory(package_dir: Path) -> list[InventoryItem]:
                 document_type=doc_type,
                 revision=revision,
                 page_count=pages,
+                type_reason=type_reason,
             )
         )
     return items
@@ -171,6 +182,7 @@ def package_manifest(
             status=item.status,  # type: ignore[arg-type]
             reason=item.reason,
             page_count=item.page_count,
+            type_reason=item.type_reason,
         )
         for item in items
     ]
@@ -205,6 +217,7 @@ def read_package_state(workspace: Path) -> PackageManifest | None:
             update={
                 "document_type": confirmed[item.path],
                 "type_confirmed": True,
+                "type_reason": None,
             }
         )
         if item.status == READABLE and item.path in confirmed
@@ -252,7 +265,9 @@ def confirm_file_type(
     The stored run used the previous type, so it is cleared, as a package replacement clears it.
     """
     files = [
-        item.model_copy(update={"document_type": doc_type, "type_confirmed": True})
+        item.model_copy(
+            update={"document_type": doc_type, "type_confirmed": True, "type_reason": None}
+        )
         if item.path == relative
         else item
         for item in manifest.files

@@ -107,10 +107,20 @@ function TypeCell({
   onSetType: (file: PackageFile, type: DocType) => void;
 }) {
   if (file.status !== 'READABLE') return <span>{NOT_REPORTED}</span>;
-  if (!isTypeUnconfirmed(file)) return <span>{typeLabel(file.document_type)}</span>;
+  if (!isTypeUnconfirmed(file)) {
+    return (
+      <span>
+        {typeLabel(file.document_type)}
+        {file.type_reason && !file.type_confirmed ? (
+          <small title={file.type_reason}> (read from the title page; confirm it)</small>
+        ) : null}
+      </span>
+    );
+  }
   return (
     <>
       <span>type not confirmed</span>
+      {file.type_reason ? <small> ({file.type_reason})</small> : null}
       <br />
       <select
         aria-label={`Type for ${file.path}`}

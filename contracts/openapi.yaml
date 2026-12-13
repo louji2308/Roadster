@@ -590,7 +590,7 @@ components:
         sha256: { type: string, pattern: '^[a-fA-F0-9]{64}$' }
         extension: { type: string }
         document_type:
-          description: DocType the officer confirmed for the file (PUT .../type), else the type suggested by the file name; null when the file is not read.
+          description: DocType the officer confirmed for the file (PUT .../type), else the type suggested by the file name, or by the page-1 title text when the name gave none; null when the file is not read.
           type: [string, 'null']
         status: { enum: [READABLE, UNSUPPORTED_FORMAT, NOT_A_DOCUMENT, PACKAGE_MANIFEST] }
         reason: { type: [string, 'null'] }
@@ -601,6 +601,9 @@ components:
         type_confirmed:
           description: True when the officer confirmed the document type of this file (PUT .../type).
           type: boolean
+        type_reason:
+          description: Why the type was suggested from the page-1 title text when the file name gave none (machine-inferred, never a confirmation), or why it stays OTHER; null when the file name gave the type.
+          type: [string, 'null']
     ChainageSpineResponse:
       type: object
       additionalProperties: false

@@ -36,10 +36,16 @@ class TypeSuggestion:
 
 
 def first_page_text(path: Path) -> str:
+    """Text of page 1 only. The page tree is not walked past the first page, which is the cost of
+    ``document.pages`` on a large PDF (about 3 ms per page)."""
+    from pdfminer.pdfpage import PDFPage
+    from pdfplumber.page import Page
+
     with pdfplumber.open(path) as document:
-        if not document.pages:
+        first = next(iter(PDFPage.create_pages(document.doc)), None)
+        if first is None:
             return ""
-        return document.pages[0].extract_text() or ""
+        return Page(document, first, page_number=1, initial_doctop=0).extract_text() or ""
 
 
 def suggest_from_text(text: str) -> TypeSuggestion:
