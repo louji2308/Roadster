@@ -35,3 +35,4 @@ Pages, tables, cells, placemarks and slide text, each with its anchor (page, box
 - There is no OCR. A scanned page with no text layer yields no text (`roadster/ledger/confidence.py`).
 - Workbook formulas are not evaluated (`openpyxl`, no macros).
 - Tests build PDFs, KMZ and PPTX inputs in code (`tests/extract/`, `tests/pipeline/test_structured_formats.py`).
+- Borderless tables (D-63): when a PDF page has no ruled table, `_text_grid` reads words that line up in columns, behind the guard in `accept_grid`, `has_columnar_lines` and `_splits_a_word`. The table has `inferred=True`, its claims carry confidence `INFERRED_GRID` (0.6), and the stored page artifact is version 4. A ruled page is never touched.

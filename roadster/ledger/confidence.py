@@ -8,6 +8,9 @@ from collections.abc import Iterable
 
 EXACT_TEXT = 1.0
 TEXT_WITHOUT_POSITION = 0.8
+# A table whose grid was inferred from aligned words: below TEXT_WITHOUT_POSITION, so a finding
+# that rests on it reads at confidence level LOW (D-63).
+INFERRED_GRID = 0.6
 
 
 def table_confidence(extractor: str, cells: Iterable[object]) -> float:

@@ -72,7 +72,7 @@ The forward design is `docs/ARCHITECTURE-TARGET.md` (PLAN D-46, items in `TODO.m
 | File formats | XLS, DOC, ODT, RTF, CSV, JPG, PNG, TIFF and DXF are not read. There is no format converter. Only PDF, XLSX, KMZ and PPTX are read. |
 | Document types | The type is a filename suggestion plus the officer's confirmation. A file typed OTHER is not compared, and the count of findings it blocks is not shown on the coverage page. |
 | Text | Reading order is the text layer's order; there is no XY-cut, no header/footer stripping, no watermark removal, no printed-versus-physical page number mapping and no section tree. |
-| Tables | No multi-page stitching and no borderless-table extraction. A ruled table is read by pdfplumber's lattice and stream modes only. |
+| Tables | A ruled table is read by pdfplumber's lattice reader. A table with no ruling is read only where words line up in columns and a guard agrees (D-63); its cells carry confidence 0.6 and it is not measured on real DPR pages. A header wider than its column can be cut at the next column edge, and the guard cannot see that. |
 | Drawings | Drawings are not read at all: no title block, notes, callouts, dimensions, legends or drawing-embedded tables. |
 | Drawing elements | Nothing. There is no drawing parser and no symbol dictionary. |
 | Scanned documents | No OCR. A page with no text layer is recorded as unreadable and appears in coverage with its page number. |

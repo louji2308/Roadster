@@ -10,6 +10,7 @@ from __future__ import annotations
 from bisect import bisect_left
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
+from itertools import pairwise
 from math import isfinite
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -41,6 +42,8 @@ class Cell:
 @dataclass(frozen=True)
 class Table:
     cells: tuple[Cell, ...]
+    # True when the grid was inferred from how words line up, because the page draws no ruling.
+    inferred: bool = False
 
 
 @dataclass(frozen=True)
@@ -107,7 +110,9 @@ def stitch_cross_page_tables(pages: list[Page]) -> list[Page]:
                     )
                     for c in next_table.cells
                 ]
-                merged_table = Table(cells=tuple(merged_cells))
+                merged_table = Table(
+                    cells=tuple(merged_cells), inferred=prev_table.inferred or next_table.inferred
+                )
                 new_prev_tables = [*list(prev.tables[:-1]), merged_table]
                 new_prev = prev.__class__(**{**prev.__dict__, "tables": tuple(new_prev_tables)})
                 result[-1] = new_prev
@@ -226,7 +231,10 @@ def page_to_dict(page: Page) -> dict[str, Any]:
         "number": page.number,
         "words": [_word_dict(word) for word in page.words],
         "kind": page.kind,
-        "tables": [{"cells": [_cell_dict(cell) for cell in table.cells]} for table in page.tables],
+        "tables": [
+            {"cells": [_cell_dict(cell) for cell in table.cells], "inferred": table.inferred}
+            for table in page.tables
+        ],
         "characters": [_word_dict(char) for char in page.characters],
         "width": page.width,
         "height": page.height,
@@ -336,6 +344,148 @@ def table_text(rows: Sequence[Any], index: CharIndex) -> list[list[str | None]]:
     return text
 
 
+# Borderless tables (D-63). A table drawn with no ruling has no lines for the lattice reader to find.
+# Words that line up in columns are read instead, but only where three tests agree, so that prose,
+# drawings and letters stay without tables.
+COLUMN_GAP = 12.0  # points between two words that belong to different columns; a space is about 3
+LINE_TOLERANCE = 2.0
+MIN_COLUMNAR_LINES = 3
+MIN_GRID_COLUMNS = 3
+MIN_GRID_ROWS = 3
+FULL_ROW_SHARE = 0.8
+MAX_MEDIAN_CELL = 40
+BOUNDARY_GAP = 0.6  # of the character size: the space that must separate two cells of a row
+_TEXT_GRID = {"vertical_strategy": "text", "horizontal_strategy": "text"}
+
+
+def has_columnar_lines(words: Sequence[Word]) -> bool:
+    """Cheap test before the text reader runs: at least three lines split into three or more
+    word groups by wide gaps. Justified prose has gaps of a few points and never passes."""
+    lines: list[list[Word]] = []
+    for word in sorted(words, key=lambda item: (item.bbox[1], item.bbox[0])):
+        if lines and abs(lines[-1][0].bbox[1] - word.bbox[1]) <= LINE_TOLERANCE:
+            lines[-1].append(word)
+        else:
+            lines.append([word])
+    columnar = 0
+    for line in lines:
+        groups = 1
+        ordered = sorted(line, key=lambda item: item.bbox[0])
+        for before, after in pairwise(ordered):
+            if after.bbox[0] - before.bbox[2] >= COLUMN_GAP:
+                groups += 1
+        if groups >= MIN_GRID_COLUMNS:
+            columnar += 1
+    return columnar >= MIN_COLUMNAR_LINES
+
+
+def accept_grid(rows: Sequence[Sequence[str]]) -> bool:
+    """The guard on an inferred grid: enough rows and columns, nearly every row filled across, and
+    short cells (a prose line cut into columns has long ones)."""
+    if len(rows) < MIN_GRID_ROWS:
+        return False
+    width = max(len(row) for row in rows)
+    if width < MIN_GRID_COLUMNS:
+        return False
+    full = sum(1 for row in rows if sum(1 for text in row if text.strip()) >= max(2, width - 1))
+    if full / len(rows) < FULL_ROW_SHARE:
+        return False
+    lengths = sorted(len(text.strip()) for row in rows for text in row if text.strip())
+    return bool(lengths) and lengths[len(lengths) // 2] <= MAX_MEDIAN_CELL
+
+
+def _text_grid(page: Any) -> Table | None:
+    """One inferred table from the page's aligned words, or None when the guard refuses it."""
+    from pdfplumber.utils import extract_text
+
+    candidates = page.find_tables(_TEXT_GRID)
+    if len(candidates) != 1:
+        return None
+    chars = [char for char in page.chars if isfinite(char["x0"]) and isfinite(char["x1"])]
+    rows: list[list[tuple[tuple[float, float, float, float], str]]] = []
+    for row in candidates[0].rows:
+        top, bottom = row.bbox[1], row.bbox[3]
+        band = sorted(
+            (char for char in chars if top <= (char["top"] + char["bottom"]) / 2 < bottom),
+            key=lambda char: char["x0"],
+        )
+        boxes = [bbox for bbox in row.cells if bbox is not None]
+        if not boxes or not band:
+            continue
+        boxes = _widen_ends(boxes, band)
+        if _splits_a_word(boxes, band):
+            return None
+        values = [
+            extract_text([c for c in band if box[0] <= (c["x0"] + c["x1"]) / 2 < box[2]])
+            for box in boxes
+        ]
+        if any(value.strip() for value in values):
+            rows.append(list(zip(boxes, values, strict=True)))
+    if not accept_grid([[value for _, value in row] for row in rows]):
+        return None
+    xs = sorted({box[0] for row in rows for box, _ in row})
+    column_at = {x: position for position, x in enumerate(xs)}
+    cells = [
+        Cell(
+            row=row_number,
+            column=column_at[box[0]],
+            text=value,
+            bbox=box,
+            row_span=1,
+            column_span=1,
+        )
+        for row_number, row in enumerate(rows)
+        for box, value in row
+    ]
+    return Table(cells=tuple(cells), inferred=True)
+
+
+def _splits_a_word(
+    boxes: list[tuple[float, float, float, float]], band: list[dict[str, Any]]
+) -> bool:
+    """True when a cell boundary of the row falls between two characters that sit almost touching.
+
+    That is a word cut in two by a column edge (letter-spaced titles, contents pages), so the grid is
+    refused: an unread table is better than one whose words are broken.
+    """
+    previous: tuple[int, dict[str, Any]] | None = None
+    for char in band:
+        middle = (char["x0"] + char["x1"]) / 2
+        owner = next((i for i, box in enumerate(boxes) if box[0] <= middle < box[2]), None)
+        if owner is None:
+            continue
+        if previous is not None and previous[0] != owner:
+            size = float(char.get("size", 0.0) or 0.0)
+            if char["x0"] - previous[1]["x1"] < BOUNDARY_GAP * size:
+                return True
+        previous = (owner, char)
+    return False
+
+
+def _widen_ends(
+    boxes: list[tuple[float, float, float, float]], band: list[dict[str, Any]]
+) -> list[tuple[float, float, float, float]]:
+    """Let the first and last cell of a row reach the words that touch them.
+
+    The text reader sets its outer edges from words that line up, so a longer header or value can
+    stick out past them and would lose its tail. Text is followed outward only while the gap to the
+    next character is smaller than a column gap, so a note far to the side is not taken in.
+    """
+    first, last = boxes[0], boxes[-1]
+    right = last[2]
+    for char in band:
+        if (char["x0"] + char["x1"]) / 2 >= last[0] and char["x0"] - right < COLUMN_GAP:
+            right = max(right, char["x1"])
+    left = first[0]
+    for char in reversed(band):
+        if (char["x0"] + char["x1"]) / 2 < first[2] and left - char["x1"] < COLUMN_GAP:
+            left = min(left, char["x0"])
+    widened = list(boxes)
+    widened[-1] = (last[0], last[1], right, last[3])
+    widened[0] = (left, first[1], widened[0][2] if len(boxes) > 1 else right, first[3])
+    return widened
+
+
 def _extract_page(page: Any, number: int) -> Page:
     characters = tuple(
         Word(
@@ -357,6 +507,12 @@ def _extract_page(page: Any, number: int) -> Page:
     kind = "text" if words else "raster" if page.images else "unreadable"
     tables = []
     found = page.find_tables()
+    if not found and has_columnar_lines(words):
+        # No ruling on this page. Words that line up in columns are read as an inferred grid, and
+        # only where the grid passes the guard; the table is marked `inferred` (D-63).
+        inferred = _text_grid(page)
+        if inferred is not None:
+            tables.append(inferred)
     index = CharIndex(page.chars) if found else None
     for table in found:
         # A page with a character whose position is not a finite number is read the way

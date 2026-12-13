@@ -9,7 +9,7 @@ from contracts.protocols import DocumentInput
 
 from roadster.extract.isolation import extract_pdf_isolated
 from roadster.ingest.inventory import inspect_document
-from roadster.ledger.confidence import table_confidence
+from roadster.ledger.confidence import INFERRED_GRID, table_confidence
 
 EXTRACTOR = "pdfplumber"
 
@@ -34,6 +34,8 @@ class PdfClaimExtractor:
             for page in result.pages:
                 for table_index, table in enumerate(page.tables):
                     confidence = table_confidence(EXTRACTOR, table.cells)
+                    if table.inferred:
+                        confidence = min(confidence, INFERRED_GRID)
                     for cell in table.cells:
                         key = (
                             f"{doc.id}\0{doc.revision}\0{digest}\0{page.number}\0"

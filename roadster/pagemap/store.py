@@ -23,7 +23,8 @@ from typing import Any
 
 # 2: a page is stored as read; cross-page table stitching moved to the assembled document (D-61).
 # 3: the OCR fields of a page (engine, second read, errors) are kept (P11-08).
-PAGE_ARTIFACT_VERSION = "3"
+# 4: a table read from aligned words, not ruling, is marked inferred (D-63).
+PAGE_ARTIFACT_VERSION = "4"
 _ARTIFACT = ".json"
 
 

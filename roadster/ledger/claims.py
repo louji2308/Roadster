@@ -64,6 +64,7 @@ class Table:
     page: int = 1
     index: int = 0
     sheet: str | None = None
+    inferred: bool = False
 
     @classmethod
     def from_rows(

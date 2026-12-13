@@ -108,7 +108,11 @@ def page_from_payload(raw: dict[str, Any]) -> Page:
         words=tuple(_word(word) for word in raw["words"]),
         characters=tuple(_word(char) for char in raw["characters"]),
         tables=tuple(
-            Table(cells=tuple(_cell(cell) for cell in table["cells"])) for table in raw["tables"]
+            Table(
+                cells=tuple(_cell(cell) for cell in table["cells"]),
+                inferred=bool(table.get("inferred", False)),
+            )
+            for table in raw["tables"]
         ),
         width=float(raw.get("width", 0.0)),
         height=float(raw.get("height", 0.0)),

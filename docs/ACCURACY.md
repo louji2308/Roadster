@@ -69,7 +69,7 @@ A zero result means the engines had nothing to compare on these three files. The
 - **Public set, zero candidates.** Whether this is a miss or a clean result is not known. Open (P3-18, P3-22).
 - **Chainage false matches across documents.** Open (P3-23).
 - **Rule cards are provenance C.** Their output is ADVISORY and cannot raise MAJOR or CRITICAL (`docs/VALIDATION.md` §2). Open until H-07 and P3-13.
-- **Borderless tables are not read as tables** (section 9a: 0 of 20 cells on a constructed page). Open.
+- **Borderless tables are read only where a guard agrees, and then at confidence LOW** (section 9a: 20 of 20 cells on a constructed page; on the first 60 pages of each public PDF, 0 pages with ruled tables changed and no page gained a table). A grid inferred from word alignment can still mis-assign a word that overhangs a column; a grid that cuts a word in two is refused. Not measured on real DPR pages.
 - **Unreadable claims.** 181 claims are UNREADABLE in the public run, and no OCR is used. Whether these hide defects is not measured.
 - **Confidence.** The categories are not calibrated against any labelled outcome.
 
@@ -94,9 +94,9 @@ Full run: 5 candidates, 5 findings. The three counts add to 5, so each family ac
 | ruled (baseline) | 20 | 20 | 1 | full |
 | rotated page (/Rotate 90) | 20 | 20 | 1 | full |
 | two columns | 40 | 40 | 2 | full |
-| borderless (text aligned, no lines) | 20 | 0 | 0 | none |
+| borderless (text aligned, no lines) | 20 | 20 | 1 | full (inferred grid) |
 
-A borderless table is not read as a table. Its words are still read as page text, but no table cells, rows or table claims come from it. Real DPR pages of that kind are therefore a known miss (listed in section 8), not a clean result.
+A borderless table is read by the inferred-grid fallback (PLAN D-63): only on a page where the ruled reader found nothing, only when at least three lines split into three or more word groups, and only when the grid passes the guard (at least 3 rows and 3 columns, 80% of rows filled across, short cells, no column edge through a word). Its cells carry confidence 0.6, so a finding resting on one reads at level LOW. Public check (counts only, first 60 pages of each of the 11 public PDFs): 0 pages with ruled tables or other page fields changed; 15 candidate pages before the extra tests, 4 after the prefilter and size test, 0 after the word-split test, so no public page gained a table. The constructed borderless page is read in full, which is a result on a layout built to be easy, not on real DPR pages.
 
 Reproduce: `uv run python tools/stress_set.py <folder outside the repository>`.
 

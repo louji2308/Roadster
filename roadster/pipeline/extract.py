@@ -45,7 +45,7 @@ from roadster.extract.workbook import WorkbookCell, extract_workbook
 from roadster.ingest.inventory import SUPPORTED_FORMATS, file_sha256_many
 from roadster.ledger.claims import Table as LedgerTable
 from roadster.ledger.claims import TableCell, TableContext, table_to_claims
-from roadster.ledger.confidence import EXACT_TEXT, table_confidence
+from roadster.ledger.confidence import EXACT_TEXT, INFERRED_GRID, table_confidence
 from roadster.ledger.keys import document_local_key
 from roadster.ledger.numbers import read_decimal
 from roadster.ledger.repository import Repository
@@ -315,6 +315,7 @@ def _read_tables(
                 cells=tuple(expand_header_spans(table.cells)),
                 page=page.number,
                 index=index,
+                inferred=table.inferred,
             )
             for page in result.pages
             for index, table in enumerate(page.tables)
@@ -400,7 +401,12 @@ def extract_document(
     )
     claims: list[Claim] = []
     for table in tables:
-        batch = table_to_claims(table, context)
+        batch = table_to_claims(
+            table,
+            replace(context, confidence=min(context.confidence, INFERRED_GRID))
+            if table.inferred
+            else context,
+        )
         claims.extend(batch.claims)
         if unmapped is not None:
             unmapped.extend(batch.unmapped)
