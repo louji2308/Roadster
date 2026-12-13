@@ -1,0 +1,53 @@
+/* The calculation panel: comparison statement, rounding basis, and one card per labelled operand. Tokens only. */
+
+.rb-calc {
+  display: grid;
+  gap: var(--space-3);
+  width: 1312px;
+  margin: var(--space-5) auto;
+  font-family: var(--font-body);
+  font-size: 15px;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.rb-calc h2 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.rb-calc p {
+  margin: 0;
+}
+
+.rb-calc__rounding {
+  color: var(--muted);
+}
+
+.rb-calc__operands {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rb-calc__operand {
+  display: grid;
+  gap: 2px;
+  padding: var(--space-2) var(--space-3);
+  border: var(--outline);
+  border-radius: 16px;
+  background: var(--paper);
+}
+
+.rb-calc__operand > span {
+  font-size: 14px;
+}
+
+/* Reference and refusal lines are provenance, not the value: quieter than Extracted and Normalised. */
+.rb-calc__operand > span:nth-of-type(n + 3) {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--muted);
+}

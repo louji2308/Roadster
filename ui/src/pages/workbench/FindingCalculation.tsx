@@ -1,6 +1,7 @@
 import type { Anchor, Claim, Finding } from '../../api/types';
 import { anchorDocument, anchorText, NOT_REPORTED } from './route-b/format';
 import { canonicalFamily } from './findingTree';
+import './findingCalculation.css';
 
 /** Families whose finding is an arithmetic or length calculation over its operands. */
 export const CALCULATION_FAMILIES: ReadonlySet<string> = new Set(['DERIVATION', 'ARITH-TOTAL', 'BOQ-QTY-LENGTH']);
@@ -58,8 +59,8 @@ export function FindingCalculation({ finding, claimsById }: { finding: Finding; 
       </p>
       {rounding && (
         <p className="rb-calc__rounding">
-          Rounded to {rounding.decimal_places} decimal places, {rounding.mode.replace(/_/g, ' ').toLowerCase()}, at the{' '}
-          {rounding.stage.replace(/_/g, ' ').toLowerCase()} stage.
+          Rounded to {rounding.decimal_places} decimal places, {rounding.mode.replace(/_/g, ' ').toLowerCase()}. Basis
+          as reported: {rounding.stage.replace(/_/g, ' ')}.
         </p>
       )}
       {finding.values.length === 0 ? (
