@@ -18,7 +18,7 @@ Rules with no rule card (the arithmetic, count and chainage rules) get provenanc
 
 ## 2. Rule ids
 
-Eighteen rule ids appear in `policy/severity.yaml`. The engines emit exactly these eighteen. Each has a known-answer case in `tests/known_answers/test_rules.py`: a defective input that must fire and a corrected input that must stay silent. One test checks that every rule id has a case.
+Twenty-five rule ids appear in `policy/severity.yaml`. The table lists eighteen of them and the three added in P10-08 (STRUCT-MISSING, SPAN-LIMIT, CLEARANCE-LIMIT); XREF-DANGLING, REVISION-CHANGE, UNIT-MISMATCH and ALIGNMENT-LENGTH are not yet in it. Each has a known-answer case in `tests/known_answers/test_rules.py`: a defective input that must fire and a corrected input that must stay silent. One test checks that every rule id has a case.
 
 | Rule id | What it checks | Engine | Base | Cap without A or B | Known-answer case |
 |---|---|---|---|---|---|
@@ -40,6 +40,9 @@ Eighteen rule ids appear in `policy/severity.yaml`. The engines emit exactly the
 | WORKBOOK-ERROR | An error cell, a subtotal that does not recompute, or a hard-coded value in a formula column; formulas are not evaluated | workbook | MAJOR | MINOR | `_workbook_error` |
 | KMZ-SPACING | A KMZ marker's spacing residual is above 10 m | kmz | ADVISORY | MINOR | `_kmz_spacing` |
 | PREC-AMBIGUOUS | Two documents conflict and no single schedule governs under `registry/precedence.yaml` | precedence | MINOR | MINOR | `_precedence` |
+| STRUCT-MISSING | A structure (type and chainage) has no counterpart in another document that lists at least 3 structures of that type and nothing within 100 m; a structure within 100 m is abstained, revisions of one document are not compared | structures | MINOR | MINOR | `tests/engines/test_structure_checks.py` |
+| SPAN-LIMIT | Cannot run: no provision gives a span limit. Recorded as an abstention with its reason, never as a clean result | structures | MINOR | MINOR | `tests/engines/test_structure_checks.py` |
+| CLEARANCE-LIMIT | Cannot run: no document yields a vertical clearance claim and no provision gives a limit. Recorded as an abstention | structures | MINOR | MINOR | `tests/engines/test_structure_checks.py` |
 
 Rule-card rules use the card id as the rule id, with family CODE-LIMIT or EDITION-CITE (`roadster/engines/compliance/engine.py`). These four card ids are not in the known-answer suite.
 

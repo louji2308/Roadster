@@ -43,6 +43,9 @@ rules:
   REVISION-CHANGE: {base_severity: MINOR, max_without_provenance: MINOR}
   UNIT-MISMATCH: {base_severity: MINOR, max_without_provenance: MINOR}
   ALIGNMENT-LENGTH: {base_severity: MINOR, max_without_provenance: MINOR}
+  STRUCT-MISSING: {base_severity: MINOR, max_without_provenance: MINOR}
+  SPAN-LIMIT: {base_severity: MINOR, max_without_provenance: MINOR}
+  CLEARANCE-LIMIT: {base_severity: MINOR, max_without_provenance: MINOR}
 
 # Reason codes used by the skeptic (mapped to the same scale).
 reason_codes:

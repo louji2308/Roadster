@@ -94,6 +94,9 @@ RULE_INPUTS: dict[str, RuleInput] = {
     "REVISION-CHANGE": RuleInput(),
     "UNIT-MISMATCH": RuleInput(),
     "ALIGNMENT-LENGTH": RuleInput(attributes=frozenset({"alignment_length_m", "chainage_span_m"})),
+    "STRUCT-MISSING": RuleInput(attributes=frozenset({"structure_type"})),
+    "SPAN-LIMIT": RuleInput(attributes=frozenset({"span_m"})),
+    "CLEARANCE-LIMIT": RuleInput(attributes=frozenset({"vertical_clearance_m"})),
 }
 
 
