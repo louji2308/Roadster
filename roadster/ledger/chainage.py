@@ -200,14 +200,14 @@ def read_chainage(raw: str) -> Chainage | ParseProblem:
 
 
 # Bare forms that carry no unit. They read as chainage only when the column header says so.
-_KM_DOT_METRES = re.compile(r"^\s*(\d+)\.(\d{3})\s*$")
+_KM_DOT_METRES = re.compile(r"^\s*(?:km\s*)?(\d+)\.(\d{3})\s*$", re.IGNORECASE)
 _KM_SLASH_METRES = re.compile(r"^\s*(?:km\s*)?(\d+)/(\d{3})\s*$", re.IGNORECASE)
 
 
 def read_chainage_in_context(text: str, header_is_chainage: bool) -> Chainage | ParseProblem:
     """Read a cell; the column header is the only evidence that a bare form is a chainage.
 
-    With a chainage header, ``12.480``, ``Km 12/480`` and ``12/480`` read as 12 km 480 m
+    With a chainage header, ``12.480``, ``Km 12.480``, ``Km 12/480`` and ``12/480`` read as 12 km 480 m
     (12480 m). Otherwise, and for every other form, this is :func:`read_chainage`.
     """
 

@@ -20,7 +20,7 @@ from roadster.ledger.chainage import (
 from roadster.ledger.claims import TableContext, rows_to_claims
 
 
-@pytest.mark.parametrize("raw", ["12.480", "Km 12/480", "12/480"])
+@pytest.mark.parametrize("raw", ["12.480", "Km 12.480", "Km 12/480", "12/480"])
 def test_bare_forms_read_to_metres_under_chainage_header(raw: str) -> None:
     result = read_chainage_in_context(raw, header_is_chainage=True)
     assert isinstance(result, Chainage)

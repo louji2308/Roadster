@@ -89,8 +89,12 @@ def run_pipeline(
     out: Path | None = None,
     progress: Callable[[str], None] | None = None,
     page_store: Path | None = None,
+    disabled_families: frozenset[str] = frozenset(),
 ) -> RunResult:
     """Run every step on one staged package.
+
+    `disabled_families` switches candidate families off after the engines run (ablation, P10-10).
+    A run with families disabled is recorded in its notes and keyed separately in the cache.
 
     `page_store` is where page artifacts live. It should be a folder that outlives one run (the
     workspace's own store) so a resubmission only re-reads changed pages; by default it sits under
@@ -197,7 +201,8 @@ def run_pipeline(
         )
     candidates_path = out / "candidates.json"
     abstentions_path = out / ABSTENTIONS_FILE
-    engines_key = key_for("engines", ENGINES_VERSION, extract_key, engine_sources)
+    disabled = sorted(disabled_families)
+    engines_key = key_for("engines", ENGINES_VERSION, extract_key, engine_sources, disabled)
     engines_failed = False
     abstentions: list[Abstention] = []
     if cache.cached("engines", engines_key, candidates_path) and abstentions_path.is_file():
@@ -211,6 +216,10 @@ def run_pipeline(
         notes_before_engines = len(notes)
         candidates = run_engines(discovery.engines, ctx, notes, abstentions)
         engines_failed = len(notes) != notes_before_engines
+        if disabled:
+            candidates, removed = apply_disabled_families(candidates, disabled_families)
+            notes.append(f"ablation: families disabled for this run: {', '.join(disabled)}; "
+                         f"{removed} candidate(s) removed")
         if refusal is not None:
             candidates, dropped = drop_cross_document(candidates, claims)
             notes.append(f"package: {dropped} cross-document candidate(s) dropped ({refusal})")
@@ -292,6 +301,14 @@ def _run_skeptic(
     )
     findings, unchallenged = module.run_detailed(candidates, ctx.claims, ctx=skeptic_context)
     return list(findings), list(unchallenged)
+
+
+def apply_disabled_families(
+    candidates: list[Candidate], disabled: frozenset[str] | set[str]
+) -> tuple[list[Candidate], int]:
+    """Keep the candidates whose family is not disabled; return them and the count removed."""
+    kept = [candidate for candidate in candidates if candidate.family not in disabled]
+    return kept, len(candidates) - len(kept)
 
 
 def _as_abstentions(unchallenged: list[Unchallenged]) -> list[Abstention]:
