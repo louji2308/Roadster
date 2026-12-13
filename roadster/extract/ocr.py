@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-import fitz
+import pypdfium2 as pdfium
 import pytesseract
 from PIL import Image
 
@@ -48,11 +48,14 @@ def _tesseract_cmd() -> str:
 
 
 def _render(path: Path, number: int, dpi: int) -> Image.Image:
-    document = fitz.open(str(path))
+    document = pdfium.PdfDocument(str(path))
     try:
         page = document[number - 1]
-        pixmap = page.get_pixmap(matrix=fitz.Matrix(dpi / 72.0, dpi / 72.0))
-        return Image.frombytes("RGB", (pixmap.width, pixmap.height), pixmap.samples)
+        try:
+            bitmap = page.render(scale=dpi / 72.0)
+            return bitmap.to_pil().convert("RGB")
+        finally:
+            page.close()
     finally:
         document.close()
 
