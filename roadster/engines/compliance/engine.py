@@ -21,9 +21,9 @@ CODE_LIMIT = "CODE-LIMIT"
 EDITION_CITATION = "EDITION-CITE"
 REASON_NON_COMPLIANT = "NON_COMPLIANT"
 REASON_CONFLICT = "AUTHORITY_CONFLICT"
-REASON_DATE_UNKNOWN = "DATE_UNKNOWN"
 REASON_EDITION = "INCONSISTENT_EDITION"
 ABSTAIN_NO_BID_DATE = "no bid date; edition citation not compared"
+ABSTAIN_NO_BID_DATE_LIMIT = "no bid date; limit not compared with a provision in force"
 
 
 def _breaches(value: Decimal, threshold: Decimal, direction: str) -> bool:
@@ -61,9 +61,8 @@ class ComplianceEngine:
                 if claim.attribute != binding.claim_attribute or claim.value_decimal is None:
                     continue
                 if on_date is None:
-                    candidates.append(
-                        self._candidate(card.id, CODE_LIMIT, claim, REASON_DATE_UNKNOWN)
-                    )
+                    # Abstain on the record: no bid date means no provision can be chosen (AGENTS 2.6).
+                    record_abstention(card.id, ABSTAIN_NO_BID_DATE_LIMIT, [claim.id])
                     continue
                 resolution = resolve(
                     provisions,

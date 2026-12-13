@@ -59,6 +59,7 @@ from roadster.pipeline.extract import (
 )
 from roadster.pipeline.preflight import drop_cross_document, package_refusal
 from roadster.registry.loader import LoadedRegistry, RegistryError, load_registry
+from roadster.skeptic import Unchallenged
 from roadster.skeptic.refutations import SkepticContext
 
 ENGINES_VERSION = "3"
@@ -70,6 +71,7 @@ DEFAULT_OUT = REPO_ROOT / ".private" / "pipeline-run"
 EXTRACTION_FILE = "extraction.json"
 PAGE_MAP_FILE = "pagemap.json"
 ABSTENTIONS_FILE = "abstentions.json"
+SKEPTIC_ABSTENTIONS_FILE = "skeptic-abstentions.json"
 STEPS = ("ingest", "extract", "ledger", "engines", "skeptic")
 
 
@@ -224,15 +226,21 @@ def run_pipeline(
     source = skeptic_source()
     skeptic_state = "absent" if source is None else sha256_file(source)
     skeptic_key = key_for("skeptic", SKEPTIC_VERSION, engines_key, skeptic_state)
+    skeptic_abstentions_path = out / SKEPTIC_ABSTENTIONS_FILE
     if source is None:
         notes.append("skeptic: roadster.skeptic not on main; no findings were challenged")
         findings: list[Finding] = []
         steps["skeptic"] = "absent"
-    elif not engines_failed and cache.cached("skeptic", skeptic_key, findings_path):
+    elif (
+        not engines_failed
+        and cache.cached("skeptic", skeptic_key, findings_path)
+        and skeptic_abstentions_path.is_file()
+    ):
         findings = [Finding.model_validate(item) for item in read_json(findings_path)["findings"]]
         steps["skeptic"] = "cached"
     else:
-        findings = _run_skeptic(candidates, ctx, registry)
+        findings, unchallenged = _run_skeptic(candidates, ctx, registry)
+        write_json(skeptic_abstentions_path, [asdict(item) for item in _as_abstentions(unchallenged)])
         steps["skeptic"] = "ran"
 
     if steps["skeptic"] != "cached":
@@ -274,7 +282,7 @@ def _document_rows(documents: list[PackageDocument]) -> list[Document]:
 
 def _run_skeptic(
     candidates: list[Candidate], ctx: RunContext, registry: LoadedRegistry
-) -> list[Finding]:
+) -> tuple[list[Finding], list[Unchallenged]]:
     module = importlib.import_module(SKEPTIC_MODULE)
     provenance = {card.id: card.provenance for card in registry.cards}
     for candidate in candidates:
@@ -282,7 +290,13 @@ def _run_skeptic(
     skeptic_context = SkepticContext(
         provisions=ctx.provisions, bid_date=ctx.bid_date, provenance=provenance
     )
-    return list(module.run(candidates, ctx.claims, ctx=skeptic_context))
+    findings, unchallenged = module.run_detailed(candidates, ctx.claims, ctx=skeptic_context)
+    return list(findings), list(unchallenged)
+
+
+def _as_abstentions(unchallenged: list[Unchallenged]) -> list[Abstention]:
+    """A candidate the Skeptic could not challenge is recorded as an abstention (AGENTS 2.6)."""
+    return [Abstention(item.rule_id, item.reason, item.claim_ids) for item in unchallenged]
 
 
 def _counts(

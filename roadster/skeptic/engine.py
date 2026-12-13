@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Iterable, Mapping
+from dataclasses import dataclass
 from hashlib import sha256
 
 from contracts.models import (
@@ -90,12 +91,23 @@ def _verified_wording(text: str, payload: dict[str, str]) -> str:
     except ScribeRejected:
         return "Observation wording could not be verified against its evidence; see the evidence pair."
 
-def challenge(
-    candidate: Candidate,
-    index: Mapping[str, Claim],
-    ctx: SkepticContext,
-    policy: SeverityPolicy,
-) -> Finding | None:
+@dataclass(frozen=True)
+class Unchallenged:
+    """A candidate the Skeptic could not turn into a finding. It is recorded, never dropped silently."""
+
+    rule_id: str
+    reason: str
+    claim_ids: tuple[str, ...]
+
+
+ONE_READING_REASON = (
+    "one reading only: a finding needs two readings to compare, so the candidate was not challenged"
+)
+MISSING_CLAIM_REASON = "a claim this candidate cites is not in the ledger; the candidate was not challenged"
+
+
+def _anchored_group(candidate: Candidate, index: Mapping[str, Claim]) -> tuple[list[Claim], bool]:
+    """The claims a candidate can compare, and whether every cited claim was found."""
     missing = [cid for cid in candidate.claim_ids if cid not in index]
     resolved: dict[str, Claim] = {cid: index[cid] for cid in candidate.claim_ids if cid in index}
     if len(resolved) < 2:
@@ -103,13 +115,22 @@ def challenge(
             for derived_id in claim.derived_from:
                 if derived_id in index:
                     resolved.setdefault(derived_id, index[derived_id])
-    group = list(resolved.values())
+    return list(resolved.values()), not missing
+
+
+def challenge(
+    candidate: Candidate,
+    index: Mapping[str, Claim],
+    ctx: SkepticContext,
+    policy: SeverityPolicy,
+) -> Finding | None:
+    group, all_found = _anchored_group(candidate, index)
     if len(group) < 2:
         # One reading cannot be compared with anything, and a Finding needs two anchors.
         return None
     difference = _first_difference(group)
     pair = difference if difference is not None else (group[0], group[1])
-    complete = not missing and difference is not None
+    complete = all_found and difference is not None
 
     checks = run_checks(candidate, group, ctx)
     verdict = assign_verdict(candidate, checks, complete=complete)
@@ -164,6 +185,30 @@ def challenge(
     )
 
 
+def run_detailed(
+    candidates: Iterable[Candidate],
+    claims: Iterable[Claim],
+    *,
+    ctx: SkepticContext | None = None,
+    policy: SeverityPolicy | None = None,
+) -> tuple[list[Finding], list[Unchallenged]]:
+    """Challenge each candidate. Returns the findings and every candidate that became none."""
+    ctx = SkepticContext() if ctx is None else ctx
+    policy = load_policy() if policy is None else policy
+    index = {claim.id: claim for claim in claims}
+    findings: dict[str, Finding] = {}
+    unchallenged: list[Unchallenged] = []
+    for candidate in candidates:
+        finding = challenge(candidate, index, ctx, policy)
+        if finding is not None:
+            findings.setdefault(finding.id, finding)
+            continue
+        _, all_found = _anchored_group(candidate, index)
+        reason = ONE_READING_REASON if all_found else MISSING_CLAIM_REASON
+        unchallenged.append(Unchallenged(candidate.rule_id, reason, tuple(candidate.claim_ids)))
+    return list(findings.values()), unchallenged
+
+
 def run(
     candidates: Iterable[Candidate],
     claims: Iterable[Claim],
@@ -172,12 +217,4 @@ def run(
     policy: SeverityPolicy | None = None,
 ) -> list[Finding]:
     """Challenge each candidate; drop duplicates by stable id; never raise on a bad candidate."""
-    ctx = SkepticContext() if ctx is None else ctx
-    policy = load_policy() if policy is None else policy
-    index = {claim.id: claim for claim in claims}
-    findings: dict[str, Finding] = {}
-    for candidate in candidates:
-        finding = challenge(candidate, index, ctx, policy)
-        if finding is not None:
-            findings.setdefault(finding.id, finding)
-    return list(findings.values())
+    return run_detailed(candidates, claims, ctx=ctx, policy=policy)[0]

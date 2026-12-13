@@ -4,6 +4,7 @@ from datetime import date
 
 from contracts.models import Candidate, Mode
 from roadster.engines.compliance import ComplianceEngine
+from roadster.pipeline.engines import Abstention, DiscoveredEngine, RunContext, run_engines
 from roadster.registry.loader import load_registry
 
 from tests.registry._fixtures import Ctx, claim, provision
@@ -69,10 +70,24 @@ def test_claim_without_numeric_value_is_ignored() -> None:
     assert _engine().run(ctx) == []
 
 
-def test_missing_dates_emit_date_unknown_not_a_guess() -> None:
-    ctx = Ctx(claims=(claim("C1", SHOULDER, "2.0"),), provisions=_two_editions(), bid_date=None)
-    out = ComplianceEngine(mode=Mode.REAL).run(ctx)
-    assert [c.reason_code for c in out] == ["DATE_UNKNOWN"]
+def test_missing_bid_date_abstains_on_the_record_and_emits_no_candidate() -> None:
+    # A candidate with no bid date could never be challenged, so none is emitted; the
+    # abstention is recorded with its reason instead (AGENTS 2.6, PLAN D-45 item 5).
+    ctx = RunContext(
+        claims=(claim("C1", SHOULDER, "2.0"),),
+        provisions=_two_editions(),
+        bid_date=None,
+    )
+    abstentions: list[Abstention] = []
+    out = run_engines(
+        [DiscoveredEngine("compliance", ComplianceEngine(mode=Mode.REAL), None)],
+        ctx,
+        [],
+        abstentions,
+    )
+    assert out == []
+    assert [(a.rule_id, a.claim_ids) for a in abstentions] == [("RC-SHOULDER-WIDTH", ("C1",))]
+    assert "no bid date" in abstentions[0].reason
 
 
 def test_engine_never_sets_severity() -> None:

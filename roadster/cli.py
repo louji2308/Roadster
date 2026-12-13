@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import platform
 import sys
+from datetime import date
 from pathlib import Path
 
 from roadster import CONTRACTS_VERSION, REPO_ROOT, __version__
@@ -95,8 +96,13 @@ def _run(args: argparse.Namespace) -> int:
         types = _confirmed_types(Path(args.types).expanduser().resolve())
         if types is None:
             return 2
+    try:
+        bid_date = _officer_bid_date(args.bid_date)
+    except ValueError:
+        print(f"run: --bid-date {args.bid_date} is not a YYYY-MM-DD date", file=sys.stderr)
+        return 2
     workspace = Path(args.workspace).expanduser().resolve() / args.project
-    project = Project(id=args.project, code=args.project, mode=Mode.REAL)
+    project = Project(id=args.project, code=args.project, mode=Mode.REAL, bid_date=bid_date)
     try:
         manifest = store_folder(
             workspace, source, args.project, limits_from_env(), source_kind="LOCAL_FOLDER"
@@ -144,6 +150,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="folder that holds the workspaces (default: .private/cli-workspaces)",
     )
     run.add_argument(
+        "--bid-date",
+        help="officer-supplied bid date, YYYY-MM-DD. The edition and limit checks need it; without "
+        "it they abstain and say so in the coverage record. Never estimated by the system.",
+    )
+    run.add_argument(
         "--types",
         help="JSON file of officer-confirmed types, {package path: TYPE}; without it a CLI run uses "
         "the filename suggestion only",
@@ -151,6 +162,11 @@ def build_parser() -> argparse.ArgumentParser:
 
     add_sample_commands(sub)
     return parser
+
+
+def _officer_bid_date(text: str | None) -> date | None:
+    """The officer-supplied bid date, or None when not given. Raises ValueError on a bad date."""
+    return None if text is None else date.fromisoformat(text)
 
 
 def main(argv: list[str] | None = None) -> int:

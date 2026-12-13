@@ -77,3 +77,15 @@ def test_a_cli_run_refuses_an_unknown_type(tmp_path: Path) -> None:
         == 2
     )
     assert not (workspace / "bad-type").exists()
+
+
+def test_officer_bid_date_is_parsed_and_never_guessed() -> None:
+    from datetime import date
+
+    import pytest
+    from roadster.cli import _officer_bid_date
+
+    assert _officer_bid_date(None) is None
+    assert _officer_bid_date("2024-08-03") == date(2024, 8, 3)
+    with pytest.raises(ValueError):
+        _officer_bid_date("03/08/2024")

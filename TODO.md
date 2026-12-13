@@ -379,6 +379,49 @@ strength of the design text: each item needs its own evidence line.
 
 ---
 
+## P10 — Six-phase upgrade for an exceptional, honest submission (scope logged 13 Dec)
+
+Source: the owner's six-phase brief of 13 Dec (PLAN §10). Each phase is a scope change made under
+AGENTS §3; the phase items below are the work. A phase is not "done" on its name alone: each item has
+its own done-criterion and evidence line. Nothing here may use sample content (D-16) or any hosted service.
+
+### Phase 1 — Fix the existing pipeline
+
+- [x] P10-01 Trace the four zero-finding candidates of the public run (PUBLIC-NH206, 13 Dec) — done when: every candidate of that run has a recorded outcome, either a finding or an abstention with a reason naming the rule and the claim; no candidate is dropped without a record.
+  - Found 13 Dec: all four candidates are RC-SHOULDER-WIDTH with reason DATE_UNKNOWN. No bid date reached any run (the CLI and the API never set one), so the compliance engine emitted candidates instead of abstaining (AGENTS 2.6, D-45 item 5). The Skeptic then dropped every candidate with fewer than two readings (`roadster/skeptic/engine.py` `challenge`) with no record.
+  - Evidence: `roadster/skeptic/engine.py` (`run_detailed`, `Unchallenged`); `roadster/engines/compliance/engine.py` (no-bid-date abstention); `roadster/pipeline/run.py` (`skeptic-abstentions.json`); `roadster/workspace/view.py` (reads both abstention files); `roadster/cli.py` (`--bid-date`, officer-supplied). Re-run `roadster run --package .private/p3-12-pkg --project PUBLIC-NH206 --types .private/p3-12-types.json --workspace .private/cli-workspaces` exit 0: candidates 0, findings 0, abstentions 4 × RC-SHOULDER-WIDTH "no bid date; limit not compared with a provision in force" plus 2 × DERIVATION (the claim ids are not recorded there yet; see P10-02 note). Tests: `tests/skeptic`, `tests/registry/test_compliance_engine.py`, `tests/unit/test_cli.py` added and passing. `make verify-fast` exit 0 (ruff, mypy, 941 passed, 2 xfailed, contract, confidentiality and licence checks).
+  - Limit: the public document carries no bid date that the system may use; the officer must supply it. With a bid date, the four shoulder candidates would be compared; that run has not been made here because the date is not known.
+- [ ] P10-02 Document classification from content — done when: a file whose name matches no type pattern is typed from its title-page text, or left OTHER with an intake-visible reason; a test builds the case in code.
+- [ ] P10-03 Entity matching across documents — done when: the public NH206 and R18 runs share keys for the same structure code and chainage (P3-21 evidence re-checked on the current run), with a known-answer test for one mismatch and one match.
+
+### Phase 2 — Master DPR document extraction
+
+- [ ] P10-04 Complex tables, merged cells and different chainage formats — done when: merged header cells and multi-row headers are expanded in a test built in code, and chainage forms (Km 12/480, 12+480, 12.480 with header) parse to metres per the P2-30 rule.
+- [ ] P10-05 Scanned pages and drawing annotations — done when: a scanned page is routed to OCR and each OCR value needs a second read (D-52); a page that cannot be read appears in coverage as UNREADABLE with its reason. (Depends on the OCR engine decision, U-2-01.)
+- [ ] P10-06 GADs, Excel workbooks and slides — done when: a GAD sheet with a title block yields a drawing-number claim, and a workbook with merged cells yields cell-anchored claims; each has a test built in code.
+
+### Phase 3 — Domain-specific intelligence
+
+- [ ] P10-07 Match bridges and box culverts across documents by structure type, chainage, dimensions and revision — done when: a bridge in a schedule and the same bridge in a report match on chainage and type, a revised version is linked as a revision (U-5-03), and a non-match stays unlinked; known-answer tests cover all three.
+
+### Phase 4 — Validation engines
+
+- [ ] P10-08 Validate dimensions, quantities, clearances, spans and missing structures — done when: each check has one fire and one hard-negative known-answer test (P3-08 pattern), and every check that cannot run on a document appears in coverage with a reason.
+
+### Phase 5 — Experimental proof
+
+- [ ] P10-09 Independently labelled dataset and reproducible metrics — done when: a labelled set is built from public documents with a labelling record (who, when, what), precision and recall are computed by a script from the labels, and the result is written to `docs/ACCURACY.md`. Recall is reported only where the labels exist (D-05).
+- [ ] P10-10 Ablation and layout stress tests — done when: each rule family is switched off in turn and the change in findings is recorded; a layout stress set (rotated, two-column, borderless) is built in code and its extraction result is recorded.
+
+### Phase 6 — Officer experience and consultant exports
+
+- [ ] P10-11 Structure comparison matrix and root-cause text — done when: the officer sees a matrix of structures against documents built from the claims, and each finding states its root-cause candidate from the refutation tests (no model text).
+- [ ] P10-12 Consultant-ready export — done when: the PDF letter and XLSX workbook carry the MACHINE-GENERATED marking, the coverage certificate and the abstentions, and the export test checks each of them.
+
+**Phase P10 exit:** each item is `[x]` with evidence, or is cut with a logged reason in the change log.
+
+---
+
 ## Continuous rules (apply to every session)
 
 - [ ] C-01 Read `AGENTS.md`, `PLAN.md` and `TODO.md` in full at the start of every session and after any context compaction, before any action. Then continue from the first item that is `[~]`, or else the first `[ ]`.
@@ -402,6 +445,7 @@ strength of the design text: each item needs its own evidence line.
 | 12 Dec 2026 | U-1-01, U-1-02, U-1-03 and U-5-01 completed; U-1-04 partly (page map only). Cut within U-1-03: a chunk is one child process with its own timeout, not one child per page, so a crash loses up to 40 pages rather than one. | One process per page reopens the PDF per page and measured slower on the public set; the target's own acceptance ("loses only its page") is not met by this cut and the item says so. |
 | 12 Dec 2026 | Two existing tests changed with the manifest fix: `test_the_page_count_is_served_when_the_package_declares_it` became `test_a_page_count_declared_inside_the_package_is_ignored`, and the fake pipeline in `tests/api/test_document_types.py` gained the new `page_store` argument. | They asserted the bypass that D-51 closes; keeping them would have kept the defect green. |
 | 12 Dec 2026 | U-2-01, U-4-01, U-5-02, U-5-03, U-6-01, U-7-01 and U-8-01 cut (logged, not completed). |
+| 13 Dec 2026 | P10 added: the owner's six-phase brief (Fix pipeline; Master DPR extraction; Domain intelligence; Validation engines; Experimental proof; Officer experience and exports) split into items P10-01…P10-12. Scope change under AGENTS 3; PLAN §10 row added. | Owner brief for an exceptional, honest submission. Items are not done on their names; each needs its own evidence. |
 | 12 Dec 2026 | P9 completed by executor acting for H: U-5-02, U-5-03, U-6-01, U-7-01, U-8-01 implemented and tested; H-defaults recorded — DWG stays `unsupported_format`, vision dropped, rule cards stay ADVISORY (provenance C), parse timeout stays 120 s, P0-09b ticked done. | Executor took H decisions (excluding submission steps P8-02..P8-06). | U-2-01 needs an OCR engine choice (H) and no binary is installed. U-4-01 (table stitching) needs a metamorphic fixture set not present. U-5-02/U-5-03 need a seeded package with references/revisions. U-6-01 needs a performance measurement harness. U-7-01 needs an alignment file fixture. U-8-01 needs a licensed DWG converter or a vision engine. Each is logged as a cut per AGENTS.md P9 exit criteria; the remaining ones that were completed this session (U-2-02, U-3-01, U-3-02 CSV) are marked [x]. |
 
 - [x] P1-32 Retire the deployed-mode synthetic policy — done when: roadster/api/deploy.py no longer requires ROADSTER_MODE=SYNTHETIC (its test test_deployed_config_requires_synthetic_mode is rewritten to the new policy), and the deployed build serves only REAL, read-only data. Found 8 Dec: the check still encodes the synthetic policy.

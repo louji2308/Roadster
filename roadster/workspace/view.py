@@ -290,15 +290,12 @@ def build_view(
     extraction = read_json(out / "extraction.json")
     page_map_path = out / "pagemap.json"
     page_map = read_json(page_map_path) if page_map_path.is_file() else None
-    abstentions_file = out / "abstentions.json"
-    abstentions = (
-        [
-            Abstention(item["rule_id"], item["reason"], tuple(item["claim_ids"]))
-            for item in read_json(abstentions_file)
-        ]
-        if abstentions_file.is_file()
-        else []
-    )
+    abstentions = [
+        Abstention(item["rule_id"], item["reason"], tuple(item["claim_ids"]))
+        for name in ("abstentions.json", "skeptic-abstentions.json")
+        if (out / name).is_file()
+        for item in read_json(out / name)
+    ]
     coverage = build_coverage(
         extraction,
         mode=mode.value,

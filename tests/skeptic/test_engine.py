@@ -5,7 +5,14 @@ from datetime import date
 from decimal import Decimal
 
 from contracts.models import Candidate, Claim, Finding, Provenance, Severity, Verdict
-from roadster.skeptic import SeverityPolicy, SkepticContext, finding_id, load_policy, run
+from roadster.skeptic import (
+    SeverityPolicy,
+    SkepticContext,
+    finding_id,
+    load_policy,
+    run,
+    run_detailed,
+)
 from roadster.skeptic.policy import RulePolicy
 
 from tests.skeptic.factories import candidate, claim, provision
@@ -151,6 +158,26 @@ def test_non_compliance_without_provision_is_inconclusive() -> None:
 
 def test_missing_claim_with_one_reading_produces_no_finding() -> None:
     assert _run([candidate("a", "zzz")], _two_claims()[:1]) == []
+
+
+def test_a_candidate_with_one_reading_is_returned_as_unchallenged_not_dropped() -> None:
+    findings, unchallenged = run_detailed([candidate("a")], _two_claims()[:1])
+    assert findings == []
+    [item] = unchallenged
+    assert item.rule_id == "SYN-RULE-W"
+    assert item.claim_ids == ("a",)
+    assert "one reading only" in item.reason
+
+
+def test_a_candidate_citing_an_absent_claim_is_returned_with_a_missing_reason() -> None:
+    _, unchallenged = run_detailed([candidate("a", "zzz")], _two_claims()[:1])
+    [item] = unchallenged
+    assert "not in the ledger" in item.reason
+
+
+def test_a_challenged_candidate_is_not_reported_as_unchallenged() -> None:
+    findings, unchallenged = run_detailed([candidate("a", "b")], _two_claims())
+    assert len(findings) == 1 and unchallenged == []
 
 
 def test_missing_claim_with_two_readings_abstains_instead_of_guessing() -> None:
