@@ -130,11 +130,41 @@ def _known_ids(findings_path: Path) -> set[str]:
     return {item["id"] for item in data["findings"]}
 
 
+def blank_sheet(findings_path: Path) -> str:
+    """A labels CSV with one row per finding and the label columns empty, for a labeller to fill.
+
+    Only the finding id and its rule family are written: no value, quote or document text, so the
+    sheet carries nothing from the documents. A row left with an empty label is rejected by `score`.
+    """
+    import json
+
+    data = json.loads(findings_path.read_text(encoding="utf-8"))
+    lines = [",".join(COLUMNS)]
+    for item in sorted(data["findings"], key=lambda finding: str(finding["id"])):
+        lines.append(f"{item['id']},{item['family']},,,,")
+    return "\n".join(lines) + "\n"
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Score an independent labels file (P10-09).")
     parser.add_argument("labels", type=Path, help="CSV labels file kept outside the repository")
     parser.add_argument("--findings", type=Path, help="findings.json of the run the labels refer to")
+    parser.add_argument(
+        "--template",
+        action="store_true",
+        help="write a blank labels sheet for --findings to LABELS (never overwrites a file) and stop",
+    )
     args = parser.parse_args(argv)
+    if args.template:
+        if args.findings is None:
+            print("score_labels: --template needs --findings", file=sys.stderr)
+            return 2
+        if args.labels.exists():
+            print(f"score_labels: {args.labels} exists; not overwritten", file=sys.stderr)
+            return 2
+        args.labels.write_text(blank_sheet(args.findings), encoding="utf-8")
+        print(f"wrote a blank labels sheet for {len(blank_sheet(args.findings).splitlines()) - 1} finding(s)")
+        return 0
     try:
         rows = read_labels(args.labels)
     except (LabelError, OSError) as exc:

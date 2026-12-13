@@ -96,3 +96,38 @@ def test_a_file_with_the_wrong_columns_is_refused(tmp_path: Path) -> None:
     path.write_text("finding_id,label\na,TRUE_DEFECT\n", encoding="utf-8")
     with pytest.raises(score_labels.LabelError, match="columns"):
         score_labels.read_labels(path)
+
+
+def test_a_blank_sheet_lists_each_finding_with_empty_label_columns(tmp_path: Path) -> None:
+    import json
+
+    findings = tmp_path / "findings.json"
+    findings.write_text(
+        json.dumps(
+            {"findings": [{"id": "f2", "family": "ATTR-DRIFT"}, {"id": "f1", "family": "STRUCT-MISSING"}]}
+        ),
+        encoding="utf-8",
+    )
+    sheet = score_labels.blank_sheet(findings)
+    assert sheet.splitlines() == [
+        "finding_id,family,label,labeller,labelled_on,basis_code",
+        "f1,STRUCT-MISSING,,,,",
+        "f2,ATTR-DRIFT,,,,",
+    ]
+    # An unfilled sheet cannot be scored as labelled: every row lacks a label.
+    path = tmp_path / "labels.csv"
+    path.write_text(sheet, encoding="utf-8")
+    with pytest.raises(score_labels.LabelError):
+        score_labels.read_labels(path)
+
+
+def test_template_mode_never_overwrites_an_existing_sheet(tmp_path: Path) -> None:
+    findings = tmp_path / "findings.json"
+    findings.write_text('{"findings": []}', encoding="utf-8")
+    target = tmp_path / "labels.csv"
+    target.write_text("keep", encoding="utf-8")
+    assert score_labels.main([str(target), "--findings", str(findings), "--template"]) == 2
+    assert target.read_text(encoding="utf-8") == "keep"
+    fresh = tmp_path / "new.csv"
+    assert score_labels.main([str(fresh), "--findings", str(findings), "--template"]) == 0
+    assert fresh.read_text(encoding="utf-8").startswith("finding_id,family")

@@ -69,8 +69,36 @@ A zero result means the engines had nothing to compare on these three files. The
 - **Public set, zero candidates.** Whether this is a miss or a clean result is not known. Open (P3-18, P3-22).
 - **Chainage false matches across documents.** Open (P3-23).
 - **Rule cards are provenance C.** Their output is ADVISORY and cannot raise MAJOR or CRITICAL (`docs/VALIDATION.md` §2). Open until H-07 and P3-13.
+- **Borderless tables are not read as tables** (section 9a: 0 of 20 cells on a constructed page). Open.
 - **Unreadable claims.** 181 claims are UNREADABLE in the public run, and no OCR is used. Whether these hide defects is not measured.
 - **Confidence.** The categories are not calibrated against any labelled outcome.
+
+## 9a. Ablation and layout stress (constructed inputs, 13 Dec 2026)
+
+These two checks use documents generated in code by `tools/stress_set.py`. They are not DPRs and not product results: they show that the machinery behaves as described, and nothing here says anything about accuracy on real DPRs. Counts only.
+
+**Ablation.** A two-document package (a schedule listing four bridges, a report listing five with one span changed and one bridge absent) is run in full and then once per rule family with that family switched off (`tools/ablate.py`). A disabled family is shown as not checked in coverage, never as clean.
+
+| Family switched off | Candidates removed | Findings removed |
+|---|---|---|
+| ATTR-DRIFT | 1 | 1 |
+| PREC-AMBIGUOUS | 1 | 1 |
+| STRUCT-MISSING | 3 | 3 |
+
+Full run: 5 candidates, 5 findings. The three counts add to 5, so each family accounts for its own candidates and no other.
+
+**Layout stress.** One page per layout, built in code, with a 5-row by 4-column table (20 cells; the two-column page holds two such tables). The table reader (`read_pages`) is run on each page.
+
+| Layout | Cells expected | Cells read | Tables found | Result |
+|---|---|---|---|---|
+| ruled (baseline) | 20 | 20 | 1 | full |
+| rotated page (/Rotate 90) | 20 | 20 | 1 | full |
+| two columns | 40 | 40 | 2 | full |
+| borderless (text aligned, no lines) | 20 | 0 | 0 | none |
+
+A borderless table is not read as a table. Its words are still read as page text, but no table cells, rows or table claims come from it. Real DPR pages of that kind are therefore a known miss (listed in section 8), not a clean result.
+
+Reproduce: `uv run python tools/stress_set.py <folder outside the repository>`.
 
 ## 9. What would change this
 
