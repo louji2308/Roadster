@@ -24,6 +24,7 @@ CHAINAGE_ATTRIBUTE = "chainage"
 LINKED = "LINKED"
 TYPE_CONFLICT = "TYPE_CONFLICT"
 UNLINKED = "UNLINKED"
+CHAINAGE_CONFLICT = "CHAINAGE_CONFLICT"
 
 
 @dataclass(frozen=True)
@@ -81,9 +82,22 @@ def link_structures(structures: list[Structure]) -> list[Link]:
         docs = {item.doc_id for item in items}
         if len(items) < 2 or len(docs) < 2:
             continue
+        chainages = {item.chainage_m for item in items if item.chainage_m is not None}
+        if len(chainages) > 1:
+            # The same code at different chainages names different places: not one structure (abstain).
+            links.append(
+                Link(
+                    CHAINAGE_CONFLICT,
+                    (key,),
+                    tuple(sorted(docs)),
+                    None,
+                    "same structure code at different chainages: not linked",
+                    tuple(sorted((item.doc_id, item.key) for item in items)),
+                )
+            )
+            continue
         for item in items:
             used.add((item.doc_id, item.key))
-        chainages = {item.chainage_m for item in items if item.chainage_m is not None}
         links.append(
             Link(
                 LINKED,
@@ -99,6 +113,9 @@ def link_structures(structures: list[Structure]) -> list[Link]:
         pending = [item for item in items if (item.doc_id, item.key) not in used]
         docs = {item.doc_id for item in pending}
         if len(pending) < 2 or len(docs) < 2:
+            continue
+        if any(item.structure_type is None for item in pending):
+            # Chainage alone is not enough evidence: each structure must carry a type (abstain).
             continue
         types = {item.structure_type for item in pending if item.structure_type}
         if len(types) > 1:

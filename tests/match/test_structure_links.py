@@ -5,6 +5,7 @@ from __future__ import annotations
 from decimal import Decimal
 
 from roadster.match.structure_links import (
+    CHAINAGE_CONFLICT,
     LINKED,
     TYPE_CONFLICT,
     UNLINKED,
@@ -43,4 +44,16 @@ def test_a_structure_with_no_partner_is_listed_as_unlinked() -> None:
 
 def test_a_single_document_links_nothing() -> None:
     links = link_structures([_s("A", "BR-01", "1000", "bridge"), _s("A", "BR-02", "1000", "bridge")])
+    assert all(link.status == UNLINKED for link in links)
+
+
+def test_the_same_code_at_different_chainages_is_not_linked() -> None:
+    links = link_structures([_s("A", "BR-02", "12480", "bridge"), _s("B", "BR-02", "30120", "bridge")])
+    statuses = sorted(link.status for link in links)
+    assert statuses == [CHAINAGE_CONFLICT, UNLINKED, UNLINKED]
+    assert not any(link.status == LINKED for link in links)
+
+
+def test_the_same_chainage_with_no_type_on_one_side_is_not_linked() -> None:
+    links = link_structures([_s("A", "X1", "9000", None), _s("B", "X2", "9000", "culvert")])
     assert all(link.status == UNLINKED for link in links)
