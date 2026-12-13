@@ -1,100 +1,63 @@
-# Demo script (eight minutes)
+# Hackathon demonstration plan
 
-Prototype; confers no right or preference in any NHAI procurement.
+## Readiness
 
-This script runs the real workflow on the reviewer's own DPR package. It names no sample file and shows no seeded, synthetic or template content. Every figure on screen comes from the run. If the run gives zero findings, say so and show the coverage page: zero findings is not evidence of a clean DPR (`docs/LIMITATIONS.md` §3).
+**The review workflow works. The demonstration still needs a verified cross-document case and clearer evidence presentation.** The current build passed a browser run from upload through a saved officer review and both downloads. That run used a generated QA package and exercised one chainage-length conflict. It verifies the workflow. The submission needs independently checked cases from a permitted real DPR package.
 
-Before recording, once: `make bootstrap`, then `cd ui` and `pnpm install` (README, step 1). Keep the package zip outside the repository.
+The [hackathon notice](Hackathon%20Notice.pdf) calls for technical-schedule validation, cross-document consistency checks, and sample outputs with traceable evidence. The demo should show a discrepancy, how the reviewer checks its source, and how the decision reaches an export.
 
-| Time | Step | Screen | API route |
-|---|---|---|---|
-| 0:00–0:40 | 1. The stakes | none (speak) | none |
-| 0:40–1:20 | 2. Start the app | terminals, then `/` | `GET /api/meta`, `GET /api/projects` |
-| 1:20–2:40 | 3. Create a workspace, add the package | `/intake` | `POST /api/projects`, `POST /api/projects/{id}/package` |
-| 2:40–3:20 | 4. Confirm each file's type | `/intake` (package review) | `PUT /api/projects/{id}/package/files/{path}/type` |
-| 3:20–4:00 | 5. Run | `/intake` (processing) | `POST /api/projects/{id}/run`, `GET /api/jobs/{job_id}` |
-| 4:00–5:50 | 6. Findings, one finding's evidence, the review | `/workbench`, `/findings/:id` | `GET /api/projects/{id}/findings`, `GET /api/findings/{id}`, `GET /api/evidence/{claim_id}/crop`, `POST /api/findings/{id}/review` |
-| 5:50–6:30 | 7. Coverage per rule | `/coverage`, `/rules` | `GET /api/projects/{id}/coverage`, `GET /api/rules` |
-| 6:30–7:10 | 8. Accuracy | `/accuracy` | `GET /api/assurance/scoreboard?project_id={id}` |
-| 7:10–7:40 | 9. Export | `/exports`, `/exports/letter`, `/exports/workbook` | `GET /api/projects/{id}/export?kind=letter` and `?kind=workbook` |
-| 7:40–8:00 | 10. Limitations | `docs/LIMITATIONS.md`, `docs/ACCURACY.md` | none |
+| Current observation | Why it matters | Demo readiness |
+| --- | --- | --- |
+| The findings register follows two large template sections and a second run overview. At 1280 × 720 the first screen shows filters and totals, with the findings below it. | Judges have to scroll to reach the work the officer came to do. | Put the review queue first. |
+| The generated length case was detected, but the detail displayed the stated length beside the start chainage. The rule actually compares it with the length derived from both endpoints. | A reviewer can leave with the wrong explanation of the discrepancy. | Fix and verify the displayed comparison before using a derived finding. |
+| The register offers severity, verdict, rule, status, and search filters. The current list path preserves source order. The overview labels aggregate rule checks as page checks and counts inconclusive findings in its survived total. | Priority order and count labels need to be trustworthy at a glance. | Make order and counts explicit and verify them against the stored run. |
+| Evidence crops, workbook cells, coverage, abstentions, officer review, and exports are available. The PDF currently includes every observation. | Review is demonstrable. A high-volume run can produce a letter too long for the demonstration. | Prepare a short selected-observation letter and retain the full workbook. |
+| The local API at port 8000 reported contract 2.2.0 at inspection. The current checkout declares 2.3.0, which exposes the detailed overview route. | A browser connected to the older process cannot show the complete overview. | Rehearse against the intended build and verify the API before recording. |
 
-## 1. The stakes (0:00)
+## Proposed officer dashboard
 
-Say: NHAI's notice asks for automated checks on DPRs, because review is largely manual, tends to be sample-based, and quantities and compliance are checked by hand against a changing body of references (`docs/Idea.md` §1, from the public notice). Roadster does not approve or reject a DPR. It shows evidence for an officer to review, and every machine finding is marked MACHINE-GENERATED — FOR OFFICER REVIEW.
+```text
+Project · completed run ID · document scope      Open Coverage    Exports
+Pages read / total   Checks made / eligible   Open reviews   Unassessed checks
 
-## 2. Start the app (0:40)
+Review queue       Verdict   Severity   Category   Document   Status   Search
+Observation                        Location     Sources        Severity       State
+[Issue in plain language]          [Km / cell]   [A and B]      [Tier]          [Open]
+                                                Open evidence →
 
-Terminal 1, from the repository root: `uv run roadster serve`. The API listens on http://127.0.0.1:8000.
+More detail        Documents     Coverage and abstentions     Rules     Accuracy
+```
 
-Terminal 2: `cd ui`, then `pnpm dev`. Open http://localhost:5173. On Windows, use two terminals; `make dev` writes its logs to `.private/logs/`.
+- **Queue.** Show an actionable row on the first screen at 1280 × 720. Sort open observations by severity, with a stable secondary order. Use plain-language category labels with rule IDs available on demand. Each row should identify the location, the source documents, the verdict, and the review state. Move register pagination beside the register.
+- **Counts.** Use one summary for the stored run. Keep page counts per document, checked and eligible counts per rule input, and officer review states distinct. Keep unread material and abstentions visible and linked to Coverage. A zero severity tier should remain a genuine zero. An unavailable count should read “not reported.”
+- **Evidence.** Keep both marked source locations together with raw values, comparable units, basis, and revision where recorded. Derived checks should show the calculation and its operands. Show the applicable source or governing ambiguity, the reason the rule raised the observation, and the next review action. Retain the machine-generated marking.
+- **Drill-down.** Use the matrix to explain a cross-document structure case. Keep the main queue broad enough for chainage, quantities, workbook, and other findings. Move document inventory, rule details, and assurance figures below the queue or behind focused links.
 
-Point at the mode banner: `GET /api/meta` reports REAL. On a fresh install `GET /api/projects` returns an empty list, so no workspace exists until the officer creates one.
+## Prepare the cases in this order
 
-## 3. Create a workspace and add the package (1:20)
+| Priority | Work | Acceptance check |
+| --- | --- | --- |
+| P0 | Fix the evidence display for the chosen cases. Check the register, detail, PDF, and XLSX from the same fresh run. | Reported values have the same meaning in all four places. A derived length names the two endpoints and displays their computed difference. |
+| P0 | Put the queue first and fix ordering and misleading metrics. | The first screen shows a reviewable row. Sort order stays stable after filtering and paging. Summary, register, and full workbook totals reconcile. |
+| P0 | Preflight a permitted real package on the current build. Select verified observations only after opening the original sources. | Have one schedule-to-report or drawing conflict, one independent non-structure finding, and one Coverage example. Record the run ID, observation IDs, source locations, and expected dispositions locally. |
+| P0 | Prepare the outputs. | The short PDF covers the chosen observations, sources, suggested action, and coverage summary. The full XLSX includes the corresponding IDs and the complete run record. If a selected PDF export is still pending, use the workbook as the full register and label any separately prepared demonstration excerpt. |
+| P1 | Add one legitimate difference and one authority ambiguity where the chosen package supports them. | A conversion, revision, or basis difference is handled appropriately, and governing ambiguity is visible without a guessed authority. Keep disabled or unsupported checks out of the claimed demo results. |
 
-On `/intake` (Identify), enter a workspace id and the project code. The code labels the exports. Route: `POST /api/projects`. A repeated id is refused with 409.
+## Six-minute walkthrough
 
-On `/intake` (Add package), choose the zip of the reviewer's own package. Route: `POST /api/projects/{id}/package` (multipart, field `file`). The response lists each file with its status: READABLE, UNSUPPORTED_FORMAT, NOT_A_DOCUMENT or PACKAGE_MANIFEST. Reload the page to show it was stored: `GET /api/projects/{id}/package`.
+| Time | Show | Judge takeaway |
+| --- | --- | --- |
+| 0:00–0:35 | Identify the project, its document types, and the completed run. Briefly show Intake or the recorded processing stages. | The results came from one uploaded DPR package. |
+| 0:35–2:15 | Open a schedule-to-report or drawing conflict. Show both source locations, the matched item, comparable values, and which source governs or remains unresolved. | The judge can trace the inconsistency to its source. |
+| 2:15–3:15 | Switch categories to a chainage, quantity, or cost issue. Show the relevant interval or arithmetic and its evidence. | Review spans multiple types of DPR problems. |
+| 3:15–4:10 | Open Coverage. Show one unread page, unresolved reference, or skipped assessment with its reason. Include a legitimate difference if available. | The judge can see the boundary of what was assessed. |
+| 4:10–5:05 | Record one justified officer decision with a short note. Reopen the finding to show the status persisted. | The prototype supports an accountable review workflow. |
+| 5:05–6:00 | Open the short draft letter and full workbook. Follow one observation ID from the queue to an export. Close with coverage, the limitations, and any measured review figures. | The observations are usable in a review and remain traceable. |
 
-Say: a `manifest.json` inside the zip cannot set the mode, the document type or the identity (PLAN D-08).
+## Recording and submission checks
 
-## 4. Confirm each file's type (2:40)
-
-On `/intake` (package review), set the type of each READABLE file. The types are REPORT, SCHEDULE_A to SCHEDULE_D, TCS_SCHEDULE, DRAWING, CURVE_WORKBOOK, COST_WORKBOOK, KMZ, SLIDES and OTHER. Route: `PUT /api/projects/{id}/package/files/{path}/type` with the body `{"type": ...}`.
-
-A file that is not READABLE is refused (422, FILE_NOT_READABLE). Say: a file whose type is unconfirmed is flagged in coverage.
-
-## 5. Run (3:20)
-
-Start the run on `/intake` (processing). Route: `POST /api/projects/{id}/run` returns 202 with a job. The page polls `GET /api/jobs/{job_id}` for the stage and percent. The status is QUEUED, RUNNING, COMPLETED or FAILED. On FAILED, read out the error code and message.
-
-Say: the run uses the types confirmed in step 4. If a type changes, run again. A second run while one is active is refused (409, RUN_IN_PROGRESS).
-
-## 6. Findings, one finding's evidence, the review (4:00)
-
-On `/workbench` (observation register), show the findings with severity, verdict, rule and status. Filter by severity, verdict, rule or status, or search: `GET /api/projects/{id}/findings` with `severity`, `verdict`, `rule`, `status` or `q`.
-
-Open one finding at `/findings/:id`. Route: `GET /api/findings/{id}`. Show, in order:
-
-- the two evidence anchors and the extracted values, each with its claim id;
-- the source crop from `GET /api/evidence/{claim_id}/crop` (PDF page), or the workbook cells from `GET /api/evidence/{claim_id}/cells` (sheet anchor);
-- the governing source and provision, or "not determined";
-- the suggested action;
-- the refutation tests T1 to T7 and their outcomes;
-- the confidence level, HIGH, MEDIUM or LOW. Say it is a category, not a probability;
-- the MACHINE-GENERATED band.
-
-Record one review. Route: `POST /api/findings/{id}/review`. Use CONFIRMED, or NOT_USEFUL with a reason code (required: WRONG_VALUE_READ, LEGIT_DIFFERENCE, WRONG_GOVERNING_SOURCE, SUPERSEDED_PROVISION, DUPLICATE, OUT_OF_SCOPE or OTHER). RESOLVED and FOLLOW_UP are also accepted. Reload the page to show the review persisted.
-
-If the register is empty, skip to step 7 and say why.
-
-## 7. Coverage per rule (5:50)
-
-On `/coverage`, show for each rule: eligible, checked, unassessed, reviewed, the unreadable pages by number, and blocked findings. Show the per-document rows, including the unconfirmed-type flag. Route: `GET /api/projects/{id}/coverage`.
-
-Then `/rules`, route `GET /api/rules`. Show each rule's status (ACTIVE, ADVISORY_ONLY or DISABLED) and its provenance. Say: all four rule cards are provenance C. Provenance C is ADVISORY only, and three cards are DISABLED (`docs/LIMITATIONS.md` §2).
-
-## 8. Accuracy (6:30)
-
-On `/accuracy`, read the officer-verified precision for this run. It shows "none yet" until reviews are recorded; after that it shows the confirmed share of counted reviews with its Wilson 95% interval. Route: `GET /api/assurance/scoreboard?project_id={id}`.
-
-Show the coverage counts and the runtime in seconds. Then read the recall line aloud: "Recall: not measured — no labelled set for this run". Say: recall is measured only when a labelled set exists in the private labels folder (`roadster/metrics/recall.py`).
-
-## 9. Export (7:10)
-
-On `/exports`, open the letter preview (`/exports/letter`) and the workbook preview (`/exports/workbook`). Download the letter: `GET /api/projects/{id}/export?kind=letter` (PDF). Download the workbook: `GET /api/projects/{id}/export?kind=workbook` (XLSX).
-
-Show the MACHINE-GENERATED band on the letter. Open the workbook: it has sheets Findings, Coverage and Run, and the MACHINE-GENERATED marking is on the Findings sheet.
-
-## 10. Close with limitations (7:40)
-
-Show `docs/LIMITATIONS.md` and `docs/ACCURACY.md`. Say, in this order:
-
-- Recall is not measured. Precision is "none yet" until officers record reviews on the run.
-- The rule cards are provenance C. Provenance C is ADVISORY only, and three are DISABLED.
-- Only text layers are read. There is no OCR, so a scanned page with no text layer is not read.
-- No AI model runs at runtime. Confidence is a level, not a probability. AWS is not used.
-- The public-document run gave zero findings. That is not evidence of a clean DPR.
-
-End on the prototype line: "Prototype; confers no right or preference in any NHAI procurement."
+- Rehearse on the updated API. If processing exceeds the presentation slot, show the processing stage briefly, then open an explicitly identified pre-completed run of the same package.
+- Keep the generated QA run and tests as engineering evidence. For the submission, use evidence cleared for the intended audience. The owner handles any restricted sample on their machine.
+- Show actual severities. A verified Minor conflict is a useful case. Give review precision only with its reviewed denominator. Treat recall as unmeasured without an independently labelled set.
+- Check the concept note, demonstration, evidence outputs, validation documentation, and source archive against the [notice map](NOTICE-MAP.md). Update stale claims about extraction and rule-card status from the build being demonstrated.
+- Keep a local backup of the authorized evidence outputs and the same run ID for a live demo. Use the existing [setup instructions](../README.md) for the local API and UI.
