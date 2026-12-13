@@ -1,19 +1,22 @@
 import { expect, test } from '@playwright/test';
 import {
   API_BASE,
+  COMPLETE_COPY,
   buildPackage,
   confirmFileTypes,
   createWorkspace,
   projectIdFor,
-  startReading,
-  uploadPackage,
 } from './support';
 
 const CODE = 'E2E-PATH-01';
 const XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
 test('the officer path from identify to a persisted review and the exports', async ({ page }, testInfo) => {
+  test.setTimeout(90_000);
   const zipPath = buildPackage(testInfo);
+  const nav = page.getByRole('navigation', { name: 'Primary' });
+  const intake = nav.getByRole('link', { name: 'Intake', exact: true });
+  const workbench = nav.getByRole('link', { name: 'Workbench', exact: true });
   const firstFinding = page.getByRole('link', { name: /^Open finding / }).first();
   let findingCount = 0;
 
@@ -21,20 +24,61 @@ test('the officer path from identify to a persisted review and the exports', asy
     await createWorkspace(page, CODE);
   });
 
-  await test.step('upload the generated zip', async () => {
-    await uploadPackage(page, zipPath);
+  await test.step('keep the selected package when leaving Intake, then upload it', async () => {
+    await page.getByLabel('Choose the DPR package').setInputFiles(zipPath);
+    await nav.getByRole('link', { name: 'Home', exact: true }).click();
+    await intake.click();
+    await expect(page.getByRole('heading', { name: /Add package$/ })).toBeVisible();
+    await expect(page.getByText('generated-dpr.zip', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Continue' }).click();
+    await expect(page.getByRole('heading', { name: /Review$/ })).toBeVisible();
   });
 
   await test.step('confirm the file types', async () => {
     await confirmFileTypes(page);
   });
 
-  await test.step('run the reading until COMPLETED', async () => {
-    await startReading(page);
+  await test.step('keep the run screen across navigation and finish in the background', async () => {
+    const confirm = page.getByLabel('I understand observations are for officer review.');
+    await confirm.check();
+    await workbench.click();
+    await intake.click();
+    await expect(confirm).toBeChecked();
+
+    let releasePoll = () => {};
+    const pollGate = new Promise<void>((resolve) => { releasePoll = resolve; });
+    await page.route('**/api/jobs/*', async (route) => {
+      await pollGate;
+      await route.continue();
+    });
+    try {
+      await page.getByRole('button', { name: 'Start reading' }).click();
+      await workbench.click();
+      await intake.click();
+      await expect(page.getByRole('heading', { name: 'Processing DPR' })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Start reading' })).toHaveCount(0);
+      await workbench.click();
+      const finished = page.waitForResponse(async (response) => (
+        response.url().includes('/api/jobs/') && response.ok()
+        && ['COMPLETED', 'FAILED'].includes((await response.json()).status)
+      ));
+      releasePoll();
+      expect((await (await finished).json()).status).toBe('COMPLETED');
+      await expect(page).toHaveURL(/\/workbench$/);
+
+      await intake.click();
+      await expect(page.getByText(COMPLETE_COPY)).toBeVisible();
+      await page.getByRole('link', { name: 'View completed run' }).click();
+      await intake.click();
+      await expect(page.getByText(COMPLETE_COPY)).toBeVisible();
+    } finally {
+      releasePoll();
+      await page.unroute('**/api/jobs/*');
+    }
   });
 
   await test.step('open the first finding in the workbench', async () => {
-    await page.goto('/workbench');
+    await workbench.click();
     const empty = page.getByText('No findings for this run', { exact: true });
     await expect(firstFinding.or(empty)).toBeVisible({ timeout: 30_000 });
     findingCount = await page.getByRole('link', { name: /^Open finding / }).count();

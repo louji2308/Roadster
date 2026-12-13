@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { createProject, getPackage, listProjects, runProject, uploadPackage } from '../../api/client';
 import type { JobResponse, PackageFile, PackageManifest, Project } from '../../api/types';
 import { pickWorkspace, rememberWorkspace, setPackageFileType } from '../../api/workspace';
@@ -25,14 +25,18 @@ type Step = 'identify' | 'package' | 'review' | 'processing' | 'paused';
 
 const STEPS: readonly Step[] = ['identify', 'package', 'review', 'processing', 'paused'];
 
-function parseStep(value: string | null): Step {
-  return STEPS.find((step) => step === value) ?? 'identify';
+function parseStep(value: string | null): Step | null {
+  return STEPS.find((step) => step === value) ?? null;
 }
 
-export function IntakePage() {
-  const [params, setParams] = useSearchParams();
-  const stepParam = params.get('step');
-  const step = parseStep(stepParam);
+export function IntakePage({ active }: { active: boolean }) {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const requestedStep = parseStep(new URLSearchParams(location.search).get('step'));
+  const [entryStep] = useState(requestedStep);
+  const [step, setStep] = useState<Step>(entryStep ?? 'identify');
+  const route = useRef({ active, navigate });
+  const resumePackage = useRef(false);
   const meta = useServerMeta();
   const mode = modeLabel(meta);
 
@@ -47,6 +51,19 @@ export function IntakePage() {
   const [busy, setBusy] = useState(false);
   const alive = useRef(true);
 
+  useLayoutEffect(() => {
+    const stayedInIntake = route.current.active && active;
+    route.current = { active, navigate };
+    // Back and Forward within Intake can revisit a step. Returning from another page resumes it.
+    if (stayedInIntake && requestedStep !== null) setStep(requestedStep);
+  }, [active, location.key, navigate, requestedStep]);
+
+  const goTo = useCallback((next: Step, replace = false) => {
+    setStep(next);
+    // A job or upload can finish while another page is open. Keep that page in place.
+    if (route.current.active) route.current.navigate(`/intake?step=${next}`, { replace });
+  }, []);
+
   useEffect(() => {
     alive.current = true;
     return () => {
@@ -59,42 +76,28 @@ export function IntakePage() {
     saveDraft(draft);
   }, [draft]);
 
-  // With no step in the URL, resume the stored workspace instead of asking for a new upload.
+  // On the first visit, restore the selected workspace when the browser has one.
   useEffect(() => {
-    if (project !== null || stepParam !== null) return;
-    let active = true;
+    if (project !== null || entryStep === 'identify') return;
+    let pending = true;
     listProjects()
       .then((listed) => {
-        if (!active) return;
+        if (!pending) return;
         const found = pickWorkspace(listed.items);
         if (found === null) return;
         rememberWorkspace(found.id);
+        resumePackage.current = entryStep === null;
         setProject(found);
         // Keep what the officer already typed for this workspace; fill the rest from the server.
         setDraft((current) => (current.code.trim() === found.code ? current : draftFromProject(found)));
       })
       .catch((caught: unknown) => {
-        if (active) setError(messageOf(caught));
+        if (pending) setError(messageOf(caught));
       });
     return () => {
-      active = false;
+      pending = false;
     };
-  }, [project, stepParam]);
-
-  useEffect(() => {
-    if (project !== null || (step !== 'package' && step !== 'review')) return;
-    let active = true;
-    listProjects()
-      .then((listed) => {
-        if (active) setProject(pickWorkspace(listed.items));
-      })
-      .catch((caught: unknown) => {
-        if (active) setError(messageOf(caught));
-      });
-    return () => {
-      active = false;
-    };
-  }, [project, step]);
+  }, [entryStep, project]);
 
   // The package lives on the server, so a stored one is reopened instead of uploaded again.
   useEffect(() => {
@@ -104,20 +107,19 @@ export function IntakePage() {
       .then((stored) => {
         if (!active) return;
         setManifest(stored);
-        if (stepParam === null) goTo('review', true);
+        if (resumePackage.current) goTo('review', true);
       })
       .catch((caught: unknown) => {
         if (!active) return;
         const missing = caught instanceof Error && caught.message.startsWith('NO_PACKAGE:');
         if (!missing) setError(messageOf(caught));
-        if (stepParam === null) goTo('package', true);
+        if (resumePackage.current) goTo('package', true);
       });
     return () => {
       active = false;
     };
-  }, [project]);
+  }, [goTo, project]);
 
-  const goTo = (next: Step, replace = false) => setParams({ step: next }, { replace });
   const patch = (next: Partial<IntakeDraft>) => setDraft((current) => ({ ...current, ...next }));
 
   const chainage = parseChainage(draft.chainage);
@@ -140,7 +142,11 @@ export function IntakePage() {
       const created = await createProject(buildProject(draft, meta.value.mode, chainage.limits));
       if (!alive.current) return;
       rememberWorkspace(created.id);
+      resumePackage.current = false;
       setProject(created);
+      setManifest(null);
+      setZipFiles([]);
+      setJob(null);
       goTo('package');
     } catch (caught) {
       if (alive.current) setError(messageOf(caught));
@@ -296,6 +302,7 @@ export function IntakePage() {
           project={project}
           job={job}
           error={error}
+          starting={busy && job === null}
         />
       ) : (
         <RunPausedScreen

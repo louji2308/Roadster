@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes, useParams } from 'react-router-dom';
+import { Navigate, Route, Routes, useMatch, useParams } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { PillNav } from './components/kit';
 import { LandingPage } from './pages/landing/LandingPage';
@@ -37,6 +37,12 @@ function fitScale(): number {
 
 export function App() {
   const [scale, setScale] = useState(fitScale);
+  const intakeActive = useMatch('/intake') !== null;
+  const [intakeVisited, setIntakeVisited] = useState(intakeActive);
+
+  useEffect(() => {
+    if (intakeActive) setIntakeVisited(true);
+  }, [intakeActive]);
 
   useEffect(() => {
     const onResize = () => setScale(fitScale());
@@ -61,9 +67,14 @@ export function App() {
         </div>
       </header>
       <main>
+        {(intakeVisited || intakeActive) && (
+          <div hidden={!intakeActive}>
+            <IntakePage active={intakeActive} />
+          </div>
+        )}
         <Routes>
           <Route path="/" element={<LandingPage />} />
-          <Route path="/intake" element={<IntakePage />} />
+          <Route path="/intake" element={null} />
           <Route path="/workbench" element={<FindingsWorkbenchPage />} />
           <Route path="/findings/:id" element={<FindingRoute />} />
           <Route path="/coverage" element={<CoveragePage />} />

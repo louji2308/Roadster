@@ -39,23 +39,21 @@ function AlertLine({ error }: { error: string | null }) {
   return <p role="alert" className="intake-alert">{error}</p>;
 }
 
-export function ProcessingScreen({ draft, project, job, error }: RunProps) {
+export function ProcessingScreen({ draft, project, job, error, starting }: RunProps & { starting: boolean }) {
   const progress = stageProgress(job);
   const label = labelOf(project, draft);
   const running = job !== null && !progress.finished;
   const ends = chainageEnds(project);
+  let summary = 'The run reads the package in stages. Progress is reported by the job.';
+  if (starting) summary = 'Starting the reading…';
+  else if (job === null) summary = 'No run has started yet. Start a reading from the review step.';
+  else if (progress.finished) summary = 'The run is complete. Findings are ready for officer review.';
   return (
     <IntakeStep label="Processing DPR">
       <p className="muted">Project {label}</p>
-      <p>
-        {job === null
-          ? 'No run has started yet. Start a reading from the review step.'
-          : progress.finished
-            ? 'The run is complete. Findings are ready for officer review.'
-            : 'The run reads the package in stages. Progress is reported by the job.'}
-      </p>
+      <p>{summary}</p>
       {ends && <p className="muted">Chainage {ends[0]} to {ends[1]}</p>}
-      {job === null && (
+      {job === null && !starting && (
         <p role="status" className="muted">
           Nothing is running for this workspace.
         </p>
