@@ -1,73 +1,80 @@
-# Hackathon demonstration plan
+# Roadster final product and hackathon flow
 
-## What the judges should be able to explore
+## The product in one minute
 
-The demonstration should open a completed run of a permitted real DPR package and give the judges access to **every observation in that run**. Each observation should lead directly to its evidence, the reason Roadster raised it, and the officer action. The presenter should open every populated category and let the judges choose observations to inspect.
-
-The [hackathon notice](Hackathon%20Notice.pdf) calls for technical-schedule validation, cross-document consistency checks, and sample outputs with traceable evidence. The current browser rehearsal verified upload, review persistence, and both downloads. Its generated QA package exercised one chainage-length conflict, which establishes the workflow but gives no evidence of the breadth of a real submission run.
-
-## Proposed Workbench
+An officer uploads a highway DPR package, checks how the files are classified, and clicks **Start reading**. Roadster reads the files locally, saves the values with their page or cell locations, and runs its checks. It records findings that need review and explains which checks it could not finish. The officer explores the findings in a tree, opens the evidence, records a decision, and exports the review.
 
 ```text
-Project · completed run ID · pages read · findings · reviews · coverage
-Search           Verdict     Severity     Document     Chainage     Review status
-
-FINDINGS TREE                                  SELECTED FINDING
-
-Run                                            Plain-language issue and location
-├─ Findings                                    Severity · Verdict · Review status
-│  ├─ Document consistency
-│  │  ├─ Width and dimension differences       Source A             Source B
-│  │  │  └─ Each actual observation            Page or cell         Page or cell
-│  │  └─ Conflicting source or revision        Marked source        Marked source
-│  ├─ Road chainage and schedules              Stated value         Comparable value
-│  ├─ Structures and counts
-│  ├─ Quantities, cost and spreadsheets        How the rule reached this result
-│  └─ Other results in this run                Governing source or ambiguity
-└─ Coverage                                    Suggested action · Review controls
-   ├─ Unresolved assessments                   Related observations · Export link
-   └─ Unread or unassessed material
+Upload DPR package
+  → Confirm document types
+  → Start reading
+  → Read files and record unread material
+  → Save values with their source pages or cells
+  → Match related records and run checks
+  → Challenge possible false alarms and save the run
+  → Explore every finding and coverage gap
+  → Record officer decisions
+  → Export the workbook and draft letter
 ```
 
-- **Tree and counts.** Group by issue area, then by rule, then by finding. Use plain-language labels with rule IDs available on demand. Show a unique finding total and open count on each branch. Every finding has one primary location in the tree. A related item can link to that location. Include a fallback branch for any rule that has no display label yet.
-- **Breadth and priority.** Show all findings by default. Filters include severity, verdict, review status, source document, and chainage or asset when recorded. Within a branch, put open items first and order them by severity with a stable secondary order. Empty branches can be explained from Coverage when applicable. Counts for filtered results and the full run are labelled separately.
-- **Selection and navigation.** Keep the tree visible while an observation is open. Give each finding a stable link in its run and expand the matching branch when the link is opened. Preserve the selected finding, filters, and expanded branches when returning from a source page. Support keyboard expansion, selection, and focus. Load evidence crops for the selected leaf so browsing a large run stays responsive.
-- **Coverage branch.** Give unread pages, unresolved references, and skipped or ambiguous assessments their own drill-down with the reason and source location where available. Keep those counts separate from the findings total. An inconclusive finding remains in its rule branch and retains its verdict.
-- **Work area.** Put the tree and an open finding on the first screen at 1280 × 720. Use one compact summary. Keep the document inventory, aggregate charts, rules, and assurance figures available through focused links.
+The findings tree is the improvement to the review experience. It uses the observations and coverage records the existing pipeline produces.
 
-### What every finding needs
+## What we have and what we improve
 
-| Evidence section | What the reviewer should be able to verify |
+| What works today | How we use it in the final product |
 | --- | --- |
-| Issue and location | What disagrees or needs attention, where it occurs, and which documents are involved. |
-| Source readings | Clickable source locations with the raw wording or numbers, units, basis, and revision where recorded. |
-| Reasoning | The actual values or operands the rule used. For a derived length, show both endpoints and the computed span beside the stated length. For a quantity or cost finding, show the inputs and recomputed amount. |
-| Governance and uncertainty | The applicable source or governing ambiguity, relevant refutation results, and why the verdict and confidence level apply. |
-| Decision and traceability | Suggested action, officer review controls and saved history, related observations, and the finding ID used in exports. |
+| **Intake and processing.** Upload, file-type confirmation, and run progress work today. | Keep the same screens and job flow. Give the completed run a clear **Explore findings** entry point. |
+| **Reading, matching, checks, and refutation.** The local pipeline already reads supported inputs, matches source records, runs comparisons, and records findings and abstentions. | Keep the pipeline and saved runs. Build the tree from those real results and correct any evidence that misrepresents a calculation. |
+| **Workbench and finding detail.** The register supports search and filters. The detail screen already presents evidence and saves officer reviews. | Keep the register as a list view. Open the tree as the main view and reuse the detail and review components as the panel beside it. Preserve direct links to individual findings. |
+| **Coverage, document inventory, rule details, and structure matrix.** These views already explain checks and specific cross-document relationships. | Link to them from the tree and run summary. Use the structure matrix where it helps explain a structure comparison. |
+| **PDF and XLSX downloads.** The downloads use stored findings and review status. | Keep the full workbook and the existing PDF download. Match their finding IDs and evidence to the tree. A shorter selected PDF can be added after the complete record is reliable. |
 
-The current generated length case displays the stated length beside the start chainage, while the rule compares it with the length calculated from both endpoints. Correct the detail and export together. Apply the same evidence audit across the populated branches before recording.
+The current browser rehearsal passed upload, review persistence, and both downloads on a generated test package. That package exercised one chainage-length conflict. The findings tree and a rehearsal across the real package's populated branches are still planned. The live API on port 8000 reported contract 2.2.0 during the latest check. The current checkout uses 2.3.0 for the detailed run overview.
 
-## Build and rehearsal gates
+## What the final screen looks like
 
-| Priority | Work | Acceptance check |
+```text
+Project     Completed run     Pages read / total     Findings     Open reviews
+Search           Category     Verdict     Severity     Document     Review status
+
+FINDINGS TREE                              SELECTED FINDING
+├─ Document disagreements                  Issue and location
+│  ├─ Dimensions and widths                Severity · verdict · review status
+│  │  └─ Open an actual finding
+│  └─ Governing source or revision          Source A              Source B
+├─ Chainage and schedules                  Page / cell           Page / cell
+├─ Structures and counts                   Marked evidence       Marked evidence
+├─ Quantities, costs, and workbooks
+├─ Other findings in this run              Values or calculation
+└─ Coverage                               Why Roadster raised it
+   ├─ Unresolved checks                   Suggested action and review controls
+   └─ Unread or unassessed material
+
+List view     Document details     Coverage     Structure matrix     Rules     Exports
+```
+
+- **Left side.** Open an issue area, open a rule, and pick a finding. Branch counts come from the run. Every finding has one place in the tree. Search and filters help locate an item. Rules without a category appear under Other findings. The same item can be opened by its existing direct link.
+- **Right side.** Show what disagrees, where it came from, which source applies or why that is unclear, and the suggested action. The reviewer can confirm, flag for follow-up, mark not useful, or resolve the issue using the existing controls. Keep the tree, search, and selection in place while they inspect the source and return.
+- **Coverage.** Show unread pages and unresolved checks with their reasons. Keep the coverage totals distinct from the findings total. An inconclusive finding keeps its verdict and remains reachable in its finding branch.
+
+For example, a road-length finding should show the stated length beside the length calculated from the start and end chainages, with references to both source statements. The current test run detects this issue, but its detail can show the start chainage as the second value. Correct the detail and export together so the reviewer sees the same comparison everywhere.
+
+## Build order
+
+| Order | Work | How we know it is ready |
 | --- | --- | --- |
-| P0 | Build the findings tree from the current run's API results. Reuse the existing finding detail and review actions in the selection pane. | On a fresh run, the tree exposes every finding ID exactly once. Each leaf opens its evidence in one click. Search can recover any included finding, and a direct link opens the correct leaf. |
-| P0 | Verify evidence across every populated category. | For every finding in the demonstration run, the owner checks that the evidence opens, supports the stated issue, and shows the right calculation or authority context. Review outcomes remain visible. Unread evidence and unsettled authority carry their actual status. |
-| P0 | Reconcile the metrics and outputs. | Findings, branch totals, review states, and the full XLSX reconcile by finding ID. Rule-input checks are labelled as checks. Unread pages and abstentions reconcile with Coverage. Any short PDF states its selection and points to the complete workbook. |
-| P0 | Run and rehearse a permitted real DPR package on the intended API build. | Confirm the run ID, file roles, actual populated branches, and selected review state. The recorded environment supports the full overview route. The previous check found API 2.2.0 on port 8000, while this checkout declares 2.3.0. |
-| P1 | Add jump links for related findings, plus alternate grouping by document or chainage where it helps. | Each alternate view opens the same finding IDs and preserves the same total for the same filter. |
+| 1 | Run the current build with the matching local API. Verify Intake, processing, stored results, reviews, and exports on one test run. | The overview opens on the intended API and all screens point to the same run. |
+| 2 | Fix the evidence presentation before placing it in the tree. Start with derived length and check other multi-input findings. | Every shown comparison uses the right values or calculation. The detail, workbook, and PDF point to the same evidence. |
+| 3 | Add the tree beside the existing detail panel. Group by issue area, then rule, then finding. | Every finding ID in the run appears once in the tree. Selecting any item opens its evidence. Search, filters, the list view, and direct links still work. An item stays selected after a review is saved. |
+| 4 | Connect Coverage and exports to the same run and verify the counts. | Tree totals and workbook findings reconcile by ID. Coverage identifies unread pages and unresolved checks with their reasons. The first screen shows the tree and evidence panel at presentation size. |
+| 5 | Rehearse with a permitted real DPR package. The owner checks the sources and decisions for the findings in the judging run. | Every populated branch is ready to present, and the judges can choose any individual finding and trace it to evidence and the export. |
 
-## Demonstration sequence
+## How to demonstrate it
 
-1. **Open the run and expand the tree.** Show overall findings, review progress, and coverage. Expand every category with results so the judges see the actual mix across the package. Use the category counts to set the scope of the walkthrough.
-2. **Walk the populated branches.** In each branch, show its findings and open the evidence that proves the kind of discrepancy it reports. Use the real run to determine the order. Include schedule-to-report or drawing comparisons, chainage or intervals, and BOQ or cost work wherever the package produces verified findings. Show an authority or revision issue if present and supported.
-3. **Let judges choose the next leaf.** Open the issue they select, jump to both sources, explain the comparison, and return to the same branch. Search by document, station, or finding ID during questions. The complete tree and workbook support inspecting every remaining finding after the guided walk.
-4. **Show how uncertainty and review are handled.** Open Coverage, explain an actual unresolved item with its reason, and record a justified officer decision. Reopen the selected finding and show the updated branch count or status.
-5. **Hand over the complete record.** Open the full workbook grouped by issue category, with the same finding IDs as the tree. Show a concise draft letter or index keyed to the full record. Keep the approved local run available for self-directed exploration whenever the presentation setup permits.
+1. **Upload.** Show the package on Intake, confirm the file types, and click **Start reading**. Explain the processing steps in one sentence. If using a pre-completed run during the presentation, identify it as the completed run of that same package.
+2. **Explore all findings.** Open the completed Workbench and expand every populated branch. Show the actual counts and the kinds of issues found across the package, including issues beyond structures where the results support them.
+3. **Let the judges choose.** Open any finding they choose. Show the exact source pages or cells, the values or calculation, and why Roadster raised it. Keep the full tree available so they can open the next finding themselves.
+4. **Show Coverage and review.** Open a real unresolved check or unread page and explain the reason. Save an officer decision on a supported observation and reopen it to show that the decision persisted.
+5. **Export the record.** Open the full workbook and locate the same finding ID. Show how the draft letter points to the evidence and action. Leave the complete tree available for further exploration in the authorized demo setting.
 
-## Recording checks
-
-- Use actual severities, verdicts and counts from the approved run. Cover every populated category, and be ready to open any individual finding. The owner handles restricted DPR material on their machine.
-- Rehearse the tree at presentation resolution and at the full finding count. Have the completed run and authorized exports available locally for a reliable handoff.
-- Keep the generated QA package for regression tests. Use real, permitted evidence for the judging demonstration and submission artifacts.
-- Check all submission components against the [notice map](NOTICE-MAP.md) and use the [setup instructions](../README.md) for the local API and UI.
+Use the run's actual findings, severities, and coverage. The owner handles restricted material on their own machine. Keep generated inputs for tests. Show any accuracy figure with its reviewed denominator and describe recall as unmeasured until an independently labelled set exists. See the [hackathon notice](Hackathon%20Notice.pdf), [submission checklist](NOTICE-MAP.md), and [local setup instructions](../README.md).
