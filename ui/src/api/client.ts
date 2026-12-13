@@ -1,5 +1,4 @@
 import type {
-  ApiError,
   ApiMeta,
   ChainageSpineResponse,
   RunOverviewResponse,
@@ -24,18 +23,31 @@ import type {
 
 const API_BASE = import.meta.env.VITE_API_BASE ?? 'http://127.0.0.1:8000';
 
-async function errorFrom(response: Response): Promise<Error> {
-  let detail: ApiError = {
-    code: 'HTTP_ERROR',
-    message: `Request failed with ${response.status}`,
-    detail: null,
-  };
-  try {
-    detail = (await response.json()) as ApiError;
-  } catch {
-    // Response was not JSON; keep the fallback.
+class ApiRequestError extends Error {
+  constructor(readonly code: string, message: string) {
+    super(`${code}: ${message}`);
   }
-  return new Error(`${detail.code}: ${detail.message}`);
+}
+
+export function isRouteUnavailable(error: unknown): boolean {
+  return error instanceof ApiRequestError && error.code === 'ROUTE_UNAVAILABLE';
+}
+
+function requestError(body: unknown, status: number): ApiRequestError {
+  const fallback = `Request failed with HTTP ${status}`;
+  if (typeof body !== 'object' || body === null) return new ApiRequestError('HTTP_ERROR', fallback);
+  const detail = 'detail' in body && typeof body.detail === 'string' ? body.detail.trim() : '';
+  const code = 'code' in body && typeof body.code === 'string' ? body.code.trim() : '';
+  const message = 'message' in body && typeof body.message === 'string' ? body.message.trim() : '';
+  if (status === 404 && !code && !message && detail === 'Not Found') {
+    return new ApiRequestError('ROUTE_UNAVAILABLE', fallback);
+  }
+  return new ApiRequestError(code || 'HTTP_ERROR', message || detail || fallback);
+}
+
+export async function errorFrom(response: Response): Promise<Error> {
+  const body: unknown = await response.json().catch(() => null);
+  return requestError(body, response.status);
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -106,20 +118,16 @@ export function uploadPackage(
         resolve(JSON.parse(xhr.responseText) as PackageManifest);
         return;
       }
-      reject(new Error(errorText(xhr.responseText, xhr.status)));
+      let errorBody: unknown = null;
+      try {
+        errorBody = JSON.parse(xhr.responseText);
+      } catch {
+        // An unstructured response only has its status.
+      }
+      reject(requestError(errorBody, xhr.status));
     };
     xhr.send(body);
   });
-}
-
-function errorText(raw: string, status: number): string {
-  try {
-    const detail = JSON.parse(raw) as ApiError;
-    if (detail.code && detail.message) return `${detail.code}: ${detail.message}`;
-  } catch {
-    // Not JSON: fall through to the status line.
-  }
-  return `HTTP_ERROR: the request failed with ${status}`;
 }
 
 /** The package stored for a workspace. Rejects with "NO_PACKAGE: ..." when none is stored yet. */

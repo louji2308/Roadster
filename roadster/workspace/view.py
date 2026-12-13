@@ -32,6 +32,7 @@ from contracts.models import (
     UnmappedHeader,
 )
 from roadster.coverage import build_coverage
+from roadster.ledger.keys import LOCAL_ROW_ATTRIBUTES
 from roadster.pipeline.cache import read_json, sha256_file, write_json
 from roadster.pipeline.engines import Abstention, discover_engines, skeptic_source
 from roadster.pipeline.extract import EXTRACT_VERSION, INGEST_VERSION, LEDGER_VERSION
@@ -458,6 +459,21 @@ def _decode_view(payload: Any) -> WorkspaceView:
         raise ValueError("workspace view has an unknown schema")
     coverage = payload["coverage"]
     runtime = payload.get("runtime_seconds")
+    claims = [Claim.model_validate(item) for item in payload["claims"]]
+    local_ids = {claim.id for claim in claims if claim.attribute in LOCAL_ROW_ATTRIBUTES}
+    findings = [Finding.model_validate(item) for item in payload["findings"]]
+    # Older runs compared local row labels across documents. Keep the stored run and
+    # review history intact while excluding those comparisons from the served view.
+    findings = [
+        item for item in findings
+        if not (
+            item.rule_id in {"ATTR-DRIFT", "PREC-AMBIGUOUS", "UNIT-MISMATCH"}
+            and item.evidence_pair[0].doc_id != item.evidence_pair[1].doc_id
+            and any(value.claim_id in local_ids for value in item.values)
+        )
+    ]
+    counts = {str(key): int(value) for key, value in payload["counts"].items()}
+    counts["findings"] = len(findings)
     return WorkspaceView(
         document_coverage=[
             DocumentCoverageRecord.model_validate(item) for item in coverage.get("documents", [])
@@ -465,11 +481,11 @@ def _decode_view(payload: Any) -> WorkspaceView:
         project_id=str(payload["project_id"]),
         mode=Mode(payload["mode"]),
         run_id=str(payload["run_id"]),
-        counts={str(key): int(value) for key, value in payload["counts"].items()},
+        counts=counts,
         steps={str(key): str(value) for key, value in payload["steps"].items()},
         notes=[str(note) for note in payload["notes"]],
-        findings=[Finding.model_validate(item) for item in payload["findings"]],
-        claims=[Claim.model_validate(item) for item in payload["claims"]],
+        findings=findings,
+        claims=claims,
         assets=[Asset.model_validate(item) for item in payload["assets"]],
         coverage=[CoverageRecord.model_validate(item) for item in coverage["records"]],
         units=[CoverageUnit.model_validate(item) for item in coverage["units"]],

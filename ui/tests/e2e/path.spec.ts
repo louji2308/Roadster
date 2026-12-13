@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import type { CoverageResponse } from '../../src/api/types';
 import {
   API_BASE,
   COMPLETE_COPY,
@@ -75,6 +76,34 @@ test('the officer path from identify to a persisted review and the exports', asy
       releasePoll();
       await page.unroute('**/api/jobs/*');
     }
+  });
+
+  await test.step('keep same-numbered unread pages separate and handle an older overview API', async () => {
+    const coverageRoute = '**/api/projects/*/coverage';
+    const overviewRoute = '**/api/projects/*/overview';
+    await page.route(coverageRoute, async (route) => {
+      const response = await route.fetch();
+      const coverage: CoverageResponse = await response.json();
+      expect(coverage.documents?.length).toBeGreaterThanOrEqual(2);
+      const documents = coverage.documents?.map((doc, index) => ({
+        ...doc, unreadable_pages: index < 2 ? [1] : [],
+      }));
+      await route.fulfill({ response, json: { ...coverage, documents } });
+    });
+    await page.route(overviewRoute, (route) => route.fulfill({ status: 404, json: { detail: 'Not Found' } }));
+    try {
+      await page.goto('/workbench');
+      await expect(page.getByText('2 unread pages', { exact: true })).toBeVisible();
+      await expect(page.getByText(/2 pages need a manual read\.$/)).toBeVisible();
+      await expect(page.getByText(/The detailed run breakdown requires a newer backend/)).toBeVisible();
+      await expect(page.getByText('undefined: undefined', { exact: true })).toHaveCount(0);
+    } finally {
+      await page.unroute(coverageRoute);
+      await page.unroute(overviewRoute);
+    }
+    await page.reload();
+    await expect(page.getByRole('heading', { name: 'Run overview', exact: true })).toBeVisible();
+    await intake.click();
   });
 
   await test.step('open the first finding in the workbench', async () => {

@@ -10,9 +10,10 @@ from contracts.models import Mode, PdfLocation, Project, Severity, SheetLocation
 from fastapi.testclient import TestClient
 from roadster.api.app import create_app
 from roadster.api.store import Store
+from roadster.pipeline.cache import read_json
 from roadster.workspace.classify import READABLE
 from roadster.workspace.packages import RUN_DIR, InventoryItem
-from roadster.workspace.view import build_view, write_view
+from roadster.workspace.view import VIEW_FILE, build_view, write_view
 
 from tests.api.seeding import add_project, anchor, claim, finding
 
@@ -135,6 +136,26 @@ def test_totals_agree_with_the_stored_findings(tmp_path: Path) -> None:
     assert sum(entry["count"] for entry in body["by_severity"]) == body["counts"]["findings"]
     assert sum(entry["count"] for entry in body["by_verdict"]) == body["counts"]["findings"]
     assert sum(entry["count"] for entry in body["by_family"]) == body["counts"]["findings"]
+
+
+def test_legacy_serial_comparison_is_excluded_from_review_and_overview(tmp_path: Path) -> None:
+    store = store_with_run(tmp_path)
+    run = store.workspace_dir(PROJECT) / RUN_DIR
+    payload = read_json(run / VIEW_FILE)
+    invalid, valid = payload["findings"]
+    invalid["rule_id"] = "ATTR-DRIFT"
+    # The older data also contains a same-document finding. Keep it available.
+    for row in payload["claims"]:
+        row["attribute"] = "serial_no"
+    write_view(run, payload)
+
+    client = TestClient(create_app(store=store))
+    findings_response = client.get(f"/api/projects/{PROJECT}/findings")
+    assert findings_response.status_code == 200
+    assert [item["id"] for item in findings_response.json()["items"]] == [valid["id"]]
+    assert client.get(f"/api/findings/{invalid['id']}").status_code == 404
+    assert overview(store)["counts"]["findings"] == 1
+    assert len(read_json(run / VIEW_FILE)["findings"]) == 2
 
 
 def test_severity_and_verdict_keep_zeros_in_contract_order(tmp_path: Path) -> None:

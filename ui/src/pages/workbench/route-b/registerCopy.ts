@@ -1,10 +1,9 @@
 import type { ReactNode } from 'react';
 import type { CopyMap, CutRect, Hotspot } from './TemplateSheet';
 import type { WorkbenchData } from '../findingData';
-import { docIdOf, NOT_REPORTED, pageList, shortId, unreadPagesOf } from './format';
-import { funnelOverlay, unreadPagesOverlay } from './overlays';
+import { docIdOf, NOT_REPORTED, shortId } from './format';
+import { funnelOverlay } from './overlays';
 import type { DocumentCoverageRecord, Finding, PackageFile } from '../../../api/types';
-import { SEVERITIES } from '../../../design/tokens';
 import { isTypeUnconfirmed, typeLabel } from '../../intake/intakeModel';
 
 export const PAGE_SIZE = 5;
@@ -14,7 +13,7 @@ export const ROW_Y = [583, 636, 689, 742, 795];
 export const PILL_ROW_CUT: CutRect = { x: 0, y: 95, w: 1440, h: 55 };
 /** The overview's "Where observations cluster" and "Review progress" cards, which show template placeholders only. */
 export const OVERVIEW_CUTS: CutRect[] = [PILL_ROW_CUT, { x: 60, y: 1096, w: 1320, h: 260 }];
-export const DOCUMENT_CUTS: CutRect[] = [PILL_ROW_CUT];
+export const DOCUMENT_CUTS: CutRect[] = [PILL_ROW_CUT, { x: 84, y: 896, w: 762, h: 68 }];
 export const REGISTER_CUTS: CutRect[] = [PILL_ROW_CUT];
 
 /** Template cells of the register rows. The rows themselves are rendered from the API. */
@@ -26,27 +25,30 @@ const PROCESS_LINE_KEYS = ['88,334', '116,410', '283.33,410', '474.67,410', '666
 interface DocumentRow {
   doc: DocumentCoverageRecord;
   file: PackageFile | undefined;
+  unread: number;
 }
 
 /** Each coverage document with its package file, matched by the id the run gives the file. */
 function documentRowsOf(d: WorkbenchData): DocumentRow[] {
-  return d.documents.map((doc) => ({ doc, file: d.files.find((file) => docIdOf(file) === doc.doc_id) }));
+  return d.documents.map((doc) => ({
+    doc,
+    file: d.files.find((file) => docIdOf(file) === doc.doc_id),
+    unread: new Set(doc.unreadable_pages).size,
+  }));
 }
 
-/** Unreadable pages counted per document; the rule-level page list when the run reports no documents. */
-function unreadCountOf(d: WorkbenchData): number {
-  if (d.documents.length === 0) return unreadPagesOf(d.coverage).length;
-  return d.documents.reduce((sum, doc) => sum + (doc.unreadable_pages?.length ?? 0), 0);
+function unreadCountOf(rows: DocumentRow[]): number | null {
+  return rows.length === 0 ? null : rows.reduce((sum, row) => sum + row.unread, 0);
 }
 
 /** Pages read across the documents, or "not reported" unless every document has a page count. */
 function pagesReadOf(rows: DocumentRow[]): string {
   if (rows.length === 0) return NOT_REPORTED;
   let read = 0;
-  for (const { doc, file } of rows) {
+  for (const { unread, file } of rows) {
     const pages = file?.page_count;
-    if (pages === null || pages === undefined) return NOT_REPORTED;
-    read += pages - (doc.unreadable_pages?.length ?? 0);
+    if (pages === null || pages === undefined || unread > pages) return NOT_REPORTED;
+    read += pages - unread;
   }
   return String(read);
 }
@@ -137,16 +139,18 @@ export function overviewSheet(d: WorkbenchData): { copy: CopyMap; hotspots: Hots
   const followUp = d.all.filter((f) => d.statusById.get(f.id) === 'FOLLOW_UP').length;
   const survived = d.all.filter((f) => f.verdict === 'CONFLICT' || f.verdict === 'INCONCLUSIVE').length;
   const checked = d.coverage.reduce((sum, record) => sum + record.checked, 0);
-  const unread = unreadCountOf(d);
+  const rows = documentRowsOf(d);
+  const unread = unreadCountOf(rows);
+  const tiers = Object.values(countBySeverity(d.all)).filter((count) => count > 0).length;
   const first = d.all[0];
 
   copy['64,156'] = `WORKSPACE   /   ${d.project.code}   /   REV ${rev}`;
   copy['62,181'] = d.project.code;
   copy['65,257'] = `Design chainage ${d.chainage ?? NOT_REPORTED}`;
-  copy['84,526'] = pagesReadOf(documentRowsOf(d));
-  copy['87,582'] = `${unread} ${unread === 1 ? 'unread page' : 'unread pages'}`;
+  copy['84,526'] = pagesReadOf(rows);
+  copy['87,582'] = unread === null ? NOT_REPORTED : `${unread} ${unread === 1 ? 'unread page' : 'unread pages'}`;
   copy['418,526'] = pad2(total);
-  copy['421,582'] = `Across ${SEVERITIES.length} severity tiers`;
+  copy['421,582'] = tiers === 0 ? null : `Across ${tiers} severity ${tiers === 1 ? 'tier' : 'tiers'}`;
   copy['752,526'] = `${reviewed} / ${total}`;
   copy['755,582'] = `${confirmed} confirmed · ${followUp} follow-up`;
   copy['1088,503'] = 'Page checks';
@@ -182,7 +186,7 @@ export function overviewSheet(d: WorkbenchData): { copy: CopyMap; hotspots: Hots
   };
 }
 
-export function documentSheet(d: WorkbenchData): { copy: CopyMap; hotspots: Hotspot[]; overlay: ReactNode } {
+export function documentSheet(d: WorkbenchData): { copy: CopyMap; hotspots: Hotspot[] } {
   const copy: CopyMap = {};
   const rev = revisionOf(d.all);
   const revisions = new Map<string, string>();
@@ -190,20 +194,22 @@ export function documentSheet(d: WorkbenchData): { copy: CopyMap; hotspots: Hots
   for (const finding of d.all) {
     for (const anchor of finding.evidence_pair) {
       if (!revisions.has(anchor.doc_id)) revisions.set(anchor.doc_id, anchor.revision);
-      observations.set(anchor.doc_id, (observations.get(anchor.doc_id) ?? 0) + 1);
+    }
+    for (const docId of new Set(finding.evidence_pair.map((anchor) => anchor.doc_id))) {
+      observations.set(docId, (observations.get(docId) ?? 0) + 1);
     }
   }
   const rows = documentRowsOf(d);
-  const unread = unreadPagesOf(d.coverage);
+  const unread = unreadCountOf(rows);
   copy['62,181'] = 'Package documents';
   copy['64,156'] = `PACKAGE   /   REVISION ${rev}`;
-  copy['65,257'] = unread.length === 0
-    ? `${rows.length} ${rows.length === 1 ? 'document' : 'documents'}. No page needs a manual read.`
-    : `${rows.length} ${rows.length === 1 ? 'document' : 'documents'}. ${unread.length} ${unread.length === 1 ? 'page needs' : 'pages need'} a manual read.`;
-  copy['90,866'] = null;
-  copy['90,977'] = unread.length === 0
-    ? 'No page is unread.'
-    : `${unread.length === 1 ? 'Page' : 'Pages'} ${pageList(unread)} ${unread.length === 1 ? 'is' : 'are'} unread. Listed in Coverage.`;
+  const documentCount = `${rows.length} ${rows.length === 1 ? 'document' : 'documents'}`;
+  const unreadText = unread === 0
+    ? 'No page needs a manual read.'
+    : `${unread} ${unread === 1 ? 'page needs' : 'pages need'} a manual read.`;
+  copy['65,257'] = unread === null ? 'Document coverage is unavailable.' : `${documentCount}. ${unreadText}`;
+  copy['90,866'] = unread ? { text: 'Coverage lists unread page numbers for each document.', width: 720 } : null;
+  copy['90,977'] = null;
   const rowY = [457, 506, 555, 604, 653, 702];
   rowY.forEach((y, index) => {
     const row = rows[index];
@@ -211,14 +217,13 @@ export function documentSheet(d: WorkbenchData): { copy: CopyMap; hotspots: Hots
       for (const x of [100, 397, 578, 688, 792, 899]) copy[`${x},${y}`] = null;
       return;
     }
-    const { doc, file } = row;
+    const { doc, file, unread: unreadOnDocument } = row;
     const pages = file?.page_count;
-    const unreadOnDocument = doc.unreadable_pages?.length ?? 0;
     const count = observations.get(doc.doc_id) ?? 0;
     copy[`100,${y}`] = file?.path ?? doc.doc_id;
     copy[`397,${y}`] = file ? (isTypeUnconfirmed(file) ? 'Not confirmed' : typeLabel(file.document_type)) : NOT_REPORTED;
     copy[`578,${y}`] = pages === null || pages === undefined ? NOT_REPORTED : String(pages);
-    copy[`688,${y}`] = pages === null || pages === undefined
+    copy[`688,${y}`] = pages === null || pages === undefined || unreadOnDocument > pages
       ? (unreadOnDocument === 0 ? 'None unread' : `${unreadOnDocument} unread`)
       : `${pages - unreadOnDocument} of ${pages}`;
     copy[`792,${y}`] = revisions.get(doc.doc_id) ?? NOT_REPORTED;
@@ -232,6 +237,5 @@ export function documentSheet(d: WorkbenchData): { copy: CopyMap; hotspots: Hots
   return {
     copy,
     hotspots: [{ key: 'coverage', x: 925, y: 940, w: 210, h: 40, label: 'Inspect coverage', to: '/coverage' }],
-    overlay: unreadPagesOverlay(unread),
   };
 }

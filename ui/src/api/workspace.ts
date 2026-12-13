@@ -1,4 +1,5 @@
-import type { ApiError, DocumentTypeRequest, PackageFile, Project } from './types';
+import { errorFrom } from './client';
+import type { DocumentTypeRequest, PackageFile, Project } from './types';
 
 /** Id of the retired seeded demo workspace. The API no longer creates it; only the accuracy lookup still excludes it. */
 
@@ -49,17 +50,7 @@ export async function setPackageFileType(
     },
   );
   if (!response.ok) {
-    throw new Error(await errorText(response));
+    throw await errorFrom(response);
   }
   return (await response.json()) as PackageFile;
-}
-
-async function errorText(response: Response): Promise<string> {
-  try {
-    const detail = (await response.json()) as ApiError;
-    if (detail.code && detail.message) return `${detail.code}: ${detail.message}`;
-  } catch {
-    // Not JSON: fall through to the status line.
-  }
-  return `HTTP_ERROR: the request failed with ${response.status}`;
 }

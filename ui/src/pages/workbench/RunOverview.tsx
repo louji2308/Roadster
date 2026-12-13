@@ -1,4 +1,4 @@
-import { getOverview } from '../../api/client';
+import { getOverview, isRouteUnavailable } from '../../api/client';
 import type { FindingFilter } from '../../api/client';
 import type { LabelledCount, OverviewDocument, RunOverviewResponse } from '../../api/types';
 import { NOT_RUN_COPY } from '../../api/workspace';
@@ -53,8 +53,17 @@ interface RunOverviewProps {
   onFilter: (next: FindingFilter) => void;
 }
 
+async function loadOverview(projectId: string): Promise<RunOverviewResponse | null> {
+  try {
+    return await getOverview(projectId);
+  } catch (error) {
+    if (isRouteUnavailable(error)) return null;
+    throw error;
+  }
+}
+
 export function RunOverview({ filter, rules, onFilter }: RunOverviewProps) {
-  const [resource, retry] = useProjectResource(getOverview);
+  const [resource, retry] = useProjectResource(loadOverview);
 
   if (resource.state === 'loading') {
     return (
@@ -70,6 +79,7 @@ export function RunOverview({ filter, rules, onFilter }: RunOverviewProps) {
         <section className="run-overview__alert" role="alert">
           <h2>Run overview unavailable</h2>
           <p>{resource.message}</p>
+          <p>The workspace summary and observation register are still available.</p>
           <div>
             <button type="button" onClick={retry}>Try again</button>
           </div>
@@ -90,6 +100,16 @@ export function RunOverview({ filter, rules, onFilter }: RunOverviewProps) {
     return (
       <section className="run-overview" aria-label="Run overview">
         <StatePanel kind="empty" title="No project loaded" text="Import a project from Intake, then run the check." />
+      </section>
+    );
+  }
+
+  if (resource.data === null) {
+    return (
+      <section className="run-overview" aria-label="Run overview">
+        <p className="run-overview__muted">
+          The workspace summary and observation register are available. The detailed run breakdown requires a newer backend.
+        </p>
       </section>
     );
   }

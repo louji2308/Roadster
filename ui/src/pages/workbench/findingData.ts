@@ -84,6 +84,17 @@ async function loadPackageFiles(projectId: string): Promise<PackageFile[]> {
   }
 }
 
+const CROSS_DOCUMENT_RULES = new Set(['ATTR-DRIFT', 'PREC-AMBIGUOUS', 'UNIT-MISMATCH']);
+
+/** Older running API versions can still deliver saved serial-number comparisons. */
+function isReviewable(finding: Finding, claims: ReadonlyMap<string, Claim>): boolean {
+  return !(
+    CROSS_DOCUMENT_RULES.has(finding.rule_id)
+    && finding.evidence_pair[0].doc_id !== finding.evidence_pair[1].doc_id
+    && finding.values.some((value) => claims.get(value.claim_id)?.attribute === 'serial_no')
+  );
+}
+
 export async function loadWorkbench(filter: FindingFilter): Promise<WorkbenchData | null> {
   const project = await loadProject();
   if (!project) return null;
@@ -97,14 +108,16 @@ export async function loadWorkbench(filter: FindingFilter): Promise<WorkbenchDat
     loadPackageFiles(project.id),
   ]);
   const spine = all.items.length === 0 ? { claims: [] } : await getChainageSpine(project.id, true);
+  const claimsById = new Map(spine.claims.map((claim) => [claim.id, claim]));
+  const reviewable = (finding: Finding) => isReviewable(finding, claimsById);
   return {
     project,
     mode: all.mode,
-    all: all.items,
-    items: items.items,
+    all: all.items.filter(reviewable),
+    items: items.items.filter(reviewable),
     candidates: all.candidates ?? null,
     statusById,
-    claimsById: new Map(spine.claims.map((claim) => [claim.id, claim])),
+    claimsById,
     coverage: coverage.records,
     documents: coverage.documents ?? [],
     files,
@@ -122,17 +135,22 @@ export async function loadFindingScreen(id: string): Promise<FindingScreenData |
     loadStatuses(project.id),
     getChainageSpine(project.id, true),
   ]);
-  const index = all.items.findIndex((item) => item.id === id);
+  const claimsById = new Map(spine.claims.map((claim) => [claim.id, claim]));
+  if (!isReviewable(finding, claimsById)) {
+    throw new Error('This observation compares document-local row numbers and is closed to review.');
+  }
+  const items = all.items.filter((item) => isReviewable(item, claimsById));
+  const index = items.findIndex((item) => item.id === id);
   const queue = index === -1
     ? [finding]
-    : [finding, ...all.items.slice(index + 1, index + 3)];
+    : [finding, ...items.slice(index + 1, index + 3)];
   return {
     project,
     mode: finding.mode,
     finding,
     status: statusById.get(id) ?? 'OPEN',
     queue,
-    claimsById: new Map(spine.claims.map((claim) => [claim.id, claim])),
+    claimsById,
   };
 }
 
