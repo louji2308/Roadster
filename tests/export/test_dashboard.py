@@ -47,6 +47,7 @@ def test_dashboard_distinguishes_no_findings_from_absent_coverage() -> None:
     assert "This run raised no observations" in text
     assert "No rule coverage recorded" in text
     assert "No source coverage recorded" in text
-    assert font_names["dashboard"] == "SourceSerif4-Bold"
+    assert font_names["dashboard"] == "SourceSerif4-Regular"
+    assert "SourceSerif4-Bold" not in font_names.values()
     assert font_names["Inconclusive"] == "Figtree-Regular"
     assert font_names["MACHINE-GENERATED"] == "Figtree-Bold"

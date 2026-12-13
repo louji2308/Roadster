@@ -470,6 +470,9 @@ its own done-criterion and evidence line. Nothing here may use sample content (D
 - [x] P10-19 Apply the dashboard typefaces — done when: the PDF embeds Source Serif 4 for headings and Figtree for body text, and the dashboard still fits on one page with full priority finding IDs.
   - Evidence: `pytest -q tests/export tests/api/test_export_reconciliation.py` passed 26 tests. PDF font resources confirmed three embedded faces, the one-page layout was rendered and inspected, and the offline wheel contained all three fonts and both licenses.
 
+- [x] P10-20 Use regular serif headings in the dashboard PDF — done when: the PDF embeds Source Serif 4 Regular for headings and the export tests pass.
+  - Evidence: `pytest -q tests/export tests/api/test_export_reconciliation.py` passed 26 tests, including a font assertion for Source Serif 4 Regular and the one-page dashboard check.
+
 **Phase P10 exit:** each item is `[x]` with evidence, or is cut with a logged reason in the change log.
 
 ---
@@ -583,6 +586,7 @@ Tasks 0–3 of `docs/DEMO.md` ("Implementation handoff"). Task 0 is carried by P
 | 14 Dec 2026 | P10-17 builds the Matrix from the structure matcher and links findings by their exact source claims. | The Matrix admitted document-local rows and displayed unreadable literals as chainage. |
 | 14 Dec 2026 | P10-18 adds the review dashboard PDF and fixes pagination and source-text handling in the existing exports. | Give the officer a one-page view of findings and coverage, with the detailed exports available for follow-through. |
 | 14 Dec 2026 | P10-19 applies locally embedded Source Serif 4 and Figtree to the review dashboard PDF. | The owner specified the dashboard typefaces. |
+| 14 Dec 2026 | P10-20 switches dashboard headings to Source Serif 4 Regular. | The owner requested regular serif headings. |
 | 13 Dec 2026 | P12-08 fixes Workbench compatibility and unread totals. | The Workbench was connected to a backend without an overview route and pooled page numbers across files. |
 | 12 Dec 2026 | P9 added (U-1-01…U-8-01) from the owner's upgraded architecture (`docs/ARCHITECTURE-TARGET.md`, PLAN D-46). The rest of P0–P8 is untouched; P9 does not replace any open item. | The owner supplied a target design on 12 Dec and asked for it to be stored, planned and implemented. Splitting it from the as-built phase list keeps the freeze checks in P7 valid. |
 | 12 Dec 2026 | P1-16 closed with `templateSheets.ts` kept (PLAN D-57). | The item was written before P4-08 chose the template geometry as the live workbench layout; its goal (no template data shown as results) is met and the file is the renderer, not data. |

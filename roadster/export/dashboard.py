@@ -45,7 +45,7 @@ ACTIVE = (ReviewStatus.OPEN, ReviewStatus.FOLLOW_UP)
 ORDER = {severity: index for index, severity in enumerate(Severity)}
 PRIORITY_LIMIT = 3
 FAMILY_LIMIT = 5
-HEADING_FONT = "SourceSerif4-Bold"
+HEADING_FONT = "SourceSerif4-Regular"
 BODY_FONT = "Figtree-Regular"
 BODY_BOLD = "Figtree-Bold"
 
