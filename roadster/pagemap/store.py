@@ -21,7 +21,9 @@ from hashlib import sha256
 from pathlib import Path
 from typing import Any
 
-PAGE_ARTIFACT_VERSION = "1"
+# 2: a page is stored as read; cross-page table stitching moved to the assembled document (D-61).
+# 3: the OCR fields of a page (engine, second read, errors) are kept (P11-08).
+PAGE_ARTIFACT_VERSION = "3"
 _ARTIFACT = ".json"
 
 

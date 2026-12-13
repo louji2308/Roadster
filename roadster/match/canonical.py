@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import difflib
 from dataclasses import dataclass
+from functools import lru_cache
 from pathlib import Path
 
 import yaml
@@ -75,6 +76,15 @@ class CanonicalVocabulary:
                     )
                 index[key] = field.name
         self._index = index
+        # Headers repeat on every page of a schedule, so each distinct header is resolved once.
+        self._resolved: dict[str, HeaderMatch | None] = {}
+        # Fuzzy fallback candidates grouped by length: a key whose length alone rules out the
+        # threshold is never compared (see `_by_similarity`).
+        by_length: dict[int, list[tuple[str, str]]] = {}
+        for key, name in index.items():
+            if len(key) >= MIN_SIMILARITY_LENGTH:
+                by_length.setdefault(len(key), []).append((key, name))
+        self._similar_by_length = by_length
 
     @property
     def fields(self) -> tuple[CanonicalField, ...]:
@@ -91,8 +101,20 @@ class CanonicalVocabulary:
             raise VocabularyError(f"unknown canonical field {name!r}") from exc
 
     def lookup(self, observed: str) -> HeaderMatch | None:
-        """Resolve an observed header, or ``None`` when it stays unmapped."""
+        """Resolve an observed header, or ``None`` when it stays unmapped.
 
+        The vocabulary never changes after it is built, so the answer for a header text is
+        remembered: a table header repeated on every page is resolved once, not once per page.
+        """
+
+        try:
+            return self._resolved[observed]
+        except KeyError:
+            result = self._resolve(observed)
+            self._resolved[observed] = result
+            return result
+
+    def _resolve(self, observed: str) -> HeaderMatch | None:
         normalised = normalise_header(observed)
         if not normalised:
             return None
@@ -120,16 +142,24 @@ class CanonicalVocabulary:
             return None
         best = 0.0
         winners: set[str] = set()
-        for key, name in self._index.items():
-            if len(key) < MIN_SIMILARITY_LENGTH:
+        size = len(observed)
+        for length, keys in self._similar_by_length.items():
+            # ratio() <= 2*min(len)/(len a + len b): a length that cannot reach the threshold
+            # is skipped without a comparison. Same bound as difflib's real_quick_ratio, so the
+            # result equals the full scan.
+            if 2.0 * min(size, length) / (size + length) < SIMILARITY_THRESHOLD:
                 continue
-            score = difflib.SequenceMatcher(None, observed, key).ratio()
-            if score < SIMILARITY_THRESHOLD:
-                continue
-            if score > best:
-                best, winners = score, {name}
-            elif score == best:
-                winners.add(name)
+            for key, name in keys:
+                matcher = difflib.SequenceMatcher(None, observed, key)
+                if matcher.quick_ratio() < SIMILARITY_THRESHOLD:  # upper bound of ratio()
+                    continue
+                score = matcher.ratio()
+                if score < SIMILARITY_THRESHOLD:
+                    continue
+                if score > best:
+                    best, winners = score, {name}
+                elif score == best:
+                    winners.add(name)
         # Two fields fitting equally well is ambiguity, not a coin toss.
         return winners.pop() if len(winners) == 1 else None
 
@@ -166,9 +196,23 @@ def _covers(synonym: tuple[str, ...], observed: tuple[str, ...]) -> bool:
 
 
 def load_vocabulary(path: Path | None = None) -> CanonicalVocabulary:
-    """Read and validate ``canonical_fields.yaml`` (or an explicit path)."""
+    """Read and validate ``canonical_fields.yaml`` (or an explicit path).
+
+    The file is parsed once per process and file version: parsing it for every table cost more
+    than reading the table. A changed file (modification time or size) is read again.
+    """
 
     source = path or DEFAULT_PATH
+    stat = source.stat()
+    return _load_cached(str(source), stat.st_mtime_ns, stat.st_size)
+
+
+@lru_cache(maxsize=8)
+def _load_cached(path: str, mtime_ns: int, size: int) -> CanonicalVocabulary:
+    return _parse_vocabulary(Path(path))
+
+
+def _parse_vocabulary(source: Path) -> CanonicalVocabulary:
     payload = yaml.safe_load(source.read_text(encoding="utf-8"))
     if not isinstance(payload, dict) or "fields" not in payload:
         raise VocabularyError(f"{source.name}: expected a mapping with a 'fields' list")

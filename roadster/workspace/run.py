@@ -21,6 +21,7 @@ from roadster.workspace.classify import READABLE
 from roadster.workspace.errors import WorkspaceError
 from roadster.workspace.packages import (
     PACKAGE_DIR,
+    PAGE_STORE_DIR,
     RUN_DIR,
     InventoryItem,
     apply_confirmed_types,
@@ -31,7 +32,6 @@ from roadster.workspace.packages import (
 from roadster.workspace.view import build_view, write_view
 
 STAGING_DIR = ".run-staging"
-PAGE_STORE_DIR = ".page-store"
 STEP_PERCENT = {"ingest": 5.0, "extract": 20.0, "ledger": 40.0, "engines": 55.0, "skeptic": 80.0}
 STORE_PERCENT = 92.0
 Reporter = Callable[[str, float], None]

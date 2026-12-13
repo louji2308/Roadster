@@ -28,29 +28,31 @@ def _unreadable() -> PdfResult:
 
 
 def _word(raw: dict) -> Word:
-    return Word(
-        text=raw["text"], page=raw["page"], bbox=tuple(raw["bbox"]), size=float(raw.get("size", 0.0))
-    )
+    return Word(raw["text"], raw["page"], tuple(raw["bbox"]), float(raw.get("size", 0.0)))
 
 
 def _cell(raw: dict) -> Cell:
     return Cell(
-        row=raw["row"],
-        column=raw["column"],
-        text=raw["text"],
-        bbox=tuple(raw["bbox"]),
-        row_span=raw["row_span"],
-        column_span=raw["column_span"],
+        raw["row"],
+        raw["column"],
+        raw["text"],
+        tuple(raw["bbox"]),
+        raw["row_span"],
+        raw["column_span"],
     )
 
 
-def _request(path: Path, kind: str, pages: list[int] | None = None) -> dict[str, Any]:
+def _request(
+    path: Path, kind: str, pages: list[int] | None = None, *, stitch: bool = True
+) -> dict[str, Any]:
     timeout = float(os.environ.get("ROADSTER_PARSE_TIMEOUT", "900"))
     if not 0 < timeout < float("inf"):
         raise ValueError("invalid parser timeout")
     request: dict[str, Any] = {"path": str(path), "kind": kind}
     if pages is not None:
         request["pages"] = list(pages)
+    if not stitch:
+        request["stitch"] = False
     process = subprocess.run(
         [sys.executable, "-m", "roadster.extract.worker"],
         input=json.dumps(request),
@@ -66,6 +68,36 @@ def _request(path: Path, kind: str, pages: list[int] | None = None) -> dict[str,
     if not isinstance(payload, dict):
         raise ValueError("invalid parser response")
     return payload
+
+
+PAGE_KEYS = (
+    "number",
+    "kind",
+    "words",
+    "characters",
+    "tables",
+    "width",
+    "height",
+    "rotation",
+    "font_sizes",
+    "image_area",
+    "line_count",
+    "rect_count",
+    "failed",
+    "ocr",
+    "ocr_engine",
+    "second_words",
+    "ocr_errors",
+)
+
+
+def stored_page(raw: dict[str, Any]) -> dict[str, Any]:
+    """The part of a transported page that `page_from_payload` reads, ready to be stored as it is.
+
+    Storing the transported dictionaries directly skips building a `Page` and copying it back into
+    dictionaries for every page, work the parent process would do one page at a time.
+    """
+    return {key: raw[key] for key in PAGE_KEYS if key in raw}
 
 
 def page_from_payload(raw: dict[str, Any]) -> Page:
@@ -86,7 +118,26 @@ def page_from_payload(raw: dict[str, Any]) -> Page:
         line_count=int(raw.get("line_count", 0)),
         rect_count=int(raw.get("rect_count", 0)),
         failed=bool(raw.get("failed", False)),
+        ocr=bool(raw.get("ocr", False)),
+        ocr_engine=str(raw.get("ocr_engine", "")),
+        second_words=tuple(_word(word) for word in raw.get("second_words", ())),
+        ocr_errors=tuple(str(error) for error in raw.get("ocr_errors", ())),
     )
+
+
+def read_pages_isolated(path: Path, pages: list[int] | None) -> tuple[list[dict[str, Any]], str | None]:
+    """The pages of one chunk as transported dictionaries, unstitched, and the error if any."""
+    payload = _request(path, "pdf", pages, stitch=False)
+    return list(payload["pages"]), payload["error"]
+
+
+def count_pages_isolated(path: Path) -> int | None:
+    """The page count of a PDF, read in a child process; None when it cannot be read."""
+    try:
+        count = _request(path, "pagecount")["pages"]
+    except Exception:
+        return None
+    return count if isinstance(count, int) and count >= 0 else None
 
 
 def extract_pdf_isolated(path: Path, pages: list[int] | None = None) -> PdfResult:

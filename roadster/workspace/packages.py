@@ -7,15 +7,20 @@ never shown for files that have since been replaced.
 
 from __future__ import annotations
 
-import hashlib
+import os
 import re
 import shutil
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, replace
 from pathlib import Path, PurePosixPath
 from typing import Any
 
-import pdfplumber
 from contracts.models import DocType, Mode, PackageFile, PackageManifest
+from roadster.extract.isolation import count_pages_isolated
+from roadster.extract.pages import EXTRACTOR
+from roadster.extract.pdf import count_pages
+from roadster.ingest.inventory import file_sha256, file_sha256_many
+from roadster.pagemap.store import PageStore
 from roadster.pipeline.cache import read_json, write_json
 from roadster.workspace.classify import PACKAGE_MANIFEST, READABLE, classify, document_type
 from roadster.workspace.errors import WorkspaceError
@@ -28,7 +33,10 @@ PACKAGE_TYPES_FILE = "package-types.json"
 RUN_DIR = "run"
 CROP_DIR = "crops"
 STAGING_DIR = ".package-staging"
-_CHUNK = 1024 * 1024
+PAGE_STORE_DIR = ".page-store"
+# A PDF at least this large is counted in a child process so several count side by side; a smaller one
+# is counted here, where a child's start-up would cost more than the count.
+_COUNT_IN_CHILD_BYTES = 2 * 1024 * 1024
 _MODES = {member.value for member in Mode}
 _DOC_TYPES = {member.value for member in DocType}
 
@@ -48,11 +56,7 @@ class InventoryItem:
 
 
 def sha256_of(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        while chunk := stream.read(_CHUNK):
-            digest.update(chunk)
-    return digest.hexdigest()
+    return file_sha256(path)
 
 
 def package_manifest_of(package_dir: Path) -> dict[str, Any] | None:
@@ -88,15 +92,22 @@ def inventory(package_dir: Path) -> list[InventoryItem]:
     """
     items: list[InventoryItem] = []
     files = [path for path in package_dir.rglob("*") if path.is_file()]
-    for path in sorted(files, key=lambda item: item.relative_to(package_dir).as_posix()):
+    ordered = sorted(files, key=lambda item: item.relative_to(package_dir).as_posix())
+    classes = {path: classify(path.relative_to(package_dir).as_posix()) for path in ordered}
+    # Files are hashed concurrently and large PDFs are counted side by side; the items are then
+    # built in path order from those results, so the inventory is the same as a one-by-one pass.
+    digests = dict(zip(ordered, file_sha256_many(ordered), strict=True))
+    counts = _pdf_page_counts(
+        [path for path in ordered if classes[path][0] == READABLE and path.suffix.lower() == ".pdf"]
+    )
+    for path in ordered:
         relative = path.relative_to(package_dir).as_posix()
-        status, reason = classify(relative)
-        digest = sha256_of(path)
+        status, reason = classes[path]
+        digest = digests[path]
         doc_id: str | None = None
         doc_type: str | None = None
         revision = "unknown"
-        measured = _pdf_pages(path) if status == READABLE and path.suffix.lower() == ".pdf" else None
-        pages = measured
+        pages = counts.get(path)
         if status != PACKAGE_MANIFEST:
             doc_id = _doc_id(relative, digest)
         if status == READABLE:
@@ -120,11 +131,31 @@ def inventory(package_dir: Path) -> list[InventoryItem]:
 
 def _pdf_pages(path: Path) -> int | None:
     """Page count from the PDF structure (no rendering, no OCR); None when the file cannot be opened."""
-    try:
-        with pdfplumber.open(path) as pdf:
-            return len(pdf.pages)
-    except Exception:
-        return None
+    return count_pages(path)
+
+
+def _pdf_page_counts(paths: list[Path]) -> dict[Path, int | None]:
+    """Page count of each PDF. Large files are counted in child processes, several at once."""
+    counts: dict[Path, int | None] = {}
+    large = [path for path in paths if path.stat().st_size >= _COUNT_IN_CHILD_BYTES]
+    big = set(large)
+    small = [path for path in paths if path not in big]
+    workers = max(1, min(len(large), os.cpu_count() or 1, 8))
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        futures = {path: pool.submit(count_pages_isolated, path) for path in large}
+        for path in small:
+            counts[path] = _pdf_pages(path)
+        for path, future in futures.items():
+            counts[path] = future.result()
+    return counts
+
+
+def remember_page_counts(workspace: Path, items: list[InventoryItem]) -> None:
+    """Hand each PDF's page count to the page store, so the run does not count the pages again."""
+    store = PageStore(workspace / PAGE_STORE_DIR)
+    for item in items:
+        if item.page_count and item.extension == ".pdf" and item.status == READABLE:
+            store.set_page_count(item.sha256, EXTRACTOR, item.page_count)
 
 
 def package_manifest(
@@ -315,4 +346,5 @@ def _finish(workspace: Path, staging: Path, project_id: str, source: str) -> Pac
         raise WorkspaceError("PACKAGE_EMPTY", "the package holds no files")
     manifest = package_manifest(project_id, package_mode(staging), source, items)
     install(workspace, staging, manifest)
+    remember_page_counts(workspace, items)
     return manifest

@@ -42,7 +42,7 @@ from roadster.extract.prose import claims_from_prose
 from roadster.extract.references import reference_claims
 from roadster.extract.slides import extract_slide_text
 from roadster.extract.workbook import WorkbookCell, extract_workbook
-from roadster.ingest.inventory import SUPPORTED_FORMATS, inspect_document
+from roadster.ingest.inventory import SUPPORTED_FORMATS, file_sha256_many
 from roadster.ledger.claims import Table as LedgerTable
 from roadster.ledger.claims import TableCell, TableContext, table_to_claims
 from roadster.ledger.confidence import EXACT_TEXT, table_confidence
@@ -53,7 +53,7 @@ from roadster.match.patterns import pattern
 from roadster.pipeline.cache import read_json
 
 INGEST_VERSION = "1"
-EXTRACT_VERSION = "10"
+EXTRACT_VERSION = "12"
 LEDGER_VERSION = "1"
 TABULAR_FORMATS = frozenset({"pdf", "docx", "xlsx", "xls", "csv", "ods"})
 STRUCTURED_FORMATS = frozenset({"kmz", "pptx"})
@@ -122,7 +122,11 @@ def ingest(package: Path, manifest: dict[str, Any]) -> list[PackageDocument]:
     """Hash every listed document and check it against the manifest; never read content."""
 
     documents: list[PackageDocument] = []
-    for entry in manifest["documents"]:
+    entries = list(manifest["documents"])
+    present = [package / str(entry["path"]) for entry in entries if (package / str(entry["path"])).is_file()]
+    # Every file is hashed in one concurrent pass; the checks below then run in manifest order.
+    digests = dict(zip(present, file_sha256_many(present), strict=True))
+    for entry in entries:
         relative = str(entry["path"])
         path = package / relative
         doc_type = _doc_type(entry["type"])
@@ -140,10 +144,12 @@ def ingest(package: Path, manifest: dict[str, Any]) -> list[PackageDocument]:
                 )
             )
             continue
-        inventory = inspect_document(path, doc_type)
-        if inventory.sha256 != entry["sha256"]:
+        digest = digests[path]
+        suffix = path.suffix.lower().removeprefix(".")
+        document_format = suffix if suffix in SUPPORTED_FORMATS else "unsupported"
+        if digest != entry["sha256"]:
             status = "DIGEST_MISMATCH"
-        elif inventory.format not in SUPPORTED_FORMATS:
+        elif document_format not in SUPPORTED_FORMATS:
             status = "UNSUPPORTED"
         else:
             status = "OK"
@@ -154,8 +160,8 @@ def ingest(package: Path, manifest: dict[str, Any]) -> list[PackageDocument]:
                 revision=entry["revision"],
                 path=path,
                 relative=relative,
-                format=inventory.format,
-                sha256=inventory.sha256,
+                format=document_format,
+                sha256=digest,
                 status=status,
             )
         )
@@ -282,16 +288,17 @@ def _page_reason(page: Any) -> str | None:
 
 
 def _read_tables(
-    document: PackageDocument, reader: PageReader | None = None
+    document: PackageDocument, reader: PageReader | None = None, result: Any = None
 ) -> tuple[list[LedgerTable], str, list[ReadUnit], tuple[WorkbookCell, ...]]:
+    """Tables of one document. `result` is the document's PDF read when the caller already has it."""
     if document.format == "docx":
-        result = _read_pdf(document, reader)
+        result = result if result is not None else _read_pdf(document, reader)
         if result.error is not None:
             raise ValueError(result.error)
         units = [ReadUnit(kind="page", ref=page.number, read=True, reason=None) for page in result.pages]
         return [], "docx-text", units, ()
     if document.format == "pdf":
-        result = _read_pdf(document, reader)
+        result = result if result is not None else _read_pdf(document, reader)
         if result.error is not None:
             raise ValueError(result.error)
         units = [
@@ -378,7 +385,9 @@ def extract_document(
     if document.format not in TABULAR_FORMATS:
         return [], "NOT_TABULAR", [_document_record(document, "NOT_TABULAR", 0)]
     try:
-        tables, extractor, units, cells = _read_tables(document, reader)
+        # A PDF or DOCX is read once; the tables and the engine claims both work from that read.
+        result = _read_pdf(document, reader) if document.format in ("pdf", "docx") else None
+        tables, extractor, units, cells = _read_tables(document, reader, result)
     except Exception:
         return [], "UNREADABLE", [_document_record(document, "UNREADABLE", 0)]
     identity = claims_from_workbook(document.id, document.revision, document.type.value, cells)
@@ -398,7 +407,7 @@ def extract_document(
     inconclusive: set[int] = set()
     if document.format in ("pdf", "docx"):
         try:
-            engine_claims, inconclusive = _pdf_engine_claims(document, reader)
+            engine_claims, inconclusive = _pdf_engine_claims(document, reader, result)
         except Exception:
             return claims, "UNREADABLE", [_document_record(document, "UNREADABLE", len(claims))]
         claims.extend(engine_claims)
@@ -518,11 +527,11 @@ def _ocr_read_claims(document: PackageDocument, page: Any) -> list[Claim]:
 
 
 def _pdf_engine_claims(
-    document: PackageDocument, reader: PageReader | None = None
+    document: PackageDocument, reader: PageReader | None = None, result: Any = None
 ) -> tuple[list[Claim], set[int]]:
     """Engine claims for one PDF, and the pages holding an unmatched schedule-like table."""
 
-    result = _read_pdf(document, reader)
+    result = result if result is not None else _read_pdf(document, reader)
     if result.error is not None:
         raise ValueError(result.error)
     design_chainages = any(
@@ -775,11 +784,25 @@ def extract_package(
     statuses: dict[str, str] = {}
     claims: list[Claim] = []
     records: list[dict[str, Any]] = []
-    for document in documents:
-        extracted, status, document_records = extract_document(document, unmapped, reader=reader)
-        statuses[document.id] = status
-        records.extend(document_records)
-        claims.extend(_engine_claims(extracted, document.type))
+    if reader is not None:
+        # Every PDF's missing pages are read by one shared pool while the documents are turned into
+        # claims one after another, so the claims of one document are built as the next is read.
+        reader.prefetch(
+            (document.path, document.sha256)
+            for document in documents
+            if document.status == "OK" and document.format == "pdf" and document.sha256
+        )
+    try:
+        for document in documents:
+            extracted, status, document_records = extract_document(
+                document, unmapped, reader=reader
+            )
+            statuses[document.id] = status
+            records.extend(document_records)
+            claims.extend(_engine_claims(extracted, document.type))
+    finally:
+        if reader is not None:
+            reader.close()
     return statuses, sorted(claims, key=lambda claim: claim.id), records
 
 

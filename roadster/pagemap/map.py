@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import re
 import statistics
+from collections import Counter
 from dataclasses import dataclass
 from hashlib import sha256
 from typing import Any
@@ -132,8 +133,11 @@ def image_area_ratio(page: Page) -> float:
     return min(1.0, page.image_area / area)
 
 
-def classify(page: Page) -> str:
-    """The page's class, from the text layer and the vector shapes only."""
+def classify(page: Page, garbled: float | None = None) -> str:
+    """The page's class, from the text layer and the vector shapes only.
+
+    `garbled` is the page's garbled ratio when the caller already has it (it costs a pass over the text).
+    """
     if page.failed:
         return CORRUPT
     chars = len(page.characters)
@@ -144,7 +148,7 @@ def classify(page: Page) -> str:
             return SCANNED
         if page.line_count == 0 and page.rect_count <= 1:
             return BLANK
-    if chars > 0 and garbled_ratio(page) >= GARBLED_RATIO:
+    if chars > 0 and (garbled_ratio(page) if garbled is None else garbled) >= GARBLED_RATIO:
         return BROKEN_FONT
     if words == 0 and images >= IMAGE_COVERAGE:
         return SCANNED
@@ -162,7 +166,7 @@ def classify(page: Page) -> str:
     return DIGITAL_TEXT
 
 
-def _flags(page: Page, page_class: str) -> tuple[str, ...]:
+def _flags(page: Page, page_class: str, garbled: float | None = None) -> tuple[str, ...]:
     flags: list[str] = []
     sizes = page.font_sizes
     if sizes and min(sizes) < SMALL_FONT_PT:
@@ -173,7 +177,7 @@ def _flags(page: Page, page_class: str) -> tuple[str, ...]:
         flags.append("has_ruled_table")
     if page.width * page.height >= LARGE_PAGE_PT2:
         flags.append("large_page")
-    if garbled_ratio(page) >= GARBLED_RATIO:
+    if (garbled_ratio(page) if garbled is None else garbled) >= GARBLED_RATIO:
         flags.append("garbled_text")
     if page_class in {SCANNED, HYBRID_OCR, RASTER_DRAWING}:
         flags.append("image_only_values")
@@ -225,17 +229,19 @@ def _keywords(page: Page, heading: str | None) -> tuple[str, ...]:
 
 def simhash(page: Page) -> str | None:
     """A deterministic 64-bit text fingerprint, for near-duplicate page matching across revisions."""
-    texts = [word.text for word in page.words]
-    if not texts:
+    # A word repeated n times adds n votes to the same bits, so each distinct word is hashed once and
+    # counted n times: the sums, and so the fingerprint, are the same as one vote per occurrence.
+    counts = Counter(word.text for word in page.words)
+    if not counts:
         return None
     vector = [0] * 64
-    for text in texts:
-        digest = sha256(text.encode("utf-8")).digest()
+    for text, votes in counts.items():
+        digest = int.from_bytes(sha256(text.encode("utf-8")).digest()[:8], "little")
         for bit in range(64):
-            if digest[bit // 8] >> (bit % 8) & 1:
-                vector[bit] += 1
+            if digest >> bit & 1:
+                vector[bit] += votes
             else:
-                vector[bit] -= 1
+                vector[bit] -= votes
     value = 0
     for bit, weight in enumerate(vector):
         if weight > 0:
@@ -252,21 +258,22 @@ def _cost(page_class: str, tables: int) -> str:
 
 
 def entry_for(file_sha: str, page: Page) -> PageMapEntry:
-    page_class = classify(page)
+    garbled = garbled_ratio(page)
+    page_class = classify(page, garbled)
     heading = _heading(page)
     sizes = list(page.font_sizes)
     return PageMapEntry(
         file_sha=file_sha,
         page_index=page.number,
         page_class=page_class,
-        flags=_flags(page, page_class),
+        flags=_flags(page, page_class, garbled),
         width_pt=round(page.width, 2),
         height_pt=round(page.height, 2),
         chars=len(page.characters),
         words=len(page.words),
         min_font_pt=round(min(sizes), 2) if sizes else None,
         median_font_pt=round(statistics.median(sizes), 2) if sizes else None,
-        garbled_ratio=garbled_ratio(page),
+        garbled_ratio=garbled,
         image_area_ratio=image_area_ratio(page),
         line_count=page.line_count,
         rect_count=page.rect_count,

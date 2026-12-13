@@ -38,6 +38,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from roadster.ledger import db
 
 Table = type[db.Base]
+CLAIM_BATCH = 500
 RowT = TypeVar("RowT", bound=db.PayloadMixin)
 
 
@@ -47,6 +48,17 @@ def _upsert(session: Session, row_cls: Table, values: dict[str, object]) -> None
     statement = sqlite_insert(row_cls).values(**values)
     updates = {name: getattr(statement.excluded, name) for name in values if name != "id"}
     session.execute(statement.on_conflict_do_update(index_elements=["id"], set_=updates))
+
+
+def _upsert_many(session: Session, row_cls: Table, rows: list[dict[str, object]]) -> None:
+    """`_upsert` for many rows in one statement execution. Rows apply in order, so a repeated id
+    keeps its last values, as one `_upsert` per row would."""
+
+    if not rows:
+        return
+    statement = sqlite_insert(row_cls)
+    updates = {name: getattr(statement.excluded, name) for name in rows[0] if name != "id"}
+    session.execute(statement.on_conflict_do_update(index_elements=["id"], set_=updates), rows)
 
 
 def _dump(model: ContractModel) -> str:
@@ -200,21 +212,26 @@ class Repository:
             )
 
     def add_claims(self, claims: Iterable[Claim]) -> int:
+        """Insert or replace claims by id: one transaction and batched statements, not one of each per
+        claim (a run writes thousands, and each commit waits for the disk)."""
         written = 0
         with self.session() as session:
+            batch: list[dict[str, object]] = []
             for claim in claims:
-                _upsert(
-                    session,
-                    db.ClaimRow,
+                batch.append(
                     {
                         "id": claim.id,
                         "payload": _dump(claim),
                         "entity_type": claim.entity_type,
                         "entity_key": claim.entity_key,
                         "attribute": claim.attribute,
-                    },
+                    }
                 )
                 written += 1
+                if len(batch) >= CLAIM_BATCH:
+                    _upsert_many(session, db.ClaimRow, batch)
+                    batch = []
+            _upsert_many(session, db.ClaimRow, batch)
         return written
 
     def add_candidate(self, candidate: Candidate) -> None:
