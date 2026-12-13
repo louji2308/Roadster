@@ -32,7 +32,7 @@ class RevisionLineageEngine:
             if _value(claim) is None:
                 continue
             groups[(claim.entity_key, claim.attribute)].append(claim)
-        for key, items in groups.items():
+        for _key, items in groups.items():
             for left, right in combinations(items, 2):
                 if left.anchor.doc_id == right.anchor.doc_id:
                     continue

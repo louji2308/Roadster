@@ -1,9 +1,8 @@
 from __future__ import annotations
 
-from decimal import Decimal
-
-from contracts.models import Basis, Mode
+from contracts.models import Mode
 from roadster.pipeline.engines import RunContext
+
 from tests.known_answers.builders import claim
 
 

@@ -1,10 +1,8 @@
 from __future__ import annotations
 
-from collections import defaultdict
 from decimal import Decimal
-from itertools import combinations
 
-from contracts.models import Candidate, Claim, Mode
+from contracts.models import Candidate, Mode
 from contracts.protocols import RunContext, register_engine
 
 TOLERANCE_M = Decimal("0.01")
@@ -22,17 +20,16 @@ class GeospatialEngine:
         out: list[Candidate] = []
         for a in alignments:
             for s in spans:
-                if a.anchor.doc_id == s.anchor.doc_id and a.value_decimal is not None and s.value_decimal is not None:
-                    if abs(a.value_decimal - s.value_decimal) > TOLERANCE_M:
-                        out.append(
-                            Candidate(
-                                rule_id="ALIGNMENT-LENGTH",
-                                family="ALIGNMENT-LENGTH",
-                                claim_ids=[a.id, s.id],
-                                reason_code="ALIGNMENT_LENGTH_MISMATCH",
-                                mode=self.mode,
-                            )
+                if a.anchor.doc_id == s.anchor.doc_id and a.value_decimal is not None and s.value_decimal is not None and abs(a.value_decimal - s.value_decimal) > TOLERANCE_M:
+                    out.append(
+                        Candidate(
+                            rule_id="ALIGNMENT-LENGTH",
+                            family="ALIGNMENT-LENGTH",
+                            claim_ids=[a.id, s.id],
+                            reason_code="ALIGNMENT_LENGTH_MISMATCH",
+                            mode=self.mode,
                         )
+                    )
         return out
 
 

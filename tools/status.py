@@ -202,7 +202,7 @@ def render(workspace: Path) -> str:
     eligible = sum(_count(item.get("eligible")) for item in coverage)
     checked = sum(_count(item.get("checked")) for item in coverage)
     unassessed = sum(_count(item.get("unassessed")) for item in coverage)
-    reviewed = sum(_count(item.get("reviewed")) for item in coverage)
+    reviewed = sum(_count(item.get("reviewed", 0)) for item in coverage)
     unreadable = sum(len(item.get("unreadable_pages") or []) for item in coverage)
     blocked = sum(_count(item.get("blocked_findings")) for item in coverage)
     unconfirmed = sum(1 for item in coverage if item.get("type_unconfirmed") is True)

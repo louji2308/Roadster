@@ -55,8 +55,8 @@ Files are in data/public/ (git-ignored) with checksums in data/public/MANIFEST.c
 
 | Card | Source | Page | Value read | Edition / date |
 |---|---|---|---|---|
-| RC-DESIGN-SPEED-RADIUS | MoRTH D.O. letter PL-30(68)/82, ref. 302.11, 'Geometric design standards for National Highways (rural sections) proposed under the World Bank aid' (radius-morth-302-11.pdf, SHA-256 7589ad08...) | p.2, item 8 | Ruling / minimum radius (m): flat 360 / 230; rolling 230 / 155; mountainous non-snowbound 80 / 50; mountainous snowbound 90 / 60 | 26 Jul 1984 |
-| RC-DESIGN-SPEED-RADIUS | IRC:SP:73-2018 (irc-sp-73-2018.pdf, SHA-256 04f8d991...) | p.26, Table 2.5 | Minimum radius (m): plain and rolling desirable 400, absolute 250; mountainous and steep desirable 150, absolute 75 | 2018 |
+| RC-DESIGN-SPEED-RADIUS | MoRTH D.O. letter PL-30(68)/82, ref. 302.11, 'Geometric design standards for National Highways (rural sections) proposed under the World Bank aid' (r22_morth_compendium_302_11.pdf, SHA-256 7589ad08...) | p.2, item 8 | Ruling / minimum radius (m): flat 360 / 230; rolling 230 / 155; mountainous non-snowbound 80 / 50; mountainous snowbound 90 / 60 | 26 Jul 1984 |
+| RC-DESIGN-SPEED-RADIUS | IRC:SP:73-2018 (r23_irc_sp_73_2018.pdf, SHA-256 04f8d991...) | p.26, Table 2.5 | Minimum radius (m): plain and rolling desirable 400, absolute 250; mountainous and steep desirable 150, absolute 75 | 2018 |
 | RC-MAX-SUPERELEVATION | 302.11 (1984) | p.2, item 8 | Maximum superelevation: plain and rolling 7%; hilly snowbound 7%; hilly non-snowbound 10% | 1984 |
 | RC-MAX-SUPERELEVATION | IRC:SP:73-2018 | p.26, section 2.9.3 | 7% if radius is less than the desirable minimum; 5% if radius is above the desirable minimum and in specified sections | 2018 |
 | RC-GRADIENT-TERRAIN | IRC:SP:73-2018 | p.28, Table 2.7 | Ruling / limiting gradient: plain and rolling 2.5% / 3.3%; mountainous 5.0% / 6.0%; steep 6.0% / 7.0% | 2018 |
@@ -77,7 +77,7 @@ Provenance: the values are primary text, but the provenance grade (D-06) is not 
 Files in data/public/ (git-ignored), checksums in MANIFEST.csv rows r24 to r28.
 
 ### Shoulder width: newer circular found (supersedes the 2020 letter for new bids)
-- MoRTH circular, EFile RW/NH-33044/22/2020-S&R(P&B), dated 4 June 2024 (shoulder-morth-2024-circular.pdf, SHA-256 c853e620...). Three pages; read from the page images.
+- MoRTH circular, EFile RW/NH-33044/22/2020-S&R(P&B), dated 4 June 2024 (r24_morth_shoulder_width_2024.pdf, SHA-256 c853e620...). Three pages; read from the page images.
 - Its reference list: the 17 July 2020 letter; circular of 6 Feb 2023 (EFile RW/NH-33044/10/2021); IRC:73-2023 (as the basis for the 2 lane values quoted in para 2).
 - Para 6: applies to new projects for which bids are received 60 days after the date of issue (so for bids from about early August 2024). Para 7: supersedes earlier Ministry guidelines and IRC 73-2023 for this purpose.
 - Annexure, plain and rolling terrain (2/4/6/8 lane), width in metres per side (paved / earthen / total):
@@ -99,15 +99,15 @@ Shoulder timeline now (primary sources):
 3. MoRTH circular, 4 Jun 2024: open country 1.5 + 1.0 = 2.5 total, with hilly-terrain and structure approach values. Applies to bids from about early Aug 2024.
 Correction to the earlier note: the 2020 letter is no longer the latest. The registry should carry the 2024 circular as the current primary source for shoulder width, with the 2020 letter and IRC:SP:73-2018 as earlier editions (P3-06, P3-16).
 
-### DPR RFP circular, 29 Sep 2025 (dpr-rfp-morth-2025-circular.pdf, 422 pages)
+### DPR RFP circular, 29 Sep 2025 (r25_morth_dpr_rfp_2025.pdf, 422 pages)
 - MoRTH circular RW/NH-33044/29/2021-S&R(P&B), revised RFP for appointing consultants for a DPR. It sets a DPR content list, not numeric design rules.
 - Pages 139 to 151 and 190 name the items a DPR must carry: shoulder surfacing type and width every 500 m, design speed of the existing road, gradients and lengths of slopes, camber and superelevation conditions. The circular gives no numeric values for superelevation, gradient or shoulder width; it refers to the standards.
 - Use: a checklist for what the DPR must show (coverage of the DPR-stage checks), not a rule source.
 
 ### Project schedules (public NHAI tender schedules; P3-22)
-- schedules-nh17-kerala-six-lane.pdf: Schedule A to D, six-laning of NH-17 (New NH-66), Thaliparambha to Muzhapkillangad, Kerala, hybrid annuity mode. Design chainage from km 134+650 to km 164+958; total design length 29.948 km. 68 pages.
-- schedules-nh206-package1.pdf: technical schedules, Package 1, four-laning of NH-206, km 12+310 to km 66+540 (design km 65+195); total length 54,230 m in a stated table. 60 pages.
-- schedules-two-four-lane-shoulder.pdf: technical schedules for a two/four-lane project with paved shoulders; Package I total 4,090 m and Package II 6,460 m. 123 pages.
+- r26_schedules_nh17_kerala.pdf: Schedule A to D, six-laning of NH-17 (New NH-66), Thaliparambha to Muzhapkillangad, Kerala, hybrid annuity mode. Design chainage from km 134+650 to km 164+958; total design length 29.948 km. 68 pages.
+- r27_schedules_nh206_pkg1.pdf: technical schedules, Package 1, four-laning of NH-206, km 12+310 to km 66+540 (design km 65+195); total length 54,230 m in a stated table. 60 pages.
+- r28_schedules_two_four_lane.pdf: technical schedules for a two/four-lane project with paved shoulders; Package I total 4,090 m and Package II 6,460 m. 123 pages.
 These give project limits and structure lists, which P3-22 needs. None of the downloads matched the sample's file names or the sample identifiers in their text (checked by count, never shown).
 
 ### Circular 302.6 (24 Dec 1977)

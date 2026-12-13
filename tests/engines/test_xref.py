@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from roadster.pipeline.engines import RunContext
 from tests.known_answers.builders import claim, ctx
 
 

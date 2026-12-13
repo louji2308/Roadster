@@ -1,31 +1,61 @@
 #!/usr/bin/env bash
 # Fetch PUBLIC NHAI/MoRTH reference documents into data/public/ (gitignored).
-# Default is a dry run: print the source list and exit. Never touch sample data.
+# Reads data/public/MANIFEST.csv: downloads each row whose URL is a direct PDF,
+# saves it as data/public/<name>.pdf, and verifies the SHA-256.
+# Rows that are HTML shells or user-downloaded are skipped (see MANIFEST status).
+# No sample content is ever fetched. Never overwrites an existing verified file.
 set -euo pipefail
 
 ROOT="$(git rev-parse --show-toplevel)"
 DEST="$ROOT/data/public"
-DOWNLOAD=0
-[[ "${1:-}" == "--download" ]] && DOWNLOAD=1
+MANIFEST="$DEST/MANIFEST.csv"
 
-SOURCES=(
-  "RQ-05|NHAI R18 schedule of rates (public portal)|https://nhai.gov.in/"
-  "RQ-05|MoRTH circulars R21/R22 (public)|https://morth.nic.in/circulars"
-  "RQ-05|MoRTH DPR RFP R9 (public)|https://morth.nic.in/"
-  "RQ-06|IRC/MoRTH standards for rule cards (public circulars only)|https://morth.nic.in/circulars"
-)
-
-printf '%s\n' "Public source manifest (no sample content is fetched):"
-for entry in "${SOURCES[@]}"; do
-  IFS='|' read -r id title url <<<"$entry"
-  printf '  %-6s %-52s %s\n' "$id" "$title" "$url"
-done
-
-if [[ $DOWNLOAD -eq 0 ]]; then
-  echo "dry run — pass --download to fetch into data/public/ (gitignored)"
-  exit 0
+if [[ ! -f "$MANIFEST" ]]; then
+  echo "manifest missing: $MANIFEST" >&2
+  exit 1
 fi
 
 mkdir -p "$DEST"
-echo "download step is intentionally manual per source until URLs are confirmed;"
-echo "place fetched public files in $DEST and record URL+date in registry/sources.md"
+python3 - "$MANIFEST" "$DEST" <<'PY'
+import csv, hashlib, os, sys, urllib.request
+manifest, dest = sys.argv[1], sys.argv[2]
+with open(manifest, newline="", encoding="utf-8") as fh:
+    rows = list(csv.DictReader(fh))
+fetched = verified = skipped = failed = 0
+for row in rows:
+    name = (row.get("name") or "").strip()
+    url = (row.get("url") or "").strip()
+    sha = (row.get("sha256") or "").strip()
+    status = (row.get("status") or "").strip()
+    if not name or not url or not sha:
+        skipped += 1
+        continue
+    if "NOT_PDF" in status or "user download" in status.lower() or "user-download" in status.lower():
+        skipped += 1
+        continue
+    target = os.path.join(dest, name + ".pdf")
+    if os.path.isfile(target):
+        actual = hashlib.sha256(open(target, "rb").read()).hexdigest()
+        if actual == sha:
+            verified += 1
+            continue
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "roadster-fetch/1"})
+        with urllib.request.urlopen(req, timeout=60) as resp:
+            data = resp.read()
+        open(target, "wb").write(data)
+        actual = hashlib.sha256(data).hexdigest()
+        if actual != sha:
+            print(f"  FAIL checksum {name}: {actual} != {sha}", file=sys.stderr)
+            failed += 1
+            os.remove(target)
+        else:
+            fetched += 1
+            print(f"  fetched {name}.pdf ({len(data)} bytes, sha ok)")
+    except Exception as exc:  # network or HTTP error
+        print(f"  SKIP {name}: {exc}", file=sys.stderr)
+        skipped += 1
+print(f"done: fetched={fetched} verified={verified} skipped={skipped} failed={failed}")
+if failed:
+    sys.exit(1)
+PY

@@ -1,7 +1,8 @@
 from __future__ import annotations
 
 from roadster.pipeline.engines import RunContext
-from tests.known_answers.builders import claim, ctx
+
+from tests.known_answers.builders import claim
 
 
 def test_revision_change_reported_not_inconsistency() -> None:

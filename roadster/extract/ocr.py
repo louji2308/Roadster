@@ -33,7 +33,7 @@ def ocr_pdf_page(path: Path, number: int, *, dpi: int = 300) -> list[Word]:
         page = document[number - 1]
         matrix = fitz.Matrix(dpi / 72.0, dpi / 72.0)
         pixmap = page.get_pixmap(matrix=matrix)
-        image = Image.frombytes("RGB", [pixmap.width, pixmap.height], pixmap.samples)
+        image = Image.frombytes("RGB", (pixmap.width, pixmap.height), pixmap.samples)
         data = pytesseract.image_to_data(image, output_type=pytesseract.Output.DICT)
     finally:
         document.close()
@@ -77,7 +77,7 @@ def paddle_ocr_pdf_page(path: Path, number: int, *, dpi: int = 300) -> list[Word
         page = document[number - 1]
         matrix = fitz.Matrix(dpi / 72.0, dpi / 72.0)
         pixmap = page.get_pixmap(matrix=matrix)
-        image = Image.frombytes("RGB", [pixmap.width, pixmap.height], pixmap.samples)
+        image = Image.frombytes("RGB", (pixmap.width, pixmap.height), pixmap.samples)
         import numpy as np
         result = ocr.ocr(np.array(image))
     finally:

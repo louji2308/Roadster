@@ -19,7 +19,7 @@ class UnitMismatchEngine:
                 continue
             groups[(claim.entity_key, claim.attribute)].append(claim)
         out: list[Candidate] = []
-        for key, items in groups.items():
+        for _key, items in groups.items():
             units = {c.unit for c in items}
             if len(units) <= 1:
                 continue
