@@ -467,6 +467,9 @@ its own done-criterion and evidence line. Nothing here may use sample content (D
 - [x] P10-18 Audit the existing exports and add a short review dashboard — done when: the active downloads reconcile with the run, the detailed letter can paginate tall evidence, the workbook preserves literal source text, and the new one-page PDF reflects findings, review status and coverage from the saved run.
   - Evidence: `pytest -q tests/export tests/api/test_export_reconciliation.py tests/api/test_api_real.py tests/contract` passed 39 tests, including a 4,140-finding dashboard, review updates, long letter evidence and literal XLSX text. The Playwright officer path downloaded the dashboard through the Exports button and checked all three response formats. Populated and empty dashboard layouts were rendered and inspected with test-only inputs.
 
+- [x] P10-19 Apply the dashboard typefaces — done when: the PDF embeds Source Serif 4 for headings and Figtree for body text, and the dashboard still fits on one page with full priority finding IDs.
+  - Evidence: `pytest -q tests/export tests/api/test_export_reconciliation.py` passed 26 tests. PDF font resources confirmed three embedded faces, the one-page layout was rendered and inspected, and the offline wheel contained all three fonts and both licenses.
+
 **Phase P10 exit:** each item is `[x]` with evidence, or is cut with a logged reason in the change log.
 
 ---
@@ -579,6 +582,7 @@ Tasks 0–3 of `docs/DEMO.md` ("Implementation handoff"). Task 0 is carried by P
 | 13 Dec 2026 | P10-16 wires missing evidence producers and adds source-aware comparisons. | Intake lacked reference and alignment inputs, and the existing basis and generic width checks missed explicit definitions. |
 | 14 Dec 2026 | P10-17 builds the Matrix from the structure matcher and links findings by their exact source claims. | The Matrix admitted document-local rows and displayed unreadable literals as chainage. |
 | 14 Dec 2026 | P10-18 adds the review dashboard PDF and fixes pagination and source-text handling in the existing exports. | Give the officer a one-page view of findings and coverage, with the detailed exports available for follow-through. |
+| 14 Dec 2026 | P10-19 applies locally embedded Source Serif 4 and Figtree to the review dashboard PDF. | The owner specified the dashboard typefaces. |
 | 13 Dec 2026 | P12-08 fixes Workbench compatibility and unread totals. | The Workbench was connected to a backend without an overview route and pooled page numbers across files. |
 | 12 Dec 2026 | P9 added (U-1-01…U-8-01) from the owner's upgraded architecture (`docs/ARCHITECTURE-TARGET.md`, PLAN D-46). The rest of P0–P8 is untouched; P9 does not replace any open item. | The owner supplied a target design on 12 Dec and asked for it to be stored, planned and implemented. Splitting it from the as-built phase list keeps the freeze checks in P7 valid. |
 | 12 Dec 2026 | P1-16 closed with `templateSheets.ts` kept (PLAN D-57). | The item was written before P4-08 chose the template geometry as the live workbench layout; its goal (no template data shown as results) is met and the file is the renderer, not data. |

@@ -5,6 +5,8 @@ from __future__ import annotations
 import io
 from collections import Counter
 from collections.abc import Callable, Iterable, Sequence
+from functools import cache
+from pathlib import Path
 
 from contracts.models import (
     Anchor,
@@ -17,7 +19,8 @@ from contracts.models import (
     Verdict,
 )
 from reportlab.lib.pagesizes import A4, landscape
-from reportlab.pdfbase.pdfmetrics import stringWidth
+from reportlab.pdfbase.pdfmetrics import registerFont, stringWidth
+from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen.canvas import Canvas
 
 from roadster.export.model import MACHINE_LINE
@@ -42,6 +45,16 @@ ACTIVE = (ReviewStatus.OPEN, ReviewStatus.FOLLOW_UP)
 ORDER = {severity: index for index, severity in enumerate(Severity)}
 PRIORITY_LIMIT = 3
 FAMILY_LIMIT = 5
+HEADING_FONT = "SourceSerif4-Bold"
+BODY_FONT = "Figtree-Regular"
+BODY_BOLD = "Figtree-Bold"
+
+
+@cache
+def _register_fonts() -> None:
+    fonts = Path(__file__).with_name("fonts")
+    for name in (HEADING_FONT, BODY_FONT, BODY_BOLD):
+        registerFont(TTFont(name, str(fonts / f"{name}.ttf")))
 
 
 class Dashboard:
@@ -52,9 +65,9 @@ class Dashboard:
 
     def text(
         self, x: float, y: float, value: str, *, size: float = 9, colour: str = INK,
-        bold: bool = False, width: float | None = None, right: bool = False,
+        bold: bool = False, width: float | None = None, right: bool = False, heading: bool = False,
     ) -> None:
-        font = "Helvetica-Bold" if bold else "Helvetica"
+        font = HEADING_FONT if heading else BODY_BOLD if bold else BODY_FONT
         value = _fit(" ".join(value.split()), font, size, width)
         self.canvas.setFont(font, size)
         self.canvas.setFillColor(colour)
@@ -104,9 +117,9 @@ def _label(value: str) -> str:
 def _mix(d: Dashboard, findings: Sequence[Finding], x: float) -> None:
     severity = Counter(finding.severity for finding in findings)
     verdicts = Counter(finding.verdict for finding in findings)
-    d.text(x, 213, "Severity", size=13, bold=True)
+    d.text(x, 213, "Severity", size=13, heading=True)
     d.chart(x, 235, [(_label(key), severity[key], colour) for key, colour in zip(Severity, SEVERITY_COLOURS, strict=True)], len(findings))
-    d.text(x, 308, "Verdicts", size=13, bold=True)
+    d.text(x, 308, "Verdicts", size=13, heading=True)
     d.chart(x, 327, [(_label(key), verdicts[key], BLUE) for key in Verdict], len(findings), step=15)
 
 
@@ -116,18 +129,18 @@ def _families(d: Dashboard, findings: Sequence[Finding], reviews: Counter[Review
     visible, rest = ranked[:FAMILY_LIMIT], ranked[FAMILY_LIMIT:]
     if rest:
         visible.append((f"Other ({len(rest)} families)", sum(count for _, count in rest)))
-    d.text(x, 213, "Finding families", size=13, bold=True)
+    d.text(x, 213, "Finding families", size=13, heading=True)
     if visible:
         d.chart(x, 235, [(label, count, TEAL) for label, count in visible], len(findings), step=13)
     else:
         d.text(x, 235, "No finding families recorded", colour=MUTED)
-    d.text(x, 326, "Officer review", size=13, bold=True)
+    d.text(x, 326, "Officer review", size=13, heading=True)
     review_order = (ReviewStatus.OPEN, ReviewStatus.FOLLOW_UP, ReviewStatus.CONFIRMED, ReviewStatus.RESOLVED, ReviewStatus.NOT_USEFUL)
     d.chart(x, 345, [(_label(key), reviews[key], AMBER if key in ACTIVE else TEAL) for key in review_order], len(findings), step=14)
 
 
 def _coverage(d: Dashboard, records: Sequence[CoverageRecord], units: Iterable[CoverageUnit], x: float) -> None:
-    d.text(x, 213, "What was assessed", size=13, bold=True)
+    d.text(x, 213, "What was assessed", size=13, heading=True)
     eligible = sum(record.eligible for record in records)
     checked = sum(record.checked for record in records)
     unassessed = sum(record.unassessed for record in records)
@@ -139,7 +152,7 @@ def _coverage(d: Dashboard, records: Sequence[CoverageRecord], units: Iterable[C
         d.text(x, 235, "No rule coverage recorded", colour=MUTED)
 
     counts: Counter[tuple[str, str]] = Counter((unit.unit, unit.status) for unit in units)
-    d.text(x, 280, "Source coverage", bold=True)
+    d.text(x, 280, "Source coverage", size=10, heading=True)
     d.text(x + PANEL - 24, 280, "Read  /  Abstained", right=True, colour=MUTED, size=8)
     y = 297
     for key, label in UNIT_LABELS.items():
@@ -153,7 +166,7 @@ def _coverage(d: Dashboard, records: Sequence[CoverageRecord], units: Iterable[C
 
     gaps = sorted((item for item in records if item.unassessed), key=lambda item: (-item.unassessed, item.rule_id))
     if gaps:
-        d.text(x, 372, "Most unassessed checks", bold=True)
+        d.text(x, 372, "Most unassessed checks", size=10, heading=True)
         for index, item in enumerate(gaps[:2]):
             d.text(x, 387 + index * 13, item.rule_id, width=PANEL - 76)
             d.text(x + PANEL - 24, 387 + index * 13, f"{item.unassessed:,}", right=True, bold=True, colour=AMBER)
@@ -169,7 +182,7 @@ def _source(anchor: Anchor) -> tuple[str, str]:
 def _priorities(d: Dashboard, rows: Sequence[tuple[Finding, ReviewStatus]]) -> None:
     active = [(finding, status) for finding, status in rows if status in ACTIVE]
     active.sort(key=lambda row: (ORDER[row[0].severity], row[1] != ReviewStatus.FOLLOW_UP, row[0].id))
-    d.text(MARGIN, 445, "First to review", size=13, bold=True)
+    d.text(MARGIN, 445, "First to review", size=13, heading=True)
     d.text(WIDTH - MARGIN, 445, f"Showing {min(len(active), PRIORITY_LIMIT):,} of {len(active):,} open or follow-up", right=True, colour=MUTED)
     if not rows:
         d.text(MARGIN, 477, "This run raised no observations. See coverage for the checks performed.", colour=MUTED)
@@ -180,7 +193,7 @@ def _priorities(d: Dashboard, rows: Sequence[tuple[Finding, ReviewStatus]]) -> N
         d.box(MARGIN, y, BODY, 30, "#F5F8F7")
         d.text(MARGIN + 9, y + 12, finding.rule_id, bold=True, width=128)
         d.text(MARGIN + 9, y + 24, f"{_label(finding.severity)} · {_label(status)}", colour=MUTED, size=8)
-        d.text(MARGIN + 148, y + 12, finding.id, bold=True, size=8, width=365)
+        d.text(MARGIN + 148, y + 12, finding.id, bold=True, size=7.25, width=365)
         d.text(MARGIN + 148, y + 24, f"{_label(finding.verdict)} · {finding.observation_text}", size=8, width=365)
         for source_index, anchor in enumerate(finding.evidence_pair):
             doc, location = _source(anchor)
@@ -193,17 +206,18 @@ def build_dashboard_pdf(
     project_code: str, mode: str, run_id: str, findings: Sequence[Finding],
     status_of: Callable[[str], ReviewStatus], coverage: Sequence[CoverageRecord], units: Iterable[CoverageUnit],
 ) -> bytes:
+    _register_fonts()
     rows = [(finding, status_of(finding.id)) for finding in findings]
     reviews = Counter(status for _, status in rows)
     buffer = io.BytesIO()
-    canvas = Canvas(buffer, pagesize=(WIDTH, HEIGHT), pageCompression=1)
+    canvas = Canvas(buffer, pagesize=(WIDTH, HEIGHT), pageCompression=1, initialFontName=BODY_FONT)
     canvas.setTitle(f"DPR review dashboard | {project_code}")
     canvas.setAuthor("Roadster")
     d = Dashboard(canvas)
 
     d.text(MARGIN, 37, "ROADSTER  /  DPR REVIEW", size=9, bold=True, colour=TEAL)
     d.text(WIDTH - MARGIN, 37, MACHINE_LINE, size=9, bold=True, right=True)
-    d.text(MARGIN, 70, "DPR review dashboard", size=27, bold=True)
+    d.text(MARGIN, 70, "DPR review dashboard", size=27, heading=True)
     d.text(MARGIN, 92, f"Project {project_code} · Run {run_id} · Data mode {mode}", size=10, colour=MUTED, width=BODY)
 
     tiles = (
@@ -216,7 +230,7 @@ def build_dashboard_pdf(
     for index, (label, count, colour) in enumerate(tiles):
         x = MARGIN + index * (tile_width + GAP)
         d.box(x, 108, tile_width, 62, "#EDF5F1")
-        d.text(x + 12, 129, label, bold=True, colour=MUTED)
+        d.text(x + 12, 129, label, size=10, heading=True, colour=MUTED)
         d.text(x + 12, 157, f"{count:,}", size=25, bold=True, colour=colour)
 
     columns = [MARGIN + index * (PANEL + GAP) for index in range(3)]

@@ -47,3 +47,5 @@ types-PyYAML,6.0.12.20261122,Apache-2.0,https://pypi.org/project/types-PyYAML/,d
 sortedcontainers,2.4.0,Apache-2.0,https://pypi.org/project/sortedcontainers/,dev (transitive of hypothesis)
 Lilita One (local TTF from Google Fonts download),regular,OFL-1.1,https://fonts.google.com/specimen/Lilita+One,runtime (landing hero font; file ui/src/design/fonts/LilitaOne-Regular.ttf)
 python-multipart,>=0.0.20,Apache-2.0,https://pypi.org/project/python-multipart/,runtime (multipart upload of workspace zip packages)
+Source Serif 4,4.005,OFL-1.1,https://github.com/adobe-fonts/source-serif/tree/4.005R,runtime (dashboard PDF headings)
+Figtree,2.001,OFL-1.1,https://github.com/erikdkennedy/figtree/tree/032dfa7fe219ef3a02890d6d3add84eacc9aebfe,runtime (dashboard PDF text)

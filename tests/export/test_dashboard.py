@@ -12,8 +12,9 @@ from tests.export.builders import findings
 
 def test_dashboard_compacts_thousands_of_findings_and_records_coverage() -> None:
     prototype = findings()[0]
+    priority_id = "0" * 64 + "~a3b9b5a6"
     items = [prototype.model_copy(update={
-        "id": f"CASE-{index:04d}", "family": f"RULE-FAMILY-{index % 9}",
+        "id": priority_id if index == 4139 else f"CASE-{index:04d}", "family": f"RULE-FAMILY-{index % 9}",
         "severity": Severity.CRITICAL if index == 4139 else Severity.MINOR,
         "observation_text": "A long finding across multiple sources. " * 50,
     }) for index in range(4140)]
@@ -33,7 +34,7 @@ def test_dashboard_compacts_thousands_of_findings_and_records_coverage() -> None
     assert "7 checks unassessed" in text
     assert "Pages 0 / 2" in text and "Sheets 1 / 0" in text
     assert "Showing 3 of 4,140 open or follow-up" in text
-    assert text.index("CASE-4139") < text.index("CASE-0000")
+    assert text.index(priority_id) < text.index("CASE-0000")
     assert "CASE-0001" in text and "CASE-0002" not in text
 
 
@@ -42,6 +43,10 @@ def test_dashboard_distinguishes_no_findings_from_absent_coverage() -> None:
     with pdfplumber.open(io.BytesIO(pdf)) as document:
         [page] = document.pages
         text = page.extract_text() or ""
+        font_names = {word["text"]: word["fontname"].split("+")[-1] for word in page.extract_words(extra_attrs=["fontname"])}
     assert "This run raised no observations" in text
     assert "No rule coverage recorded" in text
     assert "No source coverage recorded" in text
+    assert font_names["dashboard"] == "SourceSerif4-Bold"
+    assert font_names["Inconclusive"] == "Figtree-Regular"
+    assert font_names["MACHINE-GENERATED"] == "Figtree-Bold"
