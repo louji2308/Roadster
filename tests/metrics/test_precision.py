@@ -80,7 +80,9 @@ def test_mixed_reviews_count_only_confirmed_and_not_useful() -> None:
     assert result.interval == pytest.approx(wilson_interval(3, 4))
     payload = result.to_payload()
     assert payload["precision"] == pytest.approx(0.75)
-    assert payload["reviewed"] == 4
+    # Reviewed is any saved status except OPEN, as the workbench counts it; precision counts 4 of them.
+    assert payload["reviewed"] == 6
+    assert result.reviewed == 6
 
 
 def test_reviews_outside_the_run_are_ignored() -> None:
@@ -88,3 +90,11 @@ def test_reviews_outside_the_run_are_ignored() -> None:
     result = run_precision(["F-1"], reviews)
     assert result.counted == 0
     assert result.to_payload()["precision"] == NONE_YET
+
+
+def test_a_follow_up_review_is_reviewed_but_not_counted_in_precision() -> None:
+    reviews = _reviews({"F-1": ReviewStatus.CONFIRMED, "F-2": ReviewStatus.FOLLOW_UP})
+    result = run_precision(["F-1", "F-2"], reviews)
+    assert result.reviewed == 2
+    assert result.counted == 1
+    assert result.to_payload()["reviewed"] == 2

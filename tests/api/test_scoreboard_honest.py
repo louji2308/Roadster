@@ -105,3 +105,15 @@ def test_a_run_without_a_recorded_time_serves_null_runtime(tmp_path: Path) -> No
     body = _scoreboard(_store(tmp_path / "data"))
     assert "runtime_seconds" in body
     assert body["runtime_seconds"] is None
+
+
+def test_reviewed_counts_every_saved_status_but_precision_counts_two(tmp_path: Path) -> None:
+    store = _store(tmp_path / "data")
+    _review(store, "SYN-F-1", ReviewStatus.CONFIRMED)
+    _review(store, "SYN-F-2", ReviewStatus.FOLLOW_UP)
+
+    accuracy = _scoreboard(store)["accuracy"]
+    assert accuracy["reviewed"] == 2
+    assert accuracy["confirmed"] == 1
+    assert accuracy["not_useful"] == 0
+    assert accuracy["precision_label"] == "100%"

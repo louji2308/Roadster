@@ -183,3 +183,19 @@ def test_workbook_states_a_direct_comparison_and_missing_claims() -> None:
     context = build_context("SYN-PRJ-1", "REAL", items, lambda _id: "NOT_REVIEWED", [], claims=cited)
     rows = _sheet_rows(build_workbook_xlsx(context), "Findings")[HEADER_ROW:]
     assert {row[COMPARISON_COLUMN] for row in rows} == {NO_CALCULATION}
+
+
+def test_a_document_id_in_the_wording_and_evidence_reads_as_its_file_name() -> None:
+    from roadster.export.model import build_context
+
+    context = build_context(
+        "SYN-PROJECT",
+        "REAL",
+        findings(),
+        lambda _finding_id: "OPEN",
+        [],
+        document_names={"SYN-DOC-A": "report.pdf", "SYN-DOC-B": "schedule.pdf"},
+    )
+    text = " ".join(f"{row.observation} {row.evidence_a} {row.evidence_b}" for row in context.rows)
+    assert "SYN-DOC-A" not in text and "SYN-DOC-B" not in text
+    assert "report.pdf" in text and "schedule.pdf" in text

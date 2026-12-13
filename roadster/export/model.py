@@ -69,13 +69,22 @@ class ExportContext:
     run_record: Mapping[str, Any] | None = field(default=None)
 
 
-def anchor_label(anchor: Anchor) -> str:
+def anchor_label(anchor: Anchor, names: Mapping[str, str] | None = None) -> str:
+    """Where a value was read. ``names`` maps a document id to its file name, when the run recorded one."""
     location = anchor.location
     if isinstance(location, PdfLocation):
         where = f"page {location.page}"
     else:
         where = f"sheet {location.sheet} cell {location.cell}"
-    return f"{anchor.doc_id} rev {anchor.revision}, {where}"
+    document = (names or {}).get(anchor.doc_id, anchor.doc_id)
+    return f"{document} rev {anchor.revision}, {where}"
+
+
+def readable_observation(text: str, names: Mapping[str, str] | None) -> str:
+    """The finding's wording with each document id replaced by the file name the package gave it."""
+    for doc_id in sorted(names or {}, key=len, reverse=True):
+        text = text.replace(doc_id, (names or {})[doc_id])
+    return text
 
 
 def _value_label(value: FindingValue) -> str:
@@ -119,7 +128,10 @@ def _comparison(
 
 
 def _sources(
-    finding: Finding, claims: Mapping[str, Claim] | None, comparison: Comparison | None
+    finding: Finding,
+    claims: Mapping[str, Claim] | None,
+    comparison: Comparison | None,
+    names: Mapping[str, str] | None = None,
 ) -> str:
     """Every cited operand with its own source location; the pair anchors stand in if unlocated."""
     labels = (
@@ -131,9 +143,9 @@ def _sources(
     for index, value in enumerate(finding.values):
         claim = None if claims is None else claims.get(value.claim_id)
         if claim is not None:
-            where = anchor_label(claim.anchor)
+            where = anchor_label(claim.anchor, names)
         elif index < len(finding.evidence_pair):
-            where = anchor_label(finding.evidence_pair[index])
+            where = anchor_label(finding.evidence_pair[index], names)
         else:
             where = LOCATION_UNAVAILABLE
         label = labels.get(value.claim_id, f"source {index + 1}")
@@ -142,9 +154,12 @@ def _sources(
 
 
 def _row(
-    finding: Finding, review_status: str, claims: Mapping[str, Claim] | None = None
+    finding: Finding,
+    review_status: str,
+    claims: Mapping[str, Claim] | None = None,
+    names: Mapping[str, str] | None = None,
 ) -> ExportRow:
-    evidence = [anchor_label(anchor) for anchor in finding.evidence_pair]
+    evidence = [anchor_label(anchor, names) for anchor in finding.evidence_pair]
     comparison, comparison_text = _comparison(finding, claims)
     return ExportRow(
         finding_id=finding.id,
@@ -154,7 +169,7 @@ def _row(
         verdict=finding.verdict.value,
         confidence_level=finding.confidence_level,
         values=" / ".join(_value_label(value) for value in finding.values),
-        observation=finding.observation_text,
+        observation=readable_observation(finding.observation_text, names),
         governing_source=finding.governing_source or NOT_DETERMINED,
         suggested_action=finding.suggested_action,
         evidence_a=evidence[0] if evidence else "not provided",
@@ -167,7 +182,7 @@ def _row(
             else NOT_DETERMINED
         ),
         comparison=comparison_text,
-        sources=_sources(finding, claims, comparison),
+        sources=_sources(finding, claims, comparison, names),
     )
 
 
@@ -179,10 +194,14 @@ def build_context(
     coverage: Iterable[CoverageRecord],
     run_record: Mapping[str, Any] | None = None,
     claims: Iterable[Claim] | None = None,
+    document_names: Mapping[str, str] | None = None,
 ) -> ExportContext:
-    """``claims`` is the workspace view's claim list; operands are looked up in it by claim ID."""
+    """``claims`` is the workspace view's claim list; operands are looked up in it by claim ID.
+
+    ``document_names`` maps a document id to the file name the package gave it, so evidence cites a file.
+    """
     by_id = None if claims is None else {claim.id: claim for claim in claims}
-    rows = tuple(_row(finding, status_of(finding.id), by_id) for finding in findings)
+    rows = tuple(_row(finding, status_of(finding.id), by_id, document_names) for finding in findings)
     lines = tuple(
         CoverageLine(
             rule_id=record.rule_id,

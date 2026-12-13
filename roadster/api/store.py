@@ -418,9 +418,21 @@ class Store:
         _atomic_write(self.workspace_dir(project_id) / WORKSPACE_HEADER_MAP_FILE, mapping)
         self._workspace_maps[project_id] = mapping
 
+    def rule_known(self, rule_id: str) -> bool:
+        return rule_id in self._registry_status or rule_id in self._policy.rules
+
+    def is_demoted(self, rule_id: str) -> bool:
+        return self._rule_state.get(rule_id, {}).get("status") == DEMOTED
+
     def restore_rule(self, rule_id: str) -> bool:
-        """Clear a rule's demotion; its later reviews are counted from now, not from the demotion."""
-        if rule_id not in self._registry_status and rule_id not in self._policy.rules:
+        """Clear a rule's circuit-breaker demotion; its later reviews are counted from now.
+
+        Returns True only when a demotion was cleared. An unknown rule, or a rule that is not
+        demoted, changes nothing and returns False: a restore never rewrites the status the
+        registry gives a card (DISABLED or ADVISORY_ONLY there stays so), and a rule that was not
+        demoted must not have its review window reset.
+        """
+        if not self.rule_known(rule_id) or not self.is_demoted(rule_id):
             return False
         self._rule_state[rule_id] = {
             "status": RESTORED,

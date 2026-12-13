@@ -14,7 +14,8 @@ from decimal import Decimal
 from contracts.models import Basis, Candidate, Claim, Mode, PdfLocation
 from contracts.protocols import RunContext, register_engine
 
-from roadster.ledger.chainage import Span, read_span
+from roadster.ledger.chainage import REVERSED, Span, order_problem, read_span
+from roadster.pipeline.engines import record_abstention
 
 RULE_LIMITS = "CHAIN-LIMIT"
 RULE_GAP = "INTERVAL-GAP"
@@ -37,6 +38,28 @@ def project_limits(claims: tuple[Claim, ...]) -> tuple[Span, Claim] | None:
         return None
     (start, end), claim = next(iter(found.items()))
     return Span(start, end), claim
+
+
+def unusable_limits(claims: tuple[Claim, ...]) -> list[tuple[Claim, str]]:
+    """Declared project limits that cannot serve as a range, each with the reason.
+
+    A range that runs backwards or has no length is not a project limit. It is reported, never dropped.
+    """
+
+    out: list[tuple[Claim, str]] = []
+    for claim in claims:
+        if claim.attribute != "chainage_limits" or claim.value_text is None:
+            continue
+        span = read_span(claim.value_text)
+        if isinstance(span, Span):
+            problem = order_problem(span.start_m, span.end_m)
+            if problem is not None:
+                out.append((claim, f"the declared range {problem}"))
+        elif span.reason == REVERSED:
+            out.append(
+                (claim, f"the declared range {claim.value_text} runs backwards: its end is before its start")
+            )
+    return out
 
 
 def _candidate(rule_id: str, claim_ids: list[str], reason: str, mode: Mode) -> Candidate:
@@ -135,6 +158,10 @@ class ChainageChecks:
     def run(self, ctx: RunContext) -> list[Candidate]:
         mode = _mode(ctx)
         claims = tuple(ctx.claims)
+        for claim, problem in unusable_limits(claims):
+            record_abstention(
+                RULE_ORDER, f"{problem}; it is not used as a project limit", [claim.id]
+            )
         return [
             *_outside_limits(claims, mode),
             *_spans(claims, mode),

@@ -661,3 +661,16 @@ def test_an_empty_state_operand_is_never_computed_with() -> None:
 
     assert finding.verdict is Verdict.INCONCLUSIVE
     assert "Calculation:" not in finding.observation_text
+
+
+def test_a_document_local_key_never_reaches_the_finding_text() -> None:
+    key = "local:SYN-DOC-A#p1#t0#r1"
+    claims = [
+        claim("a", "10.00", entity=key, extractor="ext-a"),
+        claim("b", "12.00", entity=key, doc_id="SYN-DOC-B"),
+    ]
+
+    [finding] = _run([candidate("a", "b")], claims)
+
+    assert "local:" not in finding.observation_text and "#" not in finding.observation_text
+    assert "page 1, table 1, row 2" in finding.observation_text

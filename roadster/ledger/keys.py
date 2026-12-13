@@ -7,6 +7,7 @@ Anchors keep the document id; keys do not. Engines that group claims of one docu
 
 from __future__ import annotations
 
+import re
 from decimal import Decimal
 
 from roadster.ledger.chainage import format_chainage
@@ -42,3 +43,34 @@ def document_local_key(doc_id: str, *scope: str) -> str:
 
 def is_document_local(key: str) -> bool:
     return key.startswith(LOCAL_PREFIX)
+
+
+_DOC_HASH = re.compile(r"-[0-9a-f]{6}$")
+_SCOPE_PARTS = (
+    (re.compile(r"p(\d+)"), lambda n: f"page {n}"),
+    (re.compile(r"t(\d+)"), lambda n: f"table {n + 1}"),
+    (re.compile(r"r(\d+)"), lambda n: f"row {n + 1}"),
+    (re.compile(r"placemark(\d+)"), lambda n: f"placemark {n + 1}"),
+)
+
+
+def describe_key(key: str) -> str:
+    """A readable name for an entity key; a shared key (``BR-02``) is already one.
+
+    A document-local key is an internal address (``local:<doc>#p1#t0#r1``). It reads as the document
+    name without its hash, then the page, table and row it points at (spreadsheet numbering: the
+    header row is row 1).
+    """
+
+    if not is_document_local(key):
+        return key
+    document, *scope = key[len(LOCAL_PREFIX) :].split("#")
+    parts: list[str] = []
+    for token in scope:
+        for pattern, name in _SCOPE_PARTS:
+            matched = pattern.fullmatch(token)
+            if matched:
+                parts.append(name(int(matched.group(1))))
+                break
+    name_of_document = _DOC_HASH.sub("", document) or document
+    return f"{name_of_document} ({', '.join(parts)})" if parts else name_of_document

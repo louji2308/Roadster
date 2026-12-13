@@ -163,6 +163,23 @@ class Span:
         return f"{format_chainage(self.start_m)} to {format_chainage(self.end_m)}"
 
 
+def order_problem(start_m: Decimal, end_m: Decimal) -> str | None:
+    """Why a chainage range cannot be used as a range, or None when it runs forward.
+
+    A range whose end is before its start runs backwards; one whose end equals its start has no
+    length. Callers abstain on either and say so, instead of dropping the range without a message.
+    """
+
+    if end_m < start_m:
+        return (
+            f"runs backwards: it ends at {format_chainage(end_m)} before it starts at "
+            f"{format_chainage(start_m)}"
+        )
+    if end_m == start_m:
+        return f"has zero length: it starts and ends at {format_chainage(start_m)}"
+    return None
+
+
 def parse_span(raw: str) -> Span:
     """Read ``Km 12+300 to 15+120`` (or hyphen / en dash / ``upto``) as a :class:`Span`."""
 

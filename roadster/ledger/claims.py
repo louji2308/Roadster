@@ -325,11 +325,15 @@ def table_to_claims(
             continue
         data_rows[row_index] = cells
     entity_keys = _entity_keys(table, context, data_rows, mapping.matches)
+    # A claim keeps the box of the cell it was read from; without this its anchor has no region to draw.
+    source_cells = {(item.row, item.column): item for item in table.cells}
     for row_index, cells in data_rows.items():
         entity_key = entity_keys[row_index]
         for column, match in sorted(mapping.matches.items()):
             raw = cells.get(column, "")
-            cell = TableCell(row=row_index, column=column, text=raw)
+            cell = source_cells.get((row_index, column)) or TableCell(
+                row=row_index, column=column, text=raw
+            )
             value_decimal, value_text, chainage_m, state, reason = _value_for(raw, match)
             claims.append(
                 Claim(

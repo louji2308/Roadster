@@ -1,5 +1,8 @@
 """Officer-verified precision for one run, computed only from recorded review actions.
 
+A finding is reviewed when the officer has saved any review status other than OPEN for it. The
+workbench counts reviewed findings the same way, so both screens show one number.
+
 Precision is confirmed / (confirmed + not useful) over the run's reviewed findings. Only the
 CONFIRMED and NOT_USEFUL statuses enter the denominator. OPEN findings are not counted, and
 RESOLVED and FOLLOW_UP reviews are excluded from the denominator as well, because neither says
@@ -27,6 +30,8 @@ class Precision:
     not_useful: int
     precision: float | None
     interval: tuple[float, float] | None
+    # Findings with any saved review status other than OPEN, whether or not it enters the precision.
+    reviewed: int = 0
 
     @property
     def counted(self) -> int:
@@ -35,7 +40,7 @@ class Precision:
     def to_payload(self) -> dict[str, Any]:
         return {
             "method": METHOD,
-            "reviewed": self.counted,
+            "reviewed": self.reviewed,
             "confirmed": self.confirmed,
             "not_useful": self.not_useful,
             "precision": NONE_YET if self.precision is None else self.precision,
@@ -53,20 +58,25 @@ def precision_label(result: Precision) -> str:
 def run_precision(finding_ids: Iterable[str], reviews: Mapping[str, Review]) -> Precision:
     confirmed = 0
     not_useful = 0
+    reviewed = 0
     for finding_id in finding_ids:
         review = reviews.get(finding_id)
-        if review is None:
+        if review is None or review.status is ReviewStatus.OPEN:
             continue
+        reviewed += 1
         if review.status is ReviewStatus.CONFIRMED:
             confirmed += 1
         elif review.status is ReviewStatus.NOT_USEFUL:
             not_useful += 1
     counted = confirmed + not_useful
     if counted == 0:
-        return Precision(confirmed=0, not_useful=0, precision=None, interval=None)
+        return Precision(
+            confirmed=0, not_useful=0, precision=None, interval=None, reviewed=reviewed
+        )
     return Precision(
         confirmed=confirmed,
         not_useful=not_useful,
         precision=confirmed / counted,
         interval=wilson_interval(confirmed, counted),
+        reviewed=reviewed,
     )

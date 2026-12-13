@@ -20,6 +20,7 @@ from contracts.models import (
     Verdict,
 )
 
+from roadster.ledger.keys import describe_key
 from roadster.ledger.stations import STATION_MISMATCH
 from roadster.ledger.units import comparable_quantities, source_unit
 from roadster.scribe import render
@@ -235,7 +236,7 @@ def challenge(
         raw *= 0.5
     level = confidence_level(raw, reads, checks)
     payload = {
-        "subject": f"{pair[0].entity_key} {pair[0].attribute}",
+        "subject": f"{describe_key(pair[0].entity_key)} {pair[0].attribute}",
         "doc_a": pair[0].anchor.doc_id,
         "value_a": comparison.stated_text if comparison else _show(pair[0]),
         "doc_b": pair[1].anchor.doc_id,

@@ -28,8 +28,29 @@ def _claim_id(doc_id: str, revision: str, entity_type: str, attribute: str) -> s
     return sha256("\0".join([doc_id, revision, entity_type, attribute]).encode("utf-8")).hexdigest()
 
 
-def _anchor(doc_id: str, revision: str, page: Page) -> Anchor:
-    bbox = page.words[0].bbox if page.words else (0.0, 0.0, 0.0, 0.0)
+Box = tuple[float, float, float, float]
+
+
+def _span_box(page: Page, start: int, end: int) -> Box:
+    """The union box of the words that overlap ``text[start:end]``; words are joined by one space."""
+    offset = 0
+    boxes: list[Box] = []
+    for word in page.words:
+        word_end = offset + len(word.text)
+        if offset < end and word_end > start:
+            boxes.append(word.bbox)
+        offset = word_end + 1
+    if not boxes:
+        return (0.0, 0.0, 0.0, 0.0)
+    return (
+        min(b[0] for b in boxes),
+        min(b[1] for b in boxes),
+        max(b[2] for b in boxes),
+        max(b[3] for b in boxes),
+    )
+
+
+def _anchor(doc_id: str, revision: str, page: Page, bbox: Box) -> Anchor:
     return Anchor(
         doc_id=doc_id,
         revision=revision,
@@ -47,20 +68,30 @@ def claims_from_pages(doc_id: str, revision: str, pages: Iterable[Page]) -> list
         match = _LIMITS.search(text)
         if match and "limit" not in seen:
             seen.add("limit")
-            claims.extend(_limit_claims(doc_id, revision, page, match.group(1), match.group(2)))
+            tokens = (
+                (match.group(1), _span_box(page, *match.span(1))),
+                (match.group(2), _span_box(page, *match.span(2))),
+            )
+            claims.extend(_limit_claims(doc_id, revision, page, tokens))
         length = _LENGTH.search(text)
         if length and "length" not in seen:
             seen.add("length")
-            claims.append(_length_claim(doc_id, revision, page, length.group(1)))
+            claims.append(
+                _length_claim(
+                    doc_id, revision, page, length.group(1), _span_box(page, *length.span(1))
+                )
+            )
     return claims
 
 
-def _limit_claims(doc_id: str, revision: str, page: Page, start: str, end: str) -> list[Claim]:
+def _limit_claims(
+    doc_id: str, revision: str, page: Page, tokens: tuple[tuple[str, Box], tuple[str, Box]]
+) -> list[Claim]:
     out: list[Claim] = []
-    for attribute, raw in (("start_m", start), ("end_m", end)):
+    for attribute, (raw, box) in zip(("start_m", "end_m"), tokens, strict=True):
         parsed = read_chainage(raw)
         claim_id = _claim_id(doc_id, revision, LIMIT, attribute)
-        anchor = _anchor(doc_id, revision, page)
+        anchor = _anchor(doc_id, revision, page, box)
         if isinstance(parsed, ParseProblem):
             out.append(
                 Claim(
@@ -92,7 +123,7 @@ def _limit_claims(doc_id: str, revision: str, page: Page, start: str, end: str) 
     return out
 
 
-def _length_claim(doc_id: str, revision: str, page: Page, raw: str) -> Claim:
+def _length_claim(doc_id: str, revision: str, page: Page, raw: str, box: Box) -> Claim:
     try:
         number = Decimal(raw)
     except InvalidOperation as exc:  # pragma: no cover - the pattern admits only digits
@@ -106,5 +137,5 @@ def _length_claim(doc_id: str, revision: str, page: Page, raw: str) -> Claim:
         value_decimal=number,
         unit="km",
         basis=Basis.UNKNOWN,
-        anchor=_anchor(doc_id, revision, page),
+        anchor=_anchor(doc_id, revision, page, box),
     )

@@ -13,6 +13,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from contracts.models import Candidate, Claim, Mode
 from contracts.protocols import RunContext, register_engine
 
+from roadster.ledger.chainage import order_problem
 from roadster.pipeline.engines import record_abstention
 
 LIMIT = "project_limit"
@@ -50,6 +51,15 @@ class DerivationChainEngine:
         limits = next(iter(pairs.values()))
         start_claim, end_claim = limits["start_m"], limits["end_m"]
         assert start_claim.value_decimal is not None and end_claim.value_decimal is not None
+        problem = order_problem(start_claim.value_decimal, end_claim.value_decimal)
+        if problem is not None:
+            # A backwards or zero-length range implies no length: say so instead of staying silent.
+            record_abstention(
+                "DERIVATION",
+                f"the chainage limits range {problem}; no length is derived from it",
+                [start_claim.id, end_claim.id],
+            )
+            return []
         implied = ((end_claim.value_decimal - start_claim.value_decimal) / METRES_PER_KM).quantize(
             KM_PLACES, rounding=ROUND_HALF_UP
         )

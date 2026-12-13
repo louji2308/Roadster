@@ -61,3 +61,13 @@ def test_repeated_code_in_one_table_is_document_local() -> None:
     )
     assert len(keys) == 2
     assert all(is_document_local(key) for key in keys)
+
+
+def test_a_document_local_key_reads_as_its_document_page_table_and_row() -> None:
+    from roadster.ledger.keys import describe_key, document_local_key
+
+    key = document_local_key("cost-0cc9a5", "p1", "t0", "r1")
+    assert describe_key(key) == "cost (page 1, table 1, row 2)"
+    assert "local:" not in describe_key(key) and "#" not in describe_key(key)
+    assert describe_key(document_local_key("report-142511", "r5")) == "report (row 6)"
+    assert describe_key("BR-02") == "BR-02"

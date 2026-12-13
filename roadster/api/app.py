@@ -607,8 +607,16 @@ def create_app(
 
     @app.post("/api/rules/{rule_id}/restore")
     def restore_rule(rule_id: str) -> JSONResponse:
-        if not repo.restore_rule(rule_id):
+        if not repo.rule_known(rule_id):
             return error_response(404, "UNKNOWN_RULE", f"unknown rule {rule_id}")
+        if not repo.restore_rule(rule_id):
+            # The contract's 200 means "restored". A rule that was not demoted has nothing to restore:
+            # its status is the one the registry gives it, and a restore never rewrites that.
+            return error_response(
+                409,
+                "RULE_NOT_DEMOTED",
+                f"rule {rule_id} is not demoted; its status comes from the registry and a restore does not change it",
+            )
         return json_response(
             RuleRestoreResponse(rule_id=rule_id, restored=True, mode=repo.mode), repo.mode
         )
@@ -635,6 +643,7 @@ def create_app(
             context = build_context(
                 project.code, mode.value, findings, lambda finding_id: repo.status_of(finding_id).value,
                 coverage, run_record=view.run_record, claims=view.claims,
+                document_names={doc_id: Path(path).name for doc_id, path in view.documents.items()},
             )
             if kind == "letter":
                 body, media_type, name = build_letter_pdf(context), "application/pdf", f"{stem}-letter.pdf"
