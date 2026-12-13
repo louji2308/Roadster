@@ -67,17 +67,6 @@
   margin: 4px 0;
 }
 
-.intake-nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px;
-  margin: 16px 0;
-}
-
-.intake-nav span[aria-disabled='true'] {
-  color: #7c9daf;
-}
-
 .intake-progress {
   max-width: 420px;
   height: 10px;

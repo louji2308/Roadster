@@ -73,21 +73,11 @@ export function ProcessingScreen({ draft, project, job, error }: RunProps) {
           </li>
         ))}
       </ol>
-      <nav className="intake-nav" aria-label="Run">
-        <Link to="/intake?step=review">Package</Link>
-        <Link to="/workbench">Observations</Link>
-        <Link to="/accuracy">Assurance</Link>
-        <Link to="/exports">Reports</Link>
-        <Link to="/coverage">Coverage</Link>
-        <Link to="/rules">Rules</Link>
-        {progress.finished ? (
-          <Link to="/workbench">View completed run</Link>
-        ) : (
-          <span aria-disabled="true">View completed run</span>
-        )}
-      </nav>
       <div className="intake-actions">
         <Link className="btn btn--ghost" to="/intake?step=review">Back</Link>
+        {progress.finished && (
+          <Link className="btn btn--filled" to="/workbench">View completed run</Link>
+        )}
       </div>
       <AlertLine error={error} />
     </IntakeStep>

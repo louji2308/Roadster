@@ -17,6 +17,33 @@ export const EMPTY_DRAFT: IntakeDraft = {
   confirmed: false,
 };
 
+const DRAFT_KEY = 'roadster.intakeDraft';
+
+/** The draft the user typed, kept in this tab so a move to another screen does not erase it. */
+export function loadDraft(): IntakeDraft {
+  try {
+    const raw = window.sessionStorage.getItem(DRAFT_KEY);
+    if (raw === null) return { ...EMPTY_DRAFT };
+    const parsed = JSON.parse(raw) as Partial<IntakeDraft>;
+    return {
+      code: typeof parsed.code === 'string' ? parsed.code : '',
+      bidDate: typeof parsed.bidDate === 'string' ? parsed.bidDate : '',
+      chainage: typeof parsed.chainage === 'string' ? parsed.chainage : '',
+      confirmed: parsed.confirmed === true,
+    };
+  } catch {
+    return { ...EMPTY_DRAFT };
+  }
+}
+
+export function saveDraft(draft: IntakeDraft): void {
+  try {
+    window.sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+  } catch {
+    // Storage is unavailable (private mode); the draft stays in memory only.
+  }
+}
+
 /** Shown wherever the API or the draft does not provide a value. */
 export const NOT_REPORTED = 'not reported';
 
@@ -58,6 +85,20 @@ export function formatChainage(metres: string): string {
   if (!/^\d+$/.test(metres)) return metres;
   const value = BigInt(metres);
   return `${value / 1000n}+${(value % 1000n).toString().padStart(3, '0')}`;
+}
+
+/** The draft a stored workspace already holds, so returning to Intake shows its own values. */
+export function draftFromProject(project: Project): IntakeDraft {
+  const limits = project.chainage_limits_m;
+  const chainage = Array.isArray(limits) && limits.length === 2
+    ? `${formatChainage(limits[0])} to ${formatChainage(limits[1])}`
+    : '';
+  return {
+    code: project.code,
+    bidDate: project.bid_date ?? '',
+    chainage,
+    confirmed: false,
+  };
 }
 
 export function newProjectId(): string {

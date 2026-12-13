@@ -1,6 +1,6 @@
 """Limits for workspace packages, read from the environment unless a caller passes its own.
 
-Defaults suit a local machine: 500 MB upload, 2000 entries, 2 GB unpacked, compression ratio 200.
+Defaults suit a local machine: 3 GB upload, 2000 entries, 2 GB unpacked, compression ratio 200.
 """
 
 from __future__ import annotations
@@ -10,7 +10,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 
 MB = 1024 * 1024
-DEFAULT_MAX_UPLOAD_MB = 500
+DEFAULT_MAX_UPLOAD_MB = 3072
 DEFAULT_MAX_ENTRIES = 2000
 DEFAULT_MAX_UNPACKED_MB = 2048
 DEFAULT_MAX_RATIO = 200

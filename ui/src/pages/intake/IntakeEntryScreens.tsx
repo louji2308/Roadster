@@ -144,6 +144,9 @@ export function AddPackageScreen({
           }}
         />
       </div>
+      {manifest !== null && zipNames.length === 0 && (
+        <p className="muted">A package is already stored for this workspace. Continue to review it, or choose files to replace it.</p>
+      )}
       <dl className="intake-summary">
         <dt>Zip</dt>
         <dd>{zipLabel}</dd>
@@ -157,7 +160,7 @@ export function AddPackageScreen({
       )}
       <AlertLine error={error} />
       <div className="intake-actions">
-        <button type="button" className="btn btn--filled" onClick={onContinue} disabled={busy || zipNames.length === 0}>
+        <button type="button" className="btn btn--filled" onClick={onContinue} disabled={busy || (zipNames.length === 0 && manifest === null)}>
           {busy ? 'Uploading…' : 'Continue'}
         </button>
         <button type="button" className="btn btn--ghost" onClick={onBack} disabled={busy}>

@@ -9,9 +9,11 @@ import { messageOf, useServerMeta } from '../landing/template/serverState';
 import { AddPackageScreen, IdentifyScreen, ReviewScreen } from './IntakeEntryScreens';
 import { ProcessingScreen, RunPausedScreen } from './IntakeRunScreens';
 import {
-  EMPTY_DRAFT,
   buildProject,
+  draftFromProject,
+  loadDraft,
   parseChainage,
+  saveDraft,
   typeLabel,
   waitForJob,
   type DocType,
@@ -29,11 +31,12 @@ function parseStep(value: string | null): Step {
 
 export function IntakePage() {
   const [params, setParams] = useSearchParams();
-  const step = parseStep(params.get('step'));
+  const stepParam = params.get('step');
+  const step = parseStep(stepParam);
   const meta = useServerMeta();
   const mode = modeLabel(meta);
 
-  const [draft, setDraft] = useState<IntakeDraft>(EMPTY_DRAFT);
+  const [draft, setDraft] = useState<IntakeDraft>(loadDraft);
   const [project, setProject] = useState<Project | null>(null);
   const [zipFiles, setZipFiles] = useState<File[]>([]);
   const [manifest, setManifest] = useState<PackageManifest | null>(null);
@@ -51,6 +54,33 @@ export function IntakePage() {
     };
   }, []);
 
+  // Keep the typed draft in this tab, so a move to another screen and back shows the same values.
+  useEffect(() => {
+    saveDraft(draft);
+  }, [draft]);
+
+  // With no step in the URL, resume the stored workspace instead of asking for a new upload.
+  useEffect(() => {
+    if (project !== null || stepParam !== null) return;
+    let active = true;
+    listProjects()
+      .then((listed) => {
+        if (!active) return;
+        const found = pickWorkspace(listed.items);
+        if (found === null) return;
+        rememberWorkspace(found.id);
+        setProject(found);
+        // Keep what the officer already typed for this workspace; fill the rest from the server.
+        setDraft((current) => (current.code.trim() === found.code ? current : draftFromProject(found)));
+      })
+      .catch((caught: unknown) => {
+        if (active) setError(messageOf(caught));
+      });
+    return () => {
+      active = false;
+    };
+  }, [project, stepParam]);
+
   useEffect(() => {
     if (project !== null || (step !== 'package' && step !== 'review')) return;
     let active = true;
@@ -66,23 +96,28 @@ export function IntakePage() {
     };
   }, [project, step]);
 
+  // The package lives on the server, so a stored one is reopened instead of uploaded again.
   useEffect(() => {
     if (project === null) return;
     let active = true;
     getPackage(project.id)
       .then((stored) => {
-        if (active) setManifest(stored);
+        if (!active) return;
+        setManifest(stored);
+        if (stepParam === null) goTo('review', true);
       })
       .catch((caught: unknown) => {
+        if (!active) return;
         const missing = caught instanceof Error && caught.message.startsWith('NO_PACKAGE:');
-        if (active && !missing) setError(messageOf(caught));
+        if (!missing) setError(messageOf(caught));
+        if (stepParam === null) goTo('package', true);
       });
     return () => {
       active = false;
     };
   }, [project]);
 
-  const goTo = (next: Step) => setParams({ step: next });
+  const goTo = (next: Step, replace = false) => setParams({ step: next }, { replace });
   const patch = (next: Partial<IntakeDraft>) => setDraft((current) => ({ ...current, ...next }));
 
   const chainage = parseChainage(draft.chainage);
